@@ -11,7 +11,7 @@ kaj line(name: &lekha, v: songkhya) -> songkhya {
   ferot 0;
 }
 kaj mul() -> songkhya {
-  dhoro q: songkhya = 0;
+  dhoro bodlano q: songkhya = 0;
   q = line("EPERM", EPERM);
   q = line("ENOENT", ENOENT);
   q = line("EINTR", EINTR);

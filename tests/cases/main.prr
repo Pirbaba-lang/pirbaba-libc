@@ -46,7 +46,7 @@ kaj mul() -> songkhya {
     dhoro s2: songkhya = libc_strcat(buf, libc_cstr(" libc"));
     total = total + 1; pass = pass + eq("strcat-len", libc_strlen(buf), 10);
     total = total + 1; pass = pass + eq("strchr-off", libc_strchr(buf, 108) - buf, 2);
-    total = total + 1; pass = pass + eq("strrchr-off", libc_strrchr(buf, 108) - buf, 7);
+    total = total + 1; pass = pass + eq("strrchr-off", libc_strrchr(buf, 108) - buf, 6);
     total = total + 1; pass = pass + eq("strstr-off", libc_strstr(buf, libc_cstr("libc")) - buf, 6);
     dhoro dup_s: songkhya = libc_strdup(buf);
     total = total + 1; pass = pass + eq("strdup", libc_strcmp(dup_s, buf), 0);
