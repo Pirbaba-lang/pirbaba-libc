@@ -1,0 +1,13 @@
+[package]
+name = "libc-oracle"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Differential oracle: real libc crate side of the pirbaba-libc harness"
+
+[[bin]]
+name = "libc-oracle"
+path = "src/main.rs"
+
+[dependencies]
+libc = "=0.2.169"

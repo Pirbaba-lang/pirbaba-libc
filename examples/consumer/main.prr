@@ -1,0 +1,28 @@
+byabohar io;
+byabohar libc;
+// Consumer proof: a downstream program using pirbaba-libc
+// as a path dependency (strlen + errno + clock).
+// Expected output:
+// consumer: strlen=7 errno=2 clock=ok
+kaj mul() -> songkhya {
+  onirapod {
+    dhoro n: songkhya = libc_strlen(libc_cstr("pirbaba"));
+    dhoro bad: songkhya = libc_open(
+      libc_cstr("/nonexistent-pirbaba-libc-xyz"), O_RDONLY, 0);
+    dhoro e: songkhya = libc_errno();
+    dhoro bodlano ts: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    dhoro ck: songkhya = লিবসি_ঘড়ি(CLOCK_MONOTONIC, &bodlano ts);
+    dhoro a: songkhya = chhapao("consumer: strlen=");
+    dhoro b: songkhya = songkhya_chhapao(n);
+    dhoro c: songkhya = chhapao(" errno=");
+    dhoro d: songkhya = songkhya_chhapao(e);
+    dhoro f: songkhya = chhapao(" clock=");
+    jodi ck == 0 && ts.tv_sec > 0 {
+      dhoro g: songkhya = chhapao("ok");
+    } nahole {
+      dhoro g2: songkhya = chhapao("bad");
+    }
+    dhoro h: songkhya = chhapao_line("");
+  }
+  ferot 0;
+}

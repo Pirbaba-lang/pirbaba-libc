@@ -1,0 +1,52 @@
+byabohar io;
+byabohar libc;
+// Demo: file IO + clock + pipe + malloc through the
+// pirbaba-libc bindings (real glibc calls). Deterministic
+// output:
+// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42
+kaj mul() -> songkhya {
+  onirapod {
+    dhoro path: songkhya = libc_cstr("/tmp/pirbaba-libc-demo.txt");
+    dhoro fd: songkhya = libc_open(path, O_RDWR | O_CREAT | O_TRUNC, 420);
+    jodi fd < 0 { ferot 1; }
+    dhoro w: songkhya = libc_write(fd, libc_cstr("pirbaba-libc"), 12);
+    dhoro sk: songkhya = libc_lseek(fd, 0, SEEK_SET);
+    dhoro buf: songkhya = libc_malloc(32);
+    dhoro z: songkhya = libc_memset(buf, 0, 32);
+    dhoro r: songkhya = libc_read(fd, buf, 12);
+    dhoro c: songkhya = libc_close(fd);
+    dhoro un: songkhya = libc_unlink(path);
+    dhoro bodlano ts: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    dhoro ck: songkhya = libc_clock_gettime(CLOCK_MONOTONIC, &bodlano ts);
+    dhoro fds: songkhya = libc_malloc(8);
+    dhoro pp: songkhya = libc_pipe(fds);
+    dhoro rfd: songkhya = libc_load_i32(fds, 0);
+    dhoro wfd: songkhya = libc_load_i32(fds, 4);
+    dhoro pw: songkhya = libc_write(wfd, libc_cstr("ping"), 4);
+    dhoro pbuf: songkhya = libc_malloc(16);
+    dhoro z2: songkhya = libc_memset(pbuf, 0, 16);
+    dhoro pr: songkhya = libc_read(rfd, pbuf, 4);
+    dhoro mem: songkhya = libc_malloc(8);
+    dhoro sw: songkhya = libc_set_word(mem, 0, 42);
+    dhoro a: songkhya = chhapao("demo: file=");
+    dhoro b: songkhya = libc_write(STDOUT_FILENO, buf, libc_strlen(buf));
+    dhoro d: songkhya = chhapao(" clock=");
+    jodi ck == 0 && ts.tv_sec > 0 {
+      dhoro e: songkhya = chhapao("ok");
+    } nahole {
+      dhoro e2: songkhya = chhapao("bad");
+    }
+    dhoro f: songkhya = chhapao(" pipe=");
+    dhoro g: songkhya = libc_write(STDOUT_FILENO, pbuf, libc_strlen(pbuf));
+    dhoro h: songkhya = chhapao(" malloc=");
+    dhoro i: songkhya = songkhya_chhapao(libc_word(mem, 0));
+    dhoro j: songkhya = chhapao_line("");
+    dhoro f1: songkhya = libc_free(buf);
+    dhoro f2: songkhya = libc_free(fds);
+    dhoro f3: songkhya = libc_free(pbuf);
+    dhoro f4: songkhya = libc_free(mem);
+    dhoro c1: songkhya = libc_close(rfd);
+    dhoro c2: songkhya = libc_close(wfd);
+  }
+  ferot 0;
+}

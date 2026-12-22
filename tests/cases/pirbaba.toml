@@ -1,0 +1,8 @@
+[package]
+name = "libc-cases"
+version = "0.1.0"
+entry = "main.prr"
+output = "libc-cases"
+
+[dependencies]
+libc = { path = "../.." }

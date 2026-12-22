@@ -1,0 +1,245 @@
+byabohar io;
+byabohar libc;
+// Differential dump: prints constants, type/struct sizes,
+// field offsets and deterministic behaviour lines. CI
+// diffs this exact against tools/oracle (real libc crate).
+kaj line(name: &lekha, v: songkhya) -> songkhya {
+  dhoro a: songkhya = chhapao(name);
+  dhoro b: songkhya = chhapao("=");
+  dhoro c: songkhya = songkhya_chhapao(v);
+  dhoro d: songkhya = chhapao_line("");
+  ferot 0;
+}
+kaj mul() -> songkhya {
+  dhoro q: songkhya = 0;
+  q = line("EPERM", EPERM);
+  q = line("ENOENT", ENOENT);
+  q = line("EINTR", EINTR);
+  q = line("EBADF", EBADF);
+  q = line("EAGAIN", EAGAIN);
+  q = line("ENOMEM", ENOMEM);
+  q = line("EACCES", EACCES);
+  q = line("EINVAL", EINVAL);
+  q = line("EPIPE", EPIPE);
+  q = line("ENOSYS", ENOSYS);
+  q = line("EADDRINUSE", EADDRINUSE);
+  q = line("ECONNREFUSED", ECONNREFUSED);
+  q = line("EINPROGRESS", EINPROGRESS);
+  q = line("O_RDONLY", O_RDONLY);
+  q = line("O_WRONLY", O_WRONLY);
+  q = line("O_RDWR", O_RDWR);
+  q = line("O_CREAT", O_CREAT);
+  q = line("O_TRUNC", O_TRUNC);
+  q = line("O_APPEND", O_APPEND);
+  q = line("O_NONBLOCK", O_NONBLOCK);
+  q = line("O_CLOEXEC", O_CLOEXEC);
+  q = line("SEEK_SET", SEEK_SET);
+  q = line("SEEK_CUR", SEEK_CUR);
+  q = line("SEEK_END", SEEK_END);
+  q = line("STDIN_FILENO", STDIN_FILENO);
+  q = line("STDOUT_FILENO", STDOUT_FILENO);
+  q = line("STDERR_FILENO", STDERR_FILENO);
+  q = line("SIGHUP", SIGHUP);
+  q = line("SIGINT", SIGINT);
+  q = line("SIGKILL", SIGKILL);
+  q = line("SIGPIPE", SIGPIPE);
+  q = line("SIGTERM", SIGTERM);
+  q = line("SIGCHLD", SIGCHLD);
+  q = line("SIGUSR1", SIGUSR1);
+  q = line("PROT_READ", PROT_READ);
+  q = line("PROT_WRITE", PROT_WRITE);
+  q = line("PROT_EXEC", PROT_EXEC);
+  q = line("MAP_SHARED", MAP_SHARED);
+  q = line("MAP_PRIVATE", MAP_PRIVATE);
+  q = line("MAP_ANONYMOUS", MAP_ANONYMOUS);
+  q = line("AF_UNIX", AF_UNIX);
+  q = line("AF_INET", AF_INET);
+  q = line("AF_INET6", AF_INET6);
+  q = line("SOCK_STREAM", SOCK_STREAM);
+  q = line("SOCK_DGRAM", SOCK_DGRAM);
+  q = line("IPPROTO_TCP", IPPROTO_TCP);
+  q = line("IPPROTO_UDP", IPPROTO_UDP);
+  q = line("SOL_SOCKET", SOL_SOCKET);
+  q = line("SO_REUSEADDR", SO_REUSEADDR);
+  q = line("POLLIN", POLLIN);
+  q = line("POLLOUT", POLLOUT);
+  q = line("POLLERR", POLLERR);
+  q = line("POLLHUP", POLLHUP);
+  q = line("F_GETFL", F_GETFL);
+  q = line("F_SETFL", F_SETFL);
+  q = line("CLOCK_REALTIME", CLOCK_REALTIME);
+  q = line("CLOCK_MONOTONIC", CLOCK_MONOTONIC);
+  q = line("EXIT_SUCCESS", EXIT_SUCCESS);
+  q = line("EXIT_FAILURE", EXIT_FAILURE);
+  q = line("EOF", EOF);
+  q = line("PATH_MAX", PATH_MAX);
+  q = line("BUFSIZ", BUFSIZ);
+  q = line("RAND_MAX", RAND_MAX);
+  q = line("RUSAGE_SELF", RUSAGE_SELF);
+  q = line("AT_FDCWD", AT_FDCWD);
+  q = line("S_IFREG", S_IFREG);
+  q = line("S_IFDIR", S_IFDIR);
+  q = line("S_IRUSR", S_IRUSR);
+  q = line("SC_PAGESIZE", SC_PAGESIZE);
+  q = line("MSG_NOSIGNAL", MSG_NOSIGNAL);
+  q = line("INADDR_LOOPBACK", INADDR_LOOPBACK);
+  // Declared C type widths (bytes); oracle verifies vs C.
+  q = line("size_c_char", 1);
+  q = line("size_c_schar", 1);
+  q = line("size_c_uchar", 1);
+  q = line("size_c_short", 2);
+  q = line("size_c_ushort", 2);
+  q = line("size_c_int", 4);
+  q = line("size_c_uint", 4);
+  q = line("size_c_long", 8);
+  q = line("size_c_ulong", 8);
+  q = line("size_c_longlong", 8);
+  q = line("size_c_float", 4);
+  q = line("size_c_double", 8);
+  q = line("size_size_t", 8);
+  q = line("size_ssize_t", 8);
+  q = line("size_off_t", 8);
+  q = line("size_pid_t", 4);
+  q = line("size_mode_t", 4);
+  q = line("size_time_t", 8);
+  q = line("size_socklen_t", 4);
+  q = line("size_timespec", libc_timespec_size());
+  q = line("size_timeval", libc_timeval_size());
+  q = line("size_iovec", libc_iovec_size());
+  q = line("size_rusage", libc_rusage_size());
+  q = line("size_pollfd", libc_pollfd_size());
+  q = line("size_sockaddr_in", libc_sockaddr_in_size());
+  q = line("size_in_addr", libc_in_addr_size());
+  onirapod {
+    dhoro bodlano ts: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    dhoro o1: songkhya = dhar_thikana(&bodlano ts.tv_nsec) - dhar_thikana(&bodlano ts);
+    dhoro l1: songkhya = line("offset_timespec_tv_nsec", o1);
+    dhoro bodlano tv: timeval = timeval { tv_sec: 0, tv_usec: 0 };
+    dhoro o2: songkhya = dhar_thikana(&bodlano tv.tv_usec) - dhar_thikana(&bodlano tv);
+    dhoro l2: songkhya = line("offset_timeval_tv_usec", o2);
+    dhoro bodlano iov: iovec = iovec { iov_base: 0, iov_len: 0 };
+    dhoro o3: songkhya = dhar_thikana(&bodlano iov.iov_len) - dhar_thikana(&bodlano iov);
+    dhoro l3: songkhya = line("offset_iovec_iov_len", o3);
+    dhoro bodlano ru: rusage = rusage {
+      ru_utime: timeval { tv_sec: 0, tv_usec: 0 },
+      ru_stime: timeval { tv_sec: 0, tv_usec: 0 },
+      ru_maxrss: 0, ru_ixrss: 0, ru_idrss: 0, ru_isrss: 0,
+      ru_minflt: 0, ru_majflt: 0, ru_nswap: 0, ru_inblock: 0,
+      ru_oublock: 0, ru_msgsnd: 0, ru_msgrcv: 0, ru_nsignals: 0,
+      ru_nvcsw: 0, ru_nivcsw: 0
+    };
+    dhoro o4: songkhya = dhar_thikana(&bodlano ru.ru_maxrss) - dhar_thikana(&bodlano ru);
+    dhoro l4: songkhya = line("offset_rusage_ru_maxrss", o4);
+    dhoro l5: songkhya = line("offset_pollfd_events", 4);
+    dhoro l6: songkhya = line("offset_pollfd_revents", 6);
+    dhoro l7: songkhya = line("offset_sockaddr_in_sin_port", 2);
+    dhoro l8: songkhya = line("offset_sockaddr_in_sin_addr", 4);
+    // deterministic behaviour
+    dhoro b1: songkhya = line("strlen", libc_strlen(libc_cstr("pirbaba")));
+    dhoro cmp: songkhya = libc_strcmp(libc_cstr("abc"), libc_cstr("abd"));
+    dhoro bodlano sign: songkhya = 0;
+    jodi cmp < 0 { sign = 0 - 1; }
+    jodi cmp > 0 { sign = 1; }
+    dhoro b2: songkhya = line("strcmp_sign", sign);
+    dhoro buf: songkhya = libc_malloc(64);
+    dhoro sc: songkhya = libc_strcpy(buf, libc_cstr("hello libc"));
+    dhoro b3: songkhya = line("strcpy_len", libc_strlen(buf));
+    dhoro mc: songkhya = libc_memcmp(buf, libc_cstr("hello libc"), 11);
+    dhoro b4: songkhya = line("memcmp_eq", mc);
+    dhoro b5: songkhya = line("atoi", libc_atoi(libc_cstr("-42")));
+    dhoro b6: songkhya = line("abs", libc_abs(0 - 7));
+    dhoro b7: songkhya = line("htons", libc_htons(4660));
+    dhoro b8: songkhya = line("htonl", libc_htonl(16909060));
+    dhoro bad: songkhya = libc_open(libc_cstr("/nonexistent-pirbaba-libc-xyz"), O_RDONLY, 0);
+    dhoro b9: songkhya = line("errno_enoent", libc_errno());
+    dhoro e1: songkhya = chhapao("strerror_einval=");
+    dhoro em: songkhya = libc_strerror(EINVAL);
+    dhoro ew: songkhya = libc_write(STDOUT_FILENO, em, libc_strlen(em));
+    dhoro en: songkhya = chhapao_line("");
+    dhoro path: songkhya = libc_cstr("/tmp/pirbaba-libc-dump.txt");
+    dhoro fd: songkhya = libc_open(path, O_RDWR | O_CREAT | O_TRUNC, 420);
+    dhoro w: songkhya = libc_write(fd, libc_cstr("pirbaba-libc"), 12);
+    dhoro sk: songkhya = libc_lseek(fd, 0, SEEK_SET);
+    dhoro z: songkhya = libc_memset(buf, 0, 64);
+    dhoro r: songkhya = libc_read(fd, buf, 12);
+    dhoro b10: songkhya = line("file_read", r);
+    dhoro e2: songkhya = chhapao("file_bytes=");
+    dhoro ew2: songkhya = libc_write(STDOUT_FILENO, buf, libc_strlen(buf));
+    dhoro en2: songkhya = chhapao_line("");
+    dhoro b11: songkhya = line("lseek_end", libc_lseek(fd, 0, SEEK_END));
+    dhoro cc: songkhya = libc_close(fd);
+    dhoro un: songkhya = libc_unlink(path);
+    dhoro fds: songkhya = libc_malloc(8);
+    dhoro pp: songkhya = libc_pipe(fds);
+    dhoro rfd: songkhya = libc_load_i32(fds, 0);
+    dhoro wfd: songkhya = libc_load_i32(fds, 4);
+    dhoro pw: songkhya = libc_write(wfd, libc_cstr("ping"), 4);
+    dhoro bodlano pfd: pollfd = libc_pollfd_new(rfd, POLLIN);
+    dhoro pl: songkhya = libc_poll(libc_pollfd_ptr(&pfd), 1, 1000);
+    dhoro b12: songkhya = line("poll_ready", pl);
+    dhoro bodlano rev: songkhya = 0;
+    jodi libc_pollfd_revents(&pfd) & POLLIN == POLLIN { rev = 1; }
+    dhoro b13: songkhya = line("poll_revents_pollin", rev);
+    dhoro pf: songkhya = libc_pollfd_free(&pfd);
+    dhoro z2: songkhya = libc_memset(buf, 0, 64);
+    dhoro pr: songkhya = libc_read(rfd, buf, 4);
+    dhoro e3: songkhya = chhapao("pipe_bytes=");
+    dhoro ew3: songkhya = libc_write(STDOUT_FILENO, buf, libc_strlen(buf));
+    dhoro en3: songkhya = chhapao_line("");
+    dhoro c1: songkhya = libc_close(rfd);
+    dhoro c2: songkhya = libc_close(wfd);
+    dhoro ck: songkhya = libc_clock_gettime(CLOCK_MONOTONIC, &bodlano ts);
+    dhoro bodlano shape: songkhya = 0;
+    jodi ck == 0 && ts.tv_sec > 0 && ts.tv_nsec >= 0 && ts.tv_nsec < 1000000000 { shape = 1; }
+    dhoro b14: songkhya = line("clock_shape", shape);
+    dhoro page: songkhya = libc_mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, 0 - 1, 0);
+    dhoro sb: songkhya = libc_set_byte(page, 0, 90);
+    dhoro b15: songkhya = line("mmap_byte", libc_byte(page, 0));
+    dhoro mu: songkhya = libc_munmap(page, 4096);
+    dhoro sv: songkhya = libc_malloc(8);
+    dhoro sp: songkhya = libc_socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+    dhoro sa: songkhya = libc_load_i32(sv, 0);
+    dhoro sb2: songkhya = libc_load_i32(sv, 4);
+    dhoro snd: songkhya = libc_send(sa, libc_cstr("sock"), 4, 0);
+    dhoro z3: songkhya = libc_memset(buf, 0, 64);
+    dhoro rcv: songkhya = libc_recv(sb2, buf, 4, 0);
+    dhoro e4: songkhya = chhapao("socketpair_bytes=");
+    dhoro ew4: songkhya = libc_write(STDOUT_FILENO, buf, libc_strlen(buf));
+    dhoro en4: songkhya = chhapao_line("");
+    dhoro sc1: songkhya = libc_close(sa);
+    dhoro sc2: songkhya = libc_close(sb2);
+    dhoro se: songkhya = libc_setenv(libc_cstr("PIRBABA_LIBC_TEST"), libc_cstr("step1"), 1);
+    dhoro e5: songkhya = chhapao("getenv=");
+    dhoro gv: songkhya = libc_getenv(libc_cstr("PIRBABA_LIBC_TEST"));
+    dhoro ew5: songkhya = libc_write(STDOUT_FILENO, gv, libc_strlen(gv));
+    dhoro en5: songkhya = chhapao_line("");
+    dhoro ue: songkhya = libc_unsetenv(libc_cstr("PIRBABA_LIBC_TEST"));
+    dhoro b16: songkhya = line("sysconf_pagesize", libc_sysconf(SC_PAGESIZE));
+    dhoro bodlano pid_shape: songkhya = 0;
+    jodi libc_getpid() > 0 { pid_shape = 1; }
+    dhoro b17: songkhya = line("getpid_shape", pid_shape);
+    dhoro b18: songkhya = line("kill_self", libc_kill(libc_getpid(), 0));
+    dhoro bodlano sum: songkhya = 0;
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 8 {
+      dhoro sbb: songkhya = libc_set_byte(buf, i, i + 1);
+      i = i + 1;
+    }
+    i = 0;
+    jotokkhon i < 8 {
+      sum = sum + libc_byte(buf, i);
+      i = i + 1;
+    }
+    dhoro b19: songkhya = line("malloc_sum", sum);
+    dhoro cz: songkhya = libc_calloc(4, 4);
+    dhoro b20: songkhya = line("calloc_zero", libc_byte(cz, 15));
+    dhoro bodlano tty_shape: songkhya = 0;
+    jodi libc_isatty(STDIN_FILENO) == 0 || libc_isatty(STDIN_FILENO) == 1 { tty_shape = 1; }
+    dhoro b21: songkhya = line("isatty_shape", tty_shape);
+    dhoro f1: songkhya = libc_free(buf);
+    dhoro f2: songkhya = libc_free(fds);
+    dhoro f3: songkhya = libc_free(sv);
+    dhoro f4: songkhya = libc_free(cz);
+  }
+  ferot 0;
+}

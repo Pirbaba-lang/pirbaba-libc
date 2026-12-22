@@ -1,0 +1,273 @@
+byabohar io;
+byabohar libc;
+// In-binary cases for pirbaba-libc Step 1. Prints
+// PASS n/n, exit 0 only when every case passes. All
+// checks call real glibc through the bindings.
+kaj eq(name: &lekha, got: songkhya, want: songkhya) -> songkhya {
+  jodi got == want { ferot 1; }
+  dhoro a: songkhya = chhapao("FAIL ");
+  dhoro b: songkhya = chhapao(name);
+  dhoro c: songkhya = chhapao(" got=");
+  dhoro d: songkhya = songkhya_chhapao(got);
+  dhoro e: songkhya = chhapao(" want=");
+  dhoro f: songkhya = songkhya_chhapao(want);
+  dhoro g: songkhya = chhapao_line("");
+  ferot 0;
+}
+kaj eqb(name: &lekha, got: bul) -> songkhya {
+  jodi got { ferot 1; }
+  dhoro a: songkhya = chhapao("FAIL ");
+  dhoro b: songkhya = chhapao(name);
+  dhoro c: songkhya = chhapao_line(" shape");
+  ferot 0;
+}
+kaj gt(name: &lekha, got: songkhya, floor: songkhya) -> songkhya {
+  jodi got > floor { ferot 1; }
+  dhoro a: songkhya = chhapao("FAIL ");
+  dhoro b: songkhya = chhapao(name);
+  dhoro c: songkhya = chhapao(" got=");
+  dhoro d: songkhya = songkhya_chhapao(got);
+  dhoro e: songkhya = chhapao_line("");
+  ferot 0;
+}
+kaj mul() -> songkhya {
+  dhoro bodlano pass: songkhya = 0;
+  dhoro bodlano total: songkhya = 0;
+  onirapod {
+    // strings / memory
+    total = total + 1; pass = pass + eq("strlen", libc_strlen(libc_cstr("pirbaba")), 7);
+    total = total + 1; pass = pass + eq("strcmp-eq", libc_strcmp(libc_cstr("abc"), libc_cstr("abc")), 0);
+    total = total + 1; pass = pass + eqb("strcmp-lt", libc_strcmp(libc_cstr("abc"), libc_cstr("abd")) < 0);
+    total = total + 1; pass = pass + eq("strncmp", libc_strncmp(libc_cstr("abcdef"), libc_cstr("abcxyz"), 3), 0);
+    dhoro buf: songkhya = libc_malloc(64);
+    total = total + 1; pass = pass + gt("malloc", buf, 0);
+    dhoro s1: songkhya = libc_strcpy(buf, libc_cstr("hello"));
+    total = total + 1; pass = pass + eq("strcpy-len", libc_strlen(buf), 5);
+    dhoro s2: songkhya = libc_strcat(buf, libc_cstr(" libc"));
+    total = total + 1; pass = pass + eq("strcat-len", libc_strlen(buf), 10);
+    total = total + 1; pass = pass + eq("strchr-off", libc_strchr(buf, 108) - buf, 2);
+    total = total + 1; pass = pass + eq("strrchr-off", libc_strrchr(buf, 108) - buf, 7);
+    total = total + 1; pass = pass + eq("strstr-off", libc_strstr(buf, libc_cstr("libc")) - buf, 6);
+    dhoro dup_s: songkhya = libc_strdup(buf);
+    total = total + 1; pass = pass + eq("strdup", libc_strcmp(dup_s, buf), 0);
+    dhoro f1: songkhya = libc_free(dup_s);
+    dhoro m1: songkhya = libc_memset(buf, 65, 4);
+    total = total + 1; pass = pass + eq("memset", libc_byte(buf, 3), 65);
+    total = total + 1; pass = pass + eq("memchr-off", libc_memchr(buf, 65, 8) - buf, 0);
+    total = total + 1; pass = pass + eq("memcmp", libc_memcmp(buf, buf, 8), 0);
+    dhoro buf2: songkhya = libc_calloc(16, 4);
+    total = total + 1; pass = pass + eq("calloc-zero", libc_byte(buf2, 63), 0);
+    dhoro mv: songkhya = libc_memmove(buf2, libc_cstr("move-me"), 8);
+    total = total + 1; pass = pass + eq("memmove", libc_strcmp(buf2, libc_cstr("move-me")), 0);
+    dhoro cp: songkhya = libc_memcpy(buf2 + 8, libc_cstr("copy"), 5);
+    total = total + 1; pass = pass + eq("memcpy-builtin", libc_strcmp(buf2 + 8, libc_cstr("copy")), 0);
+    dhoro buf3: songkhya = libc_realloc(buf2, 256);
+    total = total + 1; pass = pass + eq("realloc-keeps", libc_strcmp(buf3, libc_cstr("move-me")), 0);
+    dhoro f2: songkhya = libc_free(buf3);
+    dhoro f3: songkhya = libc_free(buf);
+    total = total + 1; pass = pass + eq("atoi", libc_atoi(libc_cstr("-42")), 0 - 42);
+    total = total + 1; pass = pass + eq("atol", libc_atol(libc_cstr("123456789012")), 123456789012);
+    total = total + 1; pass = pass + eq("strtol", libc_strtol(libc_cstr("ff"), 0, 16), 255);
+    total = total + 1; pass = pass + eq("abs", libc_abs(0 - 7), 7);
+    total = total + 1; pass = pass + eq("labs", libc_labs(0 - 7), 7);
+    // errno / strerror
+    dhoro bad: songkhya = libc_open(libc_cstr("/nonexistent-pirbaba-libc-xyz"), O_RDONLY, 0);
+    total = total + 1; pass = pass + eq("open-enoent-fd", bad, 0 - 1);
+    total = total + 1; pass = pass + eq("errno-enoent", libc_errno(), ENOENT);
+    total = total + 1; pass = pass + gt("strerror-len", libc_strlen(libc_strerror(EINVAL)), 0);
+    dhoro se: songkhya = libc_set_errno(0);
+    total = total + 1; pass = pass + eq("set-errno", libc_errno(), 0);
+    // file IO round-trip
+    dhoro path: songkhya = libc_cstr("/tmp/pirbaba-libc-cases.txt");
+    dhoro fd: songkhya = libc_open(path, O_RDWR | O_CREAT | O_TRUNC, 420);
+    total = total + 1; pass = pass + eqb("open-ok", fd >= 0);
+    total = total + 1; pass = pass + eq("write", libc_write(fd, libc_cstr("pirbaba-libc"), 12), 12);
+    total = total + 1; pass = pass + eq("lseek-set", libc_lseek(fd, 0, SEEK_SET), 0);
+    dhoro rbuf: songkhya = libc_malloc(32);
+    dhoro z1: songkhya = libc_memset(rbuf, 0, 32);
+    total = total + 1; pass = pass + eq("read", libc_read(fd, rbuf, 12), 12);
+    total = total + 1; pass = pass + eq("read-bytes", libc_strcmp(rbuf, libc_cstr("pirbaba-libc")), 0);
+    total = total + 1; pass = pass + eq("pread", libc_pread(fd, rbuf, 4, 8), 4);
+    total = total + 1; pass = pass + eq("pwrite", libc_pwrite(fd, libc_cstr("LIBC"), 4, 8), 4);
+    total = total + 1; pass = pass + eq("fsync", libc_fsync(fd), 0);
+    total = total + 1; pass = pass + eq("ftruncate", libc_ftruncate(fd, 4), 0);
+    total = total + 1; pass = pass + eq("lseek-end", libc_lseek(fd, 0, SEEK_END), 4);
+    total = total + 1; pass = pass + eq("access", libc_access(path, F_OK), 0);
+    total = total + 1; pass = pass + eq("fcntl-getfl-accmode", libc_fcntl(fd, F_GETFL, 0) & O_ACCMODE, O_RDWR);
+    dhoro fl: songkhya = libc_fcntl(fd, F_GETFL, 0);
+    dhoro sf: songkhya = libc_fcntl(fd, F_SETFL, fl | O_NONBLOCK);
+    total = total + 1; pass = pass + eq("fcntl-nonblock", libc_fcntl(fd, F_GETFL, 0) & O_NONBLOCK, O_NONBLOCK);
+    total = total + 1; pass = pass + eq("close", libc_close(fd), 0);
+    total = total + 1; pass = pass + eq("close-ebadf", libc_close(fd), 0 - 1);
+    total = total + 1; pass = pass + eq("errno-ebadf", libc_errno(), EBADF);
+    total = total + 1; pass = pass + eq("unlink", libc_unlink(path), 0);
+    dhoro cwd: songkhya = libc_malloc(256);
+    total = total + 1; pass = pass + gt("getcwd", libc_getcwd(cwd, 256), 0);
+    dhoro f4: songkhya = libc_free(cwd);
+    dhoro f5: songkhya = libc_free(rbuf);
+    // pipe + poll + dup + writev/readv
+    dhoro fds: songkhya = libc_malloc(8);
+    total = total + 1; pass = pass + eq("pipe", libc_pipe(fds), 0);
+    dhoro rfd: songkhya = libc_load_i32(fds, 0);
+    dhoro wfd: songkhya = libc_load_i32(fds, 4);
+    total = total + 1; pass = pass + eq("pipe-write", libc_write(wfd, libc_cstr("ping"), 4), 4);
+    dhoro bodlano pfd: pollfd = libc_pollfd_new(rfd, POLLIN);
+    total = total + 1; pass = pass + eq("pollfd-fd", libc_pollfd_fd(&pfd), rfd);
+    total = total + 1; pass = pass + eq("poll", libc_poll(libc_pollfd_ptr(&pfd), 1, 1000), 1);
+    total = total + 1; pass = pass + eq("poll-revents", libc_pollfd_revents(&pfd) & POLLIN, POLLIN);
+    dhoro pf: songkhya = libc_pollfd_free(&pfd);
+    dhoro pbuf: songkhya = libc_malloc(16);
+    dhoro z2: songkhya = libc_memset(pbuf, 0, 16);
+    total = total + 1; pass = pass + eq("pipe-read", libc_read(rfd, pbuf, 4), 4);
+    total = total + 1; pass = pass + eq("pipe-bytes", libc_strcmp(pbuf, libc_cstr("ping")), 0);
+    dhoro bodlano iov: iovec = iovec { iov_base: libc_cstr("vec!"), iov_len: 4 };
+    total = total + 1; pass = pass + eq("writev", libc_writev(wfd, &bodlano iov, 1), 4);
+    dhoro z3: songkhya = libc_memset(pbuf, 0, 16);
+    dhoro bodlano iov2: iovec = iovec { iov_base: pbuf, iov_len: 4 };
+    total = total + 1; pass = pass + eq("readv", libc_readv(rfd, &bodlano iov2, 1), 4);
+    total = total + 1; pass = pass + eq("readv-bytes", libc_strcmp(pbuf, libc_cstr("vec!")), 0);
+    dhoro dfd: songkhya = libc_dup(rfd);
+    total = total + 1; pass = pass + eqb("dup", dfd >= 0);
+    total = total + 1; pass = pass + eq("dup-close", libc_close(dfd), 0);
+    dhoro c1: songkhya = libc_close(rfd);
+    dhoro c2: songkhya = libc_close(wfd);
+    dhoro f6: songkhya = libc_free(fds);
+    dhoro f7: songkhya = libc_free(pbuf);
+    // process / ids / tty
+    total = total + 1; pass = pass + gt("getpid", libc_getpid(), 0);
+    total = total + 1; pass = pass + gt("getppid", libc_getppid(), 0);
+    total = total + 1; pass = pass + eqb("getuid-shape", libc_getuid() >= 0);
+    total = total + 1; pass = pass + eqb("geteuid-shape", libc_geteuid() >= 0);
+    total = total + 1; pass = pass + eqb("getgid-shape", libc_getgid() >= 0);
+    total = total + 1; pass = pass + eqb("isatty-shape", libc_isatty(STDIN_FILENO) == 0 || libc_isatty(STDIN_FILENO) == 1);
+    total = total + 1; pass = pass + eq("kill-self-0", libc_kill(libc_getpid(), 0), 0);
+    dhoro prev: songkhya = libc_signal(SIGPIPE, SIG_IGN);
+    total = total + 1; pass = pass + eq("raise-ignored", libc_raise(SIGPIPE), 0);
+    dhoro prev2: songkhya = libc_signal(SIGPIPE, SIG_DFL);
+    // clock / time / rusage
+    dhoro bodlano ts: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    total = total + 1; pass = pass + eq("clock-gettime", libc_clock_gettime(CLOCK_MONOTONIC, &bodlano ts), 0);
+    total = total + 1; pass = pass + gt("clock-sec", ts.tv_sec, 0);
+    total = total + 1; pass = pass + eqb("clock-nsec-range", ts.tv_nsec >= 0 && ts.tv_nsec < 1000000000);
+    dhoro bodlano res: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    total = total + 1; pass = pass + eq("clock-getres", libc_clock_getres(CLOCK_MONOTONIC, &bodlano res), 0);
+    dhoro bodlano tv: timeval = timeval { tv_sec: 0, tv_usec: 0 };
+    total = total + 1; pass = pass + eq("gettimeofday", libc_gettimeofday(&bodlano tv), 0);
+    total = total + 1; pass = pass + gt("timeval-sec", tv.tv_sec, 1000000000);
+    total = total + 1; pass = pass + gt("time", libc_time(), 1000000000);
+    dhoro bodlano nap: timespec = timespec { tv_sec: 0, tv_nsec: 1000000 };
+    total = total + 1; pass = pass + eq("nanosleep", libc_nanosleep(&bodlano nap), 0);
+    total = total + 1; pass = pass + eq("usleep", libc_usleep(1000), 0);
+    dhoro bodlano ru: rusage = rusage {
+      ru_utime: timeval { tv_sec: 0, tv_usec: 0 },
+      ru_stime: timeval { tv_sec: 0, tv_usec: 0 },
+      ru_maxrss: 0, ru_ixrss: 0, ru_idrss: 0, ru_isrss: 0,
+      ru_minflt: 0, ru_majflt: 0, ru_nswap: 0, ru_inblock: 0,
+      ru_oublock: 0, ru_msgsnd: 0, ru_msgrcv: 0, ru_nsignals: 0,
+      ru_nvcsw: 0, ru_nivcsw: 0
+    };
+    total = total + 1; pass = pass + eq("getrusage", libc_getrusage(RUSAGE_SELF, &bodlano ru), 0);
+    total = total + 1; pass = pass + gt("rusage-maxrss", ru.ru_maxrss, 0);
+    // struct sizes
+    total = total + 1; pass = pass + eq("sizeof-timespec", libc_timespec_size(), 16);
+    total = total + 1; pass = pass + eq("sizeof-timeval", libc_timeval_size(), 16);
+    total = total + 1; pass = pass + eq("sizeof-iovec", libc_iovec_size(), 16);
+    total = total + 1; pass = pass + eq("sizeof-rusage", libc_rusage_size(), 144);
+    total = total + 1; pass = pass + eq("sizeof-pollfd", libc_pollfd_size(), 8);
+    total = total + 1; pass = pass + eq("sizeof-sockaddr-in", libc_sockaddr_in_size(), 16);
+    // mmap
+    dhoro page: songkhya = libc_mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, 0 - 1, 0);
+    total = total + 1; pass = pass + eqb("mmap-ok", page != MAP_FAILED);
+    dhoro sb: songkhya = libc_set_byte(page, 0, 90);
+    total = total + 1; pass = pass + eq("mmap-byte", libc_byte(page, 0), 90);
+    total = total + 1; pass = pass + eq("mprotect", libc_mprotect(page, 4096, PROT_READ), 0);
+    total = total + 1; pass = pass + eq("munmap", libc_munmap(page, 4096), 0);
+    // env / sysconf
+    total = total + 1; pass = pass + eq("setenv", libc_setenv(libc_cstr("PIRBABA_LIBC_TEST"), libc_cstr("step1"), 1), 0);
+    total = total + 1; pass = pass + eq("getenv", libc_strcmp(libc_getenv(libc_cstr("PIRBABA_LIBC_TEST")), libc_cstr("step1")), 0);
+    total = total + 1; pass = pass + eq("unsetenv", libc_unsetenv(libc_cstr("PIRBABA_LIBC_TEST")), 0);
+    total = total + 1; pass = pass + eq("getenv-missing", libc_getenv(libc_cstr("PIRBABA_LIBC_TEST")), 0);
+    total = total + 1; pass = pass + eq("sysconf-pagesize", libc_sysconf(SC_PAGESIZE), 4096);
+    total = total + 1; pass = pass + eq("getpagesize", libc_getpagesize(), 4096);
+    // byte order
+    total = total + 1; pass = pass + eq("htons", libc_htons(4660), 13330);
+    total = total + 1; pass = pass + eq("ntohs-roundtrip", libc_ntohs(libc_htons(4660)), 4660);
+    total = total + 1; pass = pass + eq("htonl", libc_htonl(16909060), 67305985);
+    total = total + 1; pass = pass + eq("ntohl-roundtrip", libc_ntohl(libc_htonl(16909060)), 16909060);
+    // socketpair
+    dhoro sv: songkhya = libc_malloc(8);
+    total = total + 1; pass = pass + eq("socketpair", libc_socketpair(AF_UNIX, SOCK_STREAM, 0, sv), 0);
+    dhoro sa: songkhya = libc_load_i32(sv, 0);
+    dhoro sb2: songkhya = libc_load_i32(sv, 4);
+    total = total + 1; pass = pass + eq("send", libc_send(sa, libc_cstr("sock"), 4, 0), 4);
+    dhoro sbuf: songkhya = libc_malloc(16);
+    dhoro z4: songkhya = libc_memset(sbuf, 0, 16);
+    total = total + 1; pass = pass + eq("recv", libc_recv(sb2, sbuf, 4, 0), 4);
+    total = total + 1; pass = pass + eq("recv-bytes", libc_strcmp(sbuf, libc_cstr("sock")), 0);
+    total = total + 1; pass = pass + eq("shutdown", libc_shutdown(sa, SHUT_WR), 0);
+    dhoro sc1: songkhya = libc_close(sa);
+    dhoro sc2: songkhya = libc_close(sb2);
+    dhoro f8: songkhya = libc_free(sv);
+    dhoro f9: songkhya = libc_free(sbuf);
+    // TCP loopback: socket/setsockopt/bind/getsockname/
+    // listen/connect/accept/send/recv
+    dhoro srv: songkhya = libc_socket(AF_INET, SOCK_STREAM, 0);
+    total = total + 1; pass = pass + eqb("socket", srv >= 0);
+    dhoro opt: songkhya = libc_malloc(8);
+    dhoro so1: songkhya = libc_store32(opt, 0, 1);
+    total = total + 1; pass = pass + eq("setsockopt", libc_setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, opt, 4), 0);
+    dhoro bodlano addr: sockaddr_in = libc_sockaddr_in_new(AF_INET, 0, INADDR_LOOPBACK);
+    total = total + 1; pass = pass + eq("sockaddr-family", libc_sockaddr_in_family(&addr), AF_INET);
+    total = total + 1; pass = pass + eq("sockaddr-addr", libc_sockaddr_in_addr(&addr), INADDR_LOOPBACK);
+    total = total + 1; pass = pass + eq("bind", libc_bind(srv, libc_sockaddr_in_ptr(&addr), 16), 0);
+    dhoro lenbuf: songkhya = libc_malloc(8);
+    dhoro so2: songkhya = libc_store32(lenbuf, 0, 16);
+    total = total + 1; pass = pass + eq("getsockname", libc_getsockname(srv, libc_sockaddr_in_ptr(&addr), lenbuf), 0);
+    dhoro port: songkhya = libc_sockaddr_in_port(&addr);
+    total = total + 1; pass = pass + gt("bound-port", port, 0);
+    total = total + 1; pass = pass + eq("listen", libc_listen(srv, 4), 0);
+    dhoro cli: songkhya = libc_socket(AF_INET, SOCK_STREAM, 0);
+    total = total + 1; pass = pass + eq("connect", libc_connect(cli, libc_sockaddr_in_ptr(&addr), 16), 0);
+    dhoro acc: songkhya = libc_accept(srv, 0, 0);
+    total = total + 1; pass = pass + eqb("accept", acc >= 0);
+    total = total + 1; pass = pass + eq("tcp-send", libc_send(cli, libc_cstr("tcp!"), 4, MSG_NOSIGNAL), 4);
+    dhoro tbuf: songkhya = libc_malloc(16);
+    dhoro z5: songkhya = libc_memset(tbuf, 0, 16);
+    total = total + 1; pass = pass + eq("tcp-recv", libc_recv(acc, tbuf, 4, 0), 4);
+    total = total + 1; pass = pass + eq("tcp-bytes", libc_strcmp(tbuf, libc_cstr("tcp!")), 0);
+    dhoro tc1: songkhya = libc_close(cli);
+    dhoro tc2: songkhya = libc_close(acc);
+    dhoro tc3: songkhya = libc_close(srv);
+    dhoro af: songkhya = libc_sockaddr_in_free(&addr);
+    dhoro f10: songkhya = libc_free(opt);
+    dhoro f11: songkhya = libc_free(lenbuf);
+    dhoro f12: songkhya = libc_free(tbuf);
+    // stdio FILE* round-trip
+    dhoro fpath: songkhya = libc_cstr("/tmp/pirbaba-libc-stdio.txt");
+    dhoro fp: songkhya = libc_fopen(fpath, libc_cstr("w+"));
+    total = total + 1; pass = pass + gt("fopen", fp, 0);
+    total = total + 1; pass = pass + eq("fwrite", libc_fwrite(libc_cstr("stdio"), 1, 5, fp), 5);
+    total = total + 1; pass = pass + eq("fflush", libc_fflush(fp), 0);
+    total = total + 1; pass = pass + eq("ftell", libc_ftell(fp), 5);
+    total = total + 1; pass = pass + eq("fseek", libc_fseek(fp, 0, SEEK_SET), 0);
+    dhoro fbuf: songkhya = libc_malloc(16);
+    dhoro z6: songkhya = libc_memset(fbuf, 0, 16);
+    total = total + 1; pass = pass + eq("fread", libc_fread(fbuf, 1, 5, fp), 5);
+    total = total + 1; pass = pass + eq("fread-bytes", libc_strcmp(fbuf, libc_cstr("stdio")), 0);
+    total = total + 1; pass = pass + eqb("fileno-shape", libc_fileno(fp) >= 0);
+    total = total + 1; pass = pass + eq("fclose", libc_fclose(fp), 0);
+    dhoro un: songkhya = libc_unlink(fpath);
+    dhoro f13: songkhya = libc_free(fbuf);
+    // Banglish + Bangla aliases
+    total = total + 1; pass = pass + eq("alias-banglish", libc_doirgho(libc_cstr("alias")), 5);
+    total = total + 1; pass = pass + eq("alias-bangla", লিবসি_দৈর্ঘ্য(libc_cstr("alias")), 5);
+    total = total + 1; pass = pass + gt("alias-pid", লিবসি_প্রক্রিয়া_আইডি(), 0);
+  }
+  dhoro a: songkhya = chhapao("PASS ");
+  dhoro b: songkhya = songkhya_chhapao(pass);
+  dhoro c: songkhya = chhapao("/");
+  dhoro d: songkhya = songkhya_chhapao(total);
+  dhoro e: songkhya = chhapao_line("");
+  jodi pass == total { ferot 0; }
+  ferot 1;
+}

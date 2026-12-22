@@ -1,0 +1,7 @@
+vendor/
+pirbaba.lock
+target/
+examples/demo/demo
+examples/consumer/consumer
+tests/cases/libc-cases
+tools/dump/libc-dump
