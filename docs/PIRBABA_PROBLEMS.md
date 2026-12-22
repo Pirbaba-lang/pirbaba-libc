@@ -200,3 +200,30 @@ std modules (`io`) beside `libc`, as demo/tests do.
 Fix: namespaced module imports (no global splice), or
 extern imports winning/shadowing with a diagnostic-free
 rename (see LC3).
+
+## LC11 — ref_addr (dhar_thikana) borrow is never released
+
+Severity: medium. Repro (hit in tools/dump, CI runs
+51139364110 / 51139518204 / 51139731408):
+
+```pirbaba
+dhoro bodlano ts: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+dhoro a1: songkhya = dhar_thikana(&ts.tv_nsec);
+dhoro ck: songkhya = libc_clock_gettime(CLOCK_MONOTONIC, &bodlano ts);
+// error: borrow conflict: shared XOR mutable
+```
+
+Expected: the shared borrow taken for `dhar_thikana`
+ends at the statement (NLL), so a later `&bodlano ts`
+is legal. Actual: the borrow flag persists for the
+rest of the scope — even two `&bodlano` address-ofs in
+separate statements conflict, and a shared address-of
+blocks every later mutable borrow of the same variable.
+This is the offset-probe pattern any FFI layout check
+needs (LC4 has no offset_of, so address subtraction is
+the only route).
+Workaround: probe offsets on a throwaway instance and
+use a fresh struct for the real call (tools/dump ts/ts2).
+Fix: release the borrow after `dhar_thikana`/`ref_addr`
+(the address escapes as a word; the borrow itself does
+not), or provide offset_of (LC4) so the probe is unneeded.

@@ -196,9 +196,10 @@ kaj mul() -> songkhya {
     dhoro en3: songkhya = chhapao_line("");
     dhoro c1: songkhya = libc_close(rfd);
     dhoro c2: songkhya = libc_close(wfd);
-    dhoro ck: songkhya = libc_clock_gettime(CLOCK_MONOTONIC, &bodlano ts);
+    dhoro bodlano ts2: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    dhoro ck: songkhya = libc_clock_gettime(CLOCK_MONOTONIC, &bodlano ts2);
     dhoro bodlano shape: songkhya = 0;
-    jodi ck == 0 && ts.tv_sec > 0 && ts.tv_nsec >= 0 && ts.tv_nsec < 1000000000 { shape = 1; }
+    jodi ck == 0 && ts2.tv_sec > 0 && ts2.tv_nsec >= 0 && ts2.tv_nsec < 1000000000 { shape = 1; }
     dhoro b14: songkhya = line("clock_shape", shape);
     dhoro page: songkhya = libc_mmap(0, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, 0 - 1, 0);
     dhoro sb: songkhya = libc_set_byte(page, 0, 90);

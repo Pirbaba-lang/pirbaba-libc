@@ -14,7 +14,7 @@ Linux x86_64 glibc core copy of rust-lang/libc
 - Demo (file IO + clock + pipe + malloc), consumer
   example, 126 in-binary cases, 131-line differential
   oracle vs real libc crate =0.2.169 in CI.
-- Pirbaba problems LC1-LC10 logged in
+- Pirbaba problems LC1-LC11 logged in
   docs/PIRBABA_PROBLEMS.md (varargs, void return, memcpy
   builtin collision, repr(C) layout, C callbacks,
   struct-by-value, c_char, unions, extern statics,
