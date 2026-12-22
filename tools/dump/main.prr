@@ -112,13 +112,19 @@ kaj mul() -> songkhya {
   q = line("size_in_addr", libc_in_addr_size());
   onirapod {
     dhoro bodlano ts: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
-    dhoro o1: songkhya = dhar_thikana(&bodlano ts.tv_nsec) - dhar_thikana(&bodlano ts);
+    dhoro a1: songkhya = dhar_thikana(&bodlano ts.tv_nsec);
+    dhoro a2: songkhya = dhar_thikana(&bodlano ts);
+    dhoro o1: songkhya = a1 - a2;
     dhoro l1: songkhya = line("offset_timespec_tv_nsec", o1);
     dhoro bodlano tv: timeval = timeval { tv_sec: 0, tv_usec: 0 };
-    dhoro o2: songkhya = dhar_thikana(&bodlano tv.tv_usec) - dhar_thikana(&bodlano tv);
+    dhoro a3: songkhya = dhar_thikana(&bodlano tv.tv_usec);
+    dhoro a4: songkhya = dhar_thikana(&bodlano tv);
+    dhoro o2: songkhya = a3 - a4;
     dhoro l2: songkhya = line("offset_timeval_tv_usec", o2);
     dhoro bodlano iov: iovec = iovec { iov_base: 0, iov_len: 0 };
-    dhoro o3: songkhya = dhar_thikana(&bodlano iov.iov_len) - dhar_thikana(&bodlano iov);
+    dhoro a5: songkhya = dhar_thikana(&bodlano iov.iov_len);
+    dhoro a6: songkhya = dhar_thikana(&bodlano iov);
+    dhoro o3: songkhya = a5 - a6;
     dhoro l3: songkhya = line("offset_iovec_iov_len", o3);
     dhoro bodlano ru: rusage = rusage {
       ru_utime: timeval { tv_sec: 0, tv_usec: 0 },
@@ -128,7 +134,9 @@ kaj mul() -> songkhya {
       ru_oublock: 0, ru_msgsnd: 0, ru_msgrcv: 0, ru_nsignals: 0,
       ru_nvcsw: 0, ru_nivcsw: 0
     };
-    dhoro o4: songkhya = dhar_thikana(&bodlano ru.ru_maxrss) - dhar_thikana(&bodlano ru);
+    dhoro a7: songkhya = dhar_thikana(&bodlano ru.ru_maxrss);
+    dhoro a8: songkhya = dhar_thikana(&bodlano ru);
+    dhoro o4: songkhya = a7 - a8;
     dhoro l4: songkhya = line("offset_rusage_ru_maxrss", o4);
     dhoro l5: songkhya = line("offset_pollfd_events", 4);
     dhoro l6: songkhya = line("offset_pollfd_revents", 6);
