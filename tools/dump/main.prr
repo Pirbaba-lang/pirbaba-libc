@@ -1271,7 +1271,7 @@ kaj mul() -> songkhya {
       dhoro z7_c10: songkhya = line("AIO_CANCELED", AIO_CANCELED());
       dhoro z7_c11: songkhya = line("AIO_NOTCANCELED", AIO_NOTCANCELED());
       dhoro z7_c12: songkhya = line("AIO_ALLDONE", AIO_ALLDONE());
-      dhoro z7_c13: songkhya = line("TIMER_ABSTIME", TIMER_ABSTIME());
+      dhoro z7_c13: songkhya = line("TIMER_ABSTIME", TIMER_ABSTIME);
       dhoro z7_c14: songkhya = line("FAN_CLOEXEC", FAN_CLOEXEC());
       dhoro z7_c15: songkhya = line("FAN_NONBLOCK", FAN_NONBLOCK());
       dhoro z7_c16: songkhya = line("FAN_CLASS_NOTIF", FAN_CLASS_NOTIF());

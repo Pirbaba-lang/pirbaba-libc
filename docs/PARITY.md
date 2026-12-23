@@ -43,7 +43,7 @@ without a dedicated test. MISSING = not bound.
 | Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 | Step 7 |
 |---|---|---|---|---|---|---|---|
 | Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 | 500 | 500 |
-| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 | 137 |
+| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 | 136 |
 | Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 | 684 | 718 |
 | `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 | 1308 |
 | Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 |
@@ -72,7 +72,7 @@ wrappers, both languages): core 143/143, breadth
 638/638, pthread 181/181, libm 144/144, sigaction
 58/58, platform 32/32, rt 112/112.
 The **whole surface is not 1:1:1**: 500 `sthir`
-constants + 137 const-fns + 718 extern declarations
+constants + 136 const-fns + 718 extern declarations
 keep their C names only (they are the ABI; constant
 aliases would also consume the LC14 const budget).
 Sampled live equivalence is in the cases (40 new

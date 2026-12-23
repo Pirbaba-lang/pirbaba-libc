@@ -10,7 +10,7 @@ gate.
 - New module `src/libc/rt.prr`: 34 externs (718
   total), 112 wrappers (1308 total, each with
   Banglish + Bangla alias — wrapper layer stays
-  1:1:1 at 1308/1308/1308), 28 const-fns (137
+  1:1:1 at 1308/1308/1308), 27 const-fns (136
   total; zero new `sthir`, 500/512 LC14 budget
   untouched), 6 handles (sigevent 64 B, aiocb
   168 B, mq_attr 64 B, fanotify_event_metadata

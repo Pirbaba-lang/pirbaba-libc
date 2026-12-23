@@ -48,7 +48,6 @@ kaj LIO_NOWAIT() -> songkhya { ferot 1; }
 kaj AIO_CANCELED() -> songkhya { ferot 0; }
 kaj AIO_NOTCANCELED() -> songkhya { ferot 1; }
 kaj AIO_ALLDONE() -> songkhya { ferot 2; }
-kaj TIMER_ABSTIME() -> songkhya { ferot 1; }
 kaj FAN_CLOEXEC() -> songkhya { ferot 1; }
 kaj FAN_NONBLOCK() -> songkhya { ferot 2; }
 kaj FAN_CLASS_NOTIF() -> songkhya { ferot 0; }

@@ -22,7 +22,7 @@ Step 6-7 prove the per-platform values (562 x 4
 platforms) by cross-oracle const-asserts + qemu/
 musl oracle execution in CI, not Pirbaba execution
 on those platforms.
-500 `sthir` constants + 137
+500 `sthir` constants + 136
 const-fns (LC14 cap: Steps 3-4 add zero new `sthir`,
 `PTHREAD_CREATE_DETACHED()`/`M_PI()` with
 parentheses), 718
