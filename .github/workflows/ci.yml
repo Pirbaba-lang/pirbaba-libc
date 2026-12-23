@@ -161,6 +161,7 @@ jobs:
         env:
           PLATFORM_ID: "2"
           PLATFORM_DUMP: tools/platform_dump/libc-platform-dump
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: aarch64-linux-gnu-gcc
         run: |
           cargo build --release --manifest-path tools/oracle/Cargo.toml --bin platform-oracle --target aarch64-unknown-linux-musl
           file tools/oracle/target/aarch64-unknown-linux-musl/release/platform-oracle
