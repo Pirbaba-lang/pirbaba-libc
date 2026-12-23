@@ -8,7 +8,7 @@ release yet):
 
 - 500 constants (was 241; trimmed from 777 by the
   LC14 preprocessor consts cap 512 — see below), 432 real `bahir "C"` glibc
-  bindings (was 107), 740 `libc_*` wrappers/helpers/
+  bindings (was 107), 742 `libc_*` wrappers/helpers/
   accessors (was 136), 40 Banglish + 40 Bangla aliases
   (was 20 + 20), 46 C type aliases, 38 structs.
 - New areas: stat/fstat/lstat/fstatat/statx + dirent

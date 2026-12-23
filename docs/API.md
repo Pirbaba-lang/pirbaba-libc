@@ -30,7 +30,7 @@ kaj mul() -> songkhya {
    `bahir "C"` imports with C-typed signatures.
    Calling them is `onirapod`, exactly like upstream
    `unsafe`.
-2. **Word wrappers** — `libc_*` (740 wrappers, helpers
+2. **Word wrappers** — `libc_*` (742 wrappers, helpers
    and accessors) take/return plain `songkhya` words:
    pointers are addresses, `c_int` results
    sign-extended, flags are the constants. This is the
@@ -86,10 +86,10 @@ the raw buffer word — so borrowed pointers from
 Handles: `pollfd`, `sockaddr_in`, `in_addr`,
 `stat_buf` (LC12), `statx_buf`, `addrinfo`,
 `epoll_event` (packed, data @4), `fd_set`, `rlimit`,
-`utsname`, `winsize`, `termios`, `sysinfo`,
+`utsname`, `winsize`, `termios`, `sysinfo_buf`,
 `flock_buf` (LC12), `sigset_t`, `siginfo_t`,
 `sockaddr_un`, `sockaddr_storage`, `sockaddr_in6`,
-`in6_addr`, `linger`, `msghdr`, `statvfs`, `tm`,
+`in6_addr`, `linger`, `msghdr`, `statvfs_buf`, `tm`,
 `regex_t`. Accessor-only (borrowed): `dirent`,
 `passwd`, `group`, `hostent`, `ifaddrs`,
 `inotify_event`.

@@ -30,7 +30,7 @@ without a dedicated test. MISSING = not bound.
 |---|---|---|
 | Constants (`sthir`, songkhya words) | 241 | 500 |
 | Extern "C" declarations (real glibc) | 107 | 432 |
-| `libc_*` wrappers + helpers/accessors | 136 | 740 |
+| `libc_*` wrappers + helpers/accessors | 136 | 742 |
 | Banglish descriptive aliases | 20 | 40 |
 | Bangla descriptive aliases | 20 | 40 |
 | C type aliases (`prokashyo prokar`) | 37 | 46 |
@@ -39,11 +39,16 @@ without a dedicated test. MISSING = not bound.
 | Differential oracle lines (exact) | 131 | 533 |
 
 Trilingual count, honestly: English/C names are primary
-(500 constants + 432 externs + 740 wrappers — they are
+(500 constants + 432 externs + 742 wrappers — they are
 the ABI, renaming them would break the copy's purpose);
 Banglish 40, Bangla 40 descriptive aliases over core
 entry points. This is NOT 1:1:1 and is not claimed as
 such; alias widening is a later-step option.
+
+- Constants trimmed 777 -> 500 by LC14 (preprocessor
+  consts cap 512, program-wide); dropped long tail
+  is MISSING, core families kept, 12 consts headroom
+  left for consumers.
 
 ## By area (Linux x86_64 glibc)
 

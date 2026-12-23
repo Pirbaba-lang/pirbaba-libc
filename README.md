@@ -19,7 +19,7 @@ select/epoll/eventfd/timerfd/inotify/signalfd,
 ioctl/flock, termios/pty, uname/passwd/group/sysinfo,
 rlimit/prctl, sockets incl. TCP + unix loopback,
 clock/time, mmap, signals, errno, env, stdio FILE*),
-740 `libc_*` word wrappers/helpers/accessors, 40
+742 `libc_*` word wrappers/helpers/accessors, 40
 Banglish + 40 Bangla descriptive aliases, 46 C type
 aliases, 38 structs (word-field real structs +
 byte-buffer handles at exact C offsets). Demo +
