@@ -7,7 +7,7 @@ on released Pirbaba **0.13.1**, Step 1 (LC1-LC11,
 Linux x86_64 glibc core), Step 2 (LC12-LC14 plus
 sharpened evidence, breadth), Step 3 (LC15-LC16
 plus sharpened LC5/LC14 evidence, pthread/sem) and
-Step 4 (LC17-LC20 plus sharpened LC5/LC14/LC15
+Step 4 (LC17-LC21 plus sharpened LC5/LC14/LC15
 evidence, libm + sigaction).
 Only limitations actually faced while writing this
 copy are logged.
@@ -615,3 +615,32 @@ printer, emit the literal text.
 Fix: unsigned-magnitude conversion in the std
 integer printer (and audit the Bangla/Banglish/English
 twins plus any songkhya->lekha conversion).
+
+## LC21 — doshomik32_bit on extern f32 result returns f64 bits
+
+Severity: high (silent wrong value). Repro (Step 4,
+CI runs 51232376833 / 51232973664):
+
+```pirbaba
+dhoro half: doshomik32 = libc_bits_f32(1056964608);
+dhoro r: doshomik32 = libc_sinf(half);  // extern sinf
+// r == 0.47942555f32 exactly (comparison passes),
+// but libc_f32_bits(r) == 4602308177436178244,
+// the f64 bit pattern of sin(0.5), not 1056274244.
+// Same for cosf/tanf/expf/logf/erff/tgammaf/powf;
+// sqrtf/ceilf/floorf/fabsf/j0f read correctly.
+// doshomik32_bit(bits_f32(1056274244)) is correct,
+// and cast roundtrip f32->f64->f32 then bitcast is
+// correct. Literal and runtime inputs both affected.
+```
+
+Expected: doshomik32_bit always yields the binary32
+pattern of its argument. Actual: when the f32 value
+originates in an extern call (some libm names), the
+bitcast silently yields the f64 pattern instead —
+the value itself is right, only the bit read is
+wrong, so equality tests pass while bit tests fail.
+Workaround: libc_f32_bits normalizes through a
+doshomik64 cast roundtrip before bitcasting.
+Fix: bitcast must materialize binary32 regardless of
+value provenance; add extern-f32 bitcast tests.

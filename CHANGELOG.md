@@ -49,7 +49,7 @@ changes; no constant trimmed.
   exact (69 libm bit patterns vs glibc libm; oracle
   declares libm/fenv symbols directly since the
   libc crate does not bind them on Linux).
-- New problems LC17 (long double) + LC18 (link flags) + LC19 (hex literals) + LC20 (i64::MIN print trap);
+- New problems LC17 (long double) + LC18 (link flags) + LC19 (hex literals) + LC20 (i64::MIN print trap) + LC21 (f32 bitcast);
   LC5/LC14/LC15
   sharpened. See docs/PIRBABA_PROBLEMS.md.
 

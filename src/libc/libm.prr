@@ -344,7 +344,14 @@ kaj libc_bits_f64(v: songkhya) -> doshomik64 { ferot bit_doshomik64(v); }
 // doshomik32_bit/bit_doshomik32 speak songkhya words;
 // normalize to the signed 32-bit pattern either way.
 kaj libc_f32_bits(x: doshomik32) -> songkhya {
-  dhoro b: songkhya = doshomik32_bit(x);
+  // LC21: doshomik32_bit on an extern-call-origin f32
+  // silently returns the f64 bit pattern. A cast
+  // roundtrip through doshomik64 normalizes the value
+  // (exact: f32->f64->f32 is identity) and the bitcast
+  // then reads true binary32 bits.
+  dhoro w: doshomik64 = rupantor::<doshomik64>(x);
+  dhoro n: doshomik32 = rupantor::<doshomik32>(w);
+  dhoro b: songkhya = doshomik32_bit(n);
   jodi b >= 2147483648 { ferot b - 4294967296; }
   ferot b;
 }
