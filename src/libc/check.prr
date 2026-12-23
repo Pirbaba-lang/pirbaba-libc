@@ -281,9 +281,9 @@ onirapod kaj chk_vaddr_off(buf: songkhya, size: songkhya, is64: songkhya, be: so
     jotokkhon i < phnum {
       dhoro ph: songkhya = phoff + i * phentsize;
       jodi chk_u32(buf, ph, be) == 1 {
-        dhoro poff: songkhya = 0;
-        dhoro pvaddr: songkhya = 0;
-        dhoro pfilesz: songkhya = 0;
+        dhoro bodlano poff: songkhya = 0;
+        dhoro bodlano pvaddr: songkhya = 0;
+        dhoro bodlano pfilesz: songkhya = 0;
         jodi is64 == 1 {
           poff = chk_u64(buf, ph + 8, be);
           pvaddr = chk_u64(buf, ph + 16, be);
@@ -442,7 +442,7 @@ onirapod kaj chk_parse_symbols(rep: songkhya, buf: songkhya, size: songkhya, is6
     dhoro bodlano syment: songkhya = chk_f(rep, 53);
     jodi syment == 0 { syment = 16; jodi is64 == 1 { syment = 24; } }
     jodi symtab < 0 || strtab < 0 { ferot 0; }
-    dhoro count: songkhya = chk_symbol_count(rep, buf, size, be);
+    dhoro bodlano count: songkhya = chk_symbol_count(rep, buf, size, be);
     jodi count > 1048576 { count = 1048576; }
     dhoro namebuf: songkhya = libc_zeroed(512);
     dhoro bodlano i: songkhya = 0;
