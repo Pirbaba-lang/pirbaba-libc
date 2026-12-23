@@ -681,8 +681,8 @@ kaj mul() -> songkhya {
       dhoro y_gai2: songkhya = libc_getaddrinfo(libc_cstr("127.0.0.1"), libc_cstr("80"), y_hintp, y_res);
       dhoro y_ai: songkhya = libc_word(y_res, 0);
       dhoro y_l6: songkhya = line("getaddrinfo_family", libc_addrinfo_family(y_ai));
-      dhoro y_l7: songkhya = line("getaddrinfo_port", libc_sockaddr_in_port(libc_addrinfo_addr(y_ai)));
-      dhoro y_l8: songkhya = line("getaddrinfo_addr", libc_sockaddr_in_addr(libc_addrinfo_addr(y_ai)));
+      dhoro y_l7: songkhya = line("getaddrinfo_port", libc_sockaddr_in_port_at(libc_addrinfo_addr(y_ai)));
+      dhoro y_l8: songkhya = line("getaddrinfo_addr", libc_sockaddr_in_addr_at(libc_addrinfo_addr(y_ai)));
       dhoro y_fai: songkhya = libc_freeaddrinfo(y_ai);
       dhoro y_hintf: songkhya = libc_addrinfo_free(&y_hints);
       dhoro y_fds: songkhya = libc_zeroed(8);
