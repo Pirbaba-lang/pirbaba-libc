@@ -340,14 +340,20 @@ onirapod kaj libc_fegetexcept() -> songkhya { onirapod { dhoro r: songkhya32 = f
 // match glibc exactly (differential-proven).
 kaj libc_f64_bits(x: doshomik64) -> songkhya { ferot doshomik64_bit(x); }
 kaj libc_bits_f64(v: songkhya) -> doshomik64 { ferot bit_doshomik64(v); }
-kaj libc_f32_bits(x: doshomik32) -> songkhya { ferot rupantor::<songkhya>(doshomik32_bit(x)); }
-kaj libc_bits_f32(v: songkhya) -> doshomik32 { ferot bit_doshomik32(rupantor::<songkhya32>(v)); }
+// doshomik32_bit/bit_doshomik32 speak songkhya words;
+// normalize to the signed 32-bit pattern either way.
+kaj libc_f32_bits(x: doshomik32) -> songkhya {
+  dhoro b: songkhya = doshomik32_bit(x);
+  jodi b >= 2147483648 { ferot b - 4294967296; }
+  ferot b;
+}
+kaj libc_bits_f32(v: songkhya) -> doshomik32 { ferot bit_doshomik32(v); }
 kaj libc_signbit(x: doshomik64) -> songkhya {
   jodi doshomik64_bit(x) < 0 { ferot 1; }
   ferot 0;
 }
 kaj libc_signbitf(x: doshomik32) -> songkhya {
-  jodi doshomik32_bit(x) < 0 { ferot 1; }
+  jodi libc_f32_bits(x) < 0 { ferot 1; }
   ferot 0;
 }
 kaj libc_fpclassify(x: doshomik64) -> songkhya {
@@ -366,7 +372,7 @@ kaj libc_fpclassify(x: doshomik64) -> songkhya {
   ferot FP_NORMAL();
 }
 kaj libc_fpclassifyf(x: doshomik32) -> songkhya {
-  dhoro b: songkhya = rupantor::<songkhya>(doshomik32_bit(x));
+  dhoro b: songkhya = libc_f32_bits(x);
   dhoro mag: songkhya = b & 2147483647;
   dhoro exp: songkhya = (mag / 8388608) % 256;
   dhoro frac: songkhya = mag % 8388608;
