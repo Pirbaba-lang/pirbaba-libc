@@ -223,7 +223,7 @@ kaj step8_dump() -> songkhya {
     dhoro bodlano z8_glob: glob_buf = libc_glob_buf_new();
     dhoro z8_globp: songkhya = libc_glob_buf_ptr(&z8_glob);
     dhoro z8_grc: songkhya = libc_glob(libc_cstr("/tmp/pirbaba-libc-step8-diff/*.txt"), 0, 0, z8_globp);
-    q8 = line("glob_count", libc_glob_pathc(z8_globp));
+    q8 = line("glob_count", libc_glob_buf_pathc(z8_globp));
     dhoro z8_gfree: songkhya = libc_globfree(z8_globp);
     dhoro z8_gbuf_free: songkhya = libc_glob_buf_free(&z8_glob);
     dhoro z8_namelist: songkhya = libc_zeroed(8);
@@ -286,10 +286,10 @@ kaj step8_dump() -> songkhya {
     dhoro z8_ucp: songkhya = libc_ucontext_buf_ptr(&z8_uc);
     dhoro z8_stack: songkhya = libc_malloc(65536);
     dhoro z8_getctx: songkhya = libc_getcontext(z8_ucp);
-    dhoro z8_ssp: songkhya = libc_ucontext_set_stack_sp(z8_ucp, z8_stack);
-    dhoro z8_ssz: songkhya = libc_ucontext_set_stack_size(z8_ucp, 65536);
-    dhoro z8_sfl: songkhya = libc_ucontext_set_stack_flags(z8_ucp, 0);
-    dhoro z8_slink: songkhya = libc_ucontext_set_link(z8_ucp, z8_mainp);
+    dhoro z8_ssp: songkhya = libc_ucontext_buf_set_stack_sp(z8_ucp, z8_stack);
+    dhoro z8_ssz: songkhya = libc_ucontext_buf_set_stack_size(z8_ucp, 65536);
+    dhoro z8_sfl: songkhya = libc_ucontext_buf_set_stack_flags(z8_ucp, 0);
+    dhoro z8_slink: songkhya = libc_ucontext_buf_set_link(z8_ucp, z8_mainp);
     dhoro z8_mkctx: songkhya = libc_makecontext_fn(z8_ucp, dz8_uc_worker);
     dhoro z8_swap: songkhya = libc_swapcontext(z8_mainp, z8_ucp);
     q8 = line("ucontext_flag", DZ8_UC_FLAG);
@@ -299,9 +299,9 @@ kaj step8_dump() -> songkhya {
     dhoro bodlano z8_we: wordexp_buf = libc_wordexp_buf_new();
     dhoro z8_wep: songkhya = libc_wordexp_buf_ptr(&z8_we);
     dhoro z8_werc: songkhya = libc_wordexp(libc_cstr("a b c"), z8_wep, WRDE_NOCMD());
-    q8 = line("wordexp_wordc", libc_wordexp_wordc(z8_wep));
+    q8 = line("wordexp_wordc", libc_wordexp_buf_wordc(z8_wep));
     dhoro bodlano z8_weword: songkhya = 0;
-    jodi libc_strcmp(libc_wordexp_word(z8_wep, 1), libc_cstr("b")) == 0 { z8_weword = 1; }
+    jodi libc_strcmp(libc_wordexp_buf_word_at(z8_wep, 1), libc_cstr("b")) == 0 { z8_weword = 1; }
     q8 = line("wordexp_word1_match", z8_weword);
     dhoro z8_wefree: songkhya = libc_wordfree(z8_wep);
     dhoro z8_webuf_free: songkhya = libc_wordexp_buf_free(&z8_we);
@@ -309,13 +309,13 @@ kaj step8_dump() -> songkhya {
     dhoro z8_hcreate: songkhya = libc_hcreate(16);
     dhoro bodlano z8_entry: entry_buf = libc_entry_buf_new();
     dhoro z8_entryp: songkhya = libc_entry_buf_ptr(&z8_entry);
-    dhoro z8_ek0: songkhya = libc_entry_set_key(z8_entryp, libc_cstr("pirbaba"));
-    dhoro z8_ed0: songkhya = libc_entry_set_data(z8_entryp, 4242);
+    dhoro z8_ek0: songkhya = libc_entry_buf_set_key(z8_entryp, libc_cstr("pirbaba"));
+    dhoro z8_ed0: songkhya = libc_entry_buf_set_data(z8_entryp, 4242);
     dhoro z8_hentered: songkhya = libc_hsearch(z8_entryp, HSEARCH_ENTER());
-    dhoro z8_ed1: songkhya = libc_entry_set_data(z8_entryp, 0);
+    dhoro z8_ed1: songkhya = libc_entry_buf_set_data(z8_entryp, 0);
     dhoro z8_hfound: songkhya = libc_hsearch(z8_entryp, HSEARCH_FIND());
     dhoro bodlano z8_hshape: songkhya = 0;
-    jodi z8_hfound != 0 && libc_entry_data(z8_hfound) == 4242 { z8_hshape = 1; }
+    jodi z8_hfound != 0 && libc_entry_buf_data(z8_hfound) == 4242 { z8_hshape = 1; }
     q8 = line("hsearch_found", z8_hshape);
     dhoro z8_hdestroy: songkhya = libc_hdestroy();
     dhoro z8_entry_free: songkhya = libc_entry_buf_free(&z8_entry);
