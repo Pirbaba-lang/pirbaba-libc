@@ -3,9 +3,10 @@
 Protocol: minimal repro, expected vs actual, version,
 severity, workaround. Parent forwards to the Pirbaba
 creator chat; this repo never patches the compiler. All
-on released Pirbaba **0.13.1**, Step 1 (Linux x86_64
-glibc core). Only limitations actually faced while
-writing this copy are logged.
+on released Pirbaba **0.13.1**, Step 1 (LC1-LC11,
+Linux x86_64 glibc core) and Step 2 (LC12-LC13 plus
+sharpened evidence, breadth). Only limitations
+actually faced while writing this copy are logged.
 
 ## LC1 — Varargs extern declarations rejected (printf/open/fcntl/ioctl)
 
@@ -227,3 +228,99 @@ use a fresh struct for the real call (tools/dump ts/ts2).
 Fix: release the borrow after `dhar_thikana`/`ref_addr`
 (the address escapes as a word; the borrow itself does
 not), or provide offset_of (LC4) so the probe is unneeded.
+
+## LC12 — C struct and function share one name (stat/flock)
+
+Severity: medium. Repro (Step 2):
+
+```pirbaba
+kathamo stat { gopon st: songkhya }
+bahir "C" { kaj stat(path: *sthir osongkhya8, buf: songkhya) -> songkhya32; }
+// duplicate name: type and function in one namespace
+```
+
+Expected: upstream libc has both `libc::stat` the
+struct and `libc::stat` the function (Rust keeps type
+and value namespaces apart); same for `flock`. Actual:
+Pirbaba modules splice into one global namespace
+(LC10), so a handle type and an extern function cannot
+share the C name. Faced for `stat` and `flock` in
+Step 2 — two of the most basic names in the copy.
+Workaround: the function keeps the C name (it is the
+ABI symbol); the handle types are `stat_buf` /
+`flock_buf` (documented deviation in PARITY/API).
+Fix: separate type/value namespaces, or namespaced
+module imports (LC10) so `libc.stat` the type and the
+extern can coexist.
+
+## LC13 — No unaligned word load/store (packed epoll_event)
+
+Severity: low. Repro (Step 2): `struct epoll_event`
+is packed on x86_64 — `events` u32 @0, `data` u64 @4.
+Reading `data` needs an 8-byte load at byte offset 4.
+
+```pirbaba
+dhoro v: songkhya = poro64_byte(evbuf, 4);
+// alignment contract of poro64_byte/lekho64_byte is
+// undocumented; a packed C field is unaligned by design
+```
+
+Expected: a documented unaligned load/store builtin
+(or repr(C) packed layout, LC4). Actual: only
+`poro8`/`lekho8` byte access and word access with no
+stated alignment guarantee, so packed-struct fields
+cannot be read in one operation with confidence.
+Workaround: `libc_load64_bytes`/`libc_store64_bytes`
+byte-wise helpers (8 byte ops per access) for
+epoll_event.data; oracle offset line proves data @4
+and live epoll_wait round-trips the value.
+Fix: document poro64_byte/lekho64_byte as unaligned-
+safe, or add explicit unaligned load/store builtins
+(trilingual).
+
+## Step 2 sharpened evidence (existing LC entries)
+
+- LC1 (varargs): also faced for `execl`/`execlp`/
+  `execle` (not bound; execv family bound instead),
+  `ioctl`/`prctl`/`mremap`/`openat`/`shm_open` mode
+  (fixed-arity workaround, live-proven), `mq_open`/
+  `sem_open` (not bound).
+- LC2 (void return): also `freeaddrinfo`,
+  `rewinddir`, `seekdir`, `cfmakeraw`, `tzset`,
+  `sync`, `clearerr`, `rewind`, `srand`/`srandom`/
+  `srand48`, `explicit_bzero`, `freeifaddrs`,
+  `backtrace_symbols_fd`, `setbuf`, `regfree`,
+  `psignal` — all declared `-> songkhya`, ignored.
+- LC4 (repr(C)/size_of): also faced for `stat`
+  (144 B), `dirent` (d_name @19), `addrinfo`,
+  `epoll_event` (packed), `fd_set` (bit array — FD_*
+  helpers hand-rolled), `termios` (cc @17), `tm`,
+  `regex_t` (re_nsub @48), and deferred `posix_spawn`
+  (posix_spawnattr_t / posix_spawn_file_actions_t are
+  opaque; without layout proof the copy will not fake
+  buffer sizes for live spawn calls).
+- LC5 (C callbacks): also `atexit`/`at_quick_exit`
+  handler, `bsearch`/`qsort_r` comparator, and
+  deferred `scandir`/`alphasort`, `ftw`/`nftw`,
+  `glob` errfunc — all raw-word or unbound; a Pirbaba
+  fn still cannot be handed to glibc.
+- LC6 (struct by value): also `inet_ntoa`,
+  `inet_makeaddr`, `inet_lnaof`, `inet_netof`
+  (in_addr by value) — not bound; inet_pton/ntop/
+  aton/addr/network bound instead.
+- LC8 (union/flexible array): also `epoll_data`
+  union (ptr/fd/u32/u64 — exposed as one word),
+  `sockaddr_storage`, `dirent.d_name` flexible array
+  (bound in Step 2 as buffer + name accessor @19),
+  `sigval` (sigqueue deferred with sigaction).
+- LC9 (extern statics): also `optind`/`optarg`/
+  `opterr` (getopt bound and live-tested, but its
+  state variables are unreachable), `environ`,
+  `tzname`/`daylight`/`timezone`,
+  `program_invocation_name`.
+- LC10 (std collisions): `mkdir`/`rmdir`/`chdir` are
+  now bound (this module imports no std, so the
+  extern decls compile and are live-tested); a
+  consumer writing `byabohar std; byabohar libc;`
+  still collides with std fs names of the same
+  spelling. The copy cannot fix that from its side.

@@ -1,73 +1,80 @@
 # Parity — pirbaba-libc vs rust-lang/libc
 
-Current state (Step 1, package 0.1.0, requires Pirbaba
->= 0.13.1): Linux x86_64 glibc core only. This is not
-full libc parity — upstream is ~130k LOC across 468
-files and dozens of platforms; Step 1 is one platform's
-core surface, real bindings (every function below links
-and calls glibc), counted honestly.
+Current state (Step 2, package 0.2.0, requires Pirbaba
+>= 0.13.1): Linux x86_64 glibc core + breadth. This is
+not full libc parity — upstream is ~130k LOC across 468
+files and dozens of platforms; Step 2 widens the one
+platform's surface (stat/dir/path, fork/exec/wait,
+getaddrinfo, select/epoll/eventfd/timerfd/inotify/
+signalfd, ioctl/flock, termios, uname/passwd/group/
+sysinfo, rlimit/prctl, stdio/string/time/alloc
+breadth), real bindings throughout, counted honestly.
 
 Upstream reference: rust-lang/libc **1.0.0-alpha.5**
 @d858936f (2026-12-22). The CI differential oracle pins
 the crates.io libc crate **=0.2.169** (latest stable
 series; upstream main is the 1.0 alpha). Constants,
-sizes, offsets and behaviour in the Step 1 surface are
-identical between the two; where they ever diverge the
-oracle diff will say so.
+sizes, offsets and behaviour in the Step 1+2 surface
+are identical between the two; where they ever diverge
+the oracle diff will say so. Step 1's 131 differential
+lines are unchanged and exact; Step 2 adds 418 lines
+(192 constants, 31 sizes, 147 offsets, 48 behaviour).
 
 DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1 surface (src/lib.prr, 1,232 lines)
+## Counted Step 1+2 surface (src/lib.prr, 3,088 lines)
 
-| Item | Count |
-|---|---|
-| Constants (`sthir`, songkhya words) | 241 |
-| Extern "C" function declarations (real glibc) | 107 |
-| `libc_*` word wrappers + helpers/accessors | 136 |
-| Banglish descriptive aliases | 20 |
-| Bangla descriptive aliases | 20 |
-| C type aliases (`prokashyo prokar`) | 37 |
-| Structs (word-field real + narrow buffer handles) | 7 |
-| In-binary test cases | 126 |
-| Differential oracle lines (exact diff) | 131 |
+| Item | Step 1 | Step 2 |
+|---|---|---|
+| Constants (`sthir`, songkhya words) | 241 | 777 |
+| Extern "C" declarations (real glibc) | 107 | 432 |
+| `libc_*` wrappers + helpers/accessors | 136 | 740 |
+| Banglish descriptive aliases | 20 | 40 |
+| Bangla descriptive aliases | 20 | 40 |
+| C type aliases (`prokashyo prokar`) | 37 | 46 |
+| Structs (word-field + buffer handles) | 7 | 38 |
+| In-binary test cases | 126 | 513 |
+| Differential oracle lines (exact) | 131 | 549 |
 
 Trilingual count, honestly: English/C names are primary
-(241 constants + 107 externs + 136 wrappers — they are
+(777 constants + 432 externs + 740 wrappers — they are
 the ABI, renaming them would break the copy's purpose);
-Banglish 20, Bangla 20 descriptive aliases over the
-core entry points. This is NOT 1:1:1 and is not claimed
-as such; alias widening is a later-step option.
+Banglish 40, Bangla 40 descriptive aliases over core
+entry points. This is NOT 1:1:1 and is not claimed as
+such; alias widening is a later-step option.
 
 ## By area (Linux x86_64 glibc)
 
-| Area | Status | Step 1 scope / gap |
+| Area | Status | Scope / gap |
 |---|---|---|
-| C primitive types | DONE | 37 aliases, correct x86_64 widths, oracle size-proven; c_char=i8 collapse (LC7) |
-| errno constants + access | DONE | 58 errno values; `__errno_location` read/write, `strerror` |
-| open/fd IO | DONE | open(close/read/write/pread/pwrite/lseek/access/unlink/rename/fsync/fdatasync/ftruncate/getcwd, pipe/pipe2/dup/dup2/fcntl/poll, writev/readv |
-| String/memory | PARTIAL | strlen/strcmp/strncmp/strcpy/strncpy/strcat/strchr/strrchr/strdup/strstr/memchr/memcmp/memmove/memset real glibc; memcpy is the Pirbaba builtin, not the glibc symbol (LC3) |
-| Allocation | DONE | malloc/calloc/realloc/free |
-| Conversion/math-lite | PARTIAL | atoi/atol/strtol/abs/labs; div/ldiv MISSING (struct return, LC6); libm MISSING |
-| Process/ids | PARTIAL | getpid/getppid/getuid/geteuid/getgid/getegid/isatty/kill/raise/signal(SIG_DFL/IGN only, LC5)/exit/_exit/abort; fork/exec/wait MISSING |
-| Time | DONE | clock_gettime/clock_getres/gettimeofday/time/nanosleep/sleep/usleep/getrusage; timespec/timeval/rusage layout-proven |
-| mmap | DONE | mmap/munmap/mprotect |
-| Sockets | DONE | socket/socketpair/bind/listen/accept/connect/send/recv/sendto/recvfrom/setsockopt/getsockopt/getsockname/getpeername/shutdown, htons/ntohs/htonl/ntohl; sockaddr_in/in_addr buffer handles (LC4); getaddrinfo MISSING |
-| stdio | PARTIAL | fopen/fclose/fread/fwrite/fseek/ftell/fflush/fileno/puts/putchar/perror; printf/scanf MISSING (varargs, LC1); stdin/stdout/stderr globals MISSING (LC9) |
-| Env/sysconf | PARTIAL | getenv/setenv/unsetenv/sysconf/getpagesize; environ MISSING (LC9) |
-| qsort | PARTIAL | Declared, comparator is a raw C address word; no Pirbaba comparator possible (LC5), untested |
-| stat/dir | MISSING | stat/fstat/lstat, opendir/readdir, mkdir/rmdir/chdir (LC4/LC8/LC10) |
-| pthread | MISSING | Whole area (types only: pthread_t alias) |
+| C primitive types | DONE | 46 aliases, x86_64 widths, oracle size-proven; c_char=i8 collapse (LC7) |
+| errno | DONE | ~110 errno values; `__errno_location`, `strerror`, `strerror_r`, `strsignal`, `sigabbrev_np`/`sigdescr_np` |
+| stat/dir/path | DONE | stat/fstat/lstat/fstatat/statx (buffer handles, oracle size/offset-proven, live), S_IS* + major/minor/makedev, opendir/readdir/closedir/rewinddir/dirfd/fdopendir/seekdir/telldir/getdents64, mkdir/mkdirat/rmdir/chdir/fchdir (LC10 std collision for `byabohar std;` consumers), getcwd/realpath/canonicalize_file_name, access/faccessat, unlink/at, rename/at/at2, link/at, symlink/at, readlink/at, truncate, chmod/fchmod/at, chown family, utimensat/futimens/utime(s)/lutimes, mkstemp/mkostemp/mkdtemp, openat/creat/remove/tmpfile/mknod/at/mkfifo/at, umask, statvfs/fstatvfs; basename/dirname MISSING (libgen mutating semantics) |
+| File/fd IO | DONE | Step 1 surface + syncfs/sync/sync_file_range, posix_fadvise/fallocate, fallocate, copy_file_range, sendfile, splice/tee, readahead, flock/lockf + flock_buf for F_SETLK, ioctl fixed-arity + TIOCGWINSZ/FIONREAD (LC1), memfd_create, shm_open/shm_unlink |
+| Process | DONE | fork/vfork, execve/execv/execvp/execvpe/fexecve (execl* MISSING, varargs LC1), wait/waitpid/waitid/wait3/wait4 + W* decode, getpgid/setpgid/getpgrp/setpgrp/getsid/setsid, nice/getpriority/setpriority, alarm/ualarm/pause, system/popen/pclose, gettid, sched_yield, killpg, uid/gid setters + getresuid/gid, getgroups/setgroups/initgroups, chroot, daemon, unshare/setns, pidfd_*, close_range, getcpu, personality, ptrace (declared, untested); posix_spawn MISSING (opaque attr/file-actions layout, LC4) |
+| getaddrinfo/net | DONE | getaddrinfo/freeaddrinfo/gai_strerror (numeric + localhost live), addrinfo handle, getnameinfo, inet_pton/ntop/aton/addr/network (inet_ntoa/inet_makeaddr MISSING, struct by value LC6), gethostbyname/addr, getservbyname/port, getprotobyname/number, accept4, sendmsg/recvmsg + msghdr, sockaddr_un/storage/in6 + in6_addr + linger handles, if_nametoindex/indextoname, getifaddrs/freeifaddrs, gethostname/sethostname, getdomainname/setdomainname, gethostid/sethostid |
+| Event IO | DONE | select/pselect + fd_set FD_ZERO/SET/CLR/ISSET, epoll_create/1/ctl/wait/pwait + packed epoll_event (LC13), eventfd, timerfd_create/settime/gettime, inotify_init/1/add_watch/rm_watch, signalfd + sigemptyset/fillset/addset/delset/ismember/procmask/pending/suspend/wait |
+| termios/pty | DONE | tcgetattr/tcsetattr/cfmakeraw/cfsetispeed/ospeed/cfgetispeed/ospeed/tcdrain/tcflush/tcflow/tcsendbreak/tcgetpgrp/tcsetpgrp, ttyname_r, posix_openpt/grantpt/unlockpt/ptsname_r, winsize handle; live pty raw-mode round-trip |
+| System info | DONE | uname/utsname, getpwuid/getpwnam/getgrgid/getgrnam + _r forms, sysinfo, getrlimit/setrlimit/prlimit + rlimit, prctl, getauxval, backtrace/backtrace_symbols(_fd) |
+| String/memory | PARTIAL | Step 1 + strndup/strnlen/strcasestr/strtok_r/strsep/memccpy/rawmemchr/stpcpy/stpncpy/explicit_bzero; memcpy is the Pirbaba builtin, not the glibc symbol (LC3) |
+| Allocation/memory | DONE | malloc family + posix_memalign/aligned_alloc/reallocarray/malloc_usable_size/mallopt/malloc_trim/valloc/pvalloc/memalign, sbrk/brk, mlock/munlock/mlockall/munlockall, madvise/msync/mincore/mremap, mmap family |
+| Conversion/rand | PARTIAL | atoi/atol/strtol/strtoll/strtoul/strtoull/strtod/strtof/atof/abs/labs, rand/srand/random/srandom/drand48/lrand48/srand48; div/ldiv MISSING (LC6); libm MISSING |
+| Time | DONE | Step 1 + clock/times/tms, gmtime_r/localtime_r/mktime/strftime/strptime/asctime_r/ctime_r/difftime/tzset, clock_nanosleep/settime/getcpuclockid, settimeofday, getitimer/setitimer + itimerspec/itimerval, tm handle |
+| stdio | PARTIAL | Step 1 + fdopen/freopen/fgets/fputs/fputc/fgetc/getc/getchar/ungetc/feof/ferror/clearerr/rewind/fseeko/ftello/getline/getdelim/setvbuf/setbuf; printf/scanf MISSING (varargs, LC1); stdin/stdout/stderr globals MISSING (LC9) |
+| Env/locale/misc | PARTIAL | getenv/setenv/unsetenv/secure_getenv/clearenv/putenv, sysconf/getpagesize, setlocale/nl_langinfo, iconv_open/iconv/iconv_close, fnmatch, regcomp/regexec/regfree/regerror + regex_t, getrandom/getentropy, getopt (optind/optarg MISSING, LC9), bsearch/qsort/qsort_r raw comparator words (LC5) |
+| Signals (full) | MISSING | sigaction/sigaltstack/sigqueue (Step 3 option); sigset ops + signalfd done above |
+| pthread | MISSING | Whole area (types only: pthread_t alias); Step 3 option, LC5 callback bites |
+| libm | MISSING | Whole area; Step 3 option |
 | dlopen | MISSING here | Pirbaba std `dl` module covers it; not duplicated |
-| Signals (full) | MISSING | sigaction/sigprocmask/sigset ops (LC4/LC6) |
-| Everything else upstream | MISSING | ~130k LOC upstream; Step 1 is the core slice above |
+| Everything else upstream | MISSING | ~130k LOC upstream; Step 2 is the breadth slice above |
 
 ## Platform matrix
 
 | Platform | Status |
 |---|---|
-| Linux x86_64 glibc | DONE (Step 1, CI-proven) |
+| Linux x86_64 glibc | DONE (Step 1+2, CI-proven) |
 | Linux aarch64 / musl | MISSING (constants mostly shared, unproven) |
 | macOS / BSD | MISSING |
 | Windows | MISSING (upstream has a windows surface; Pirbaba subset FFI differs) |
@@ -78,10 +85,21 @@ as such; alias widening is a later-step option.
 - Constants are `songkhya` (i64) words, not typed
   `c_int`/`c_short` as upstream; values exact,
   oracle-diffed. `_SC_*` sysconf names are spelled
-  `SC_*` (leading-underscore names avoided).
-- `open`/`fcntl` always take the mode/arg word (LC1).
+  `SC_*` (leading-underscore names avoided). Flag
+  constants with bit 31 set (EPOLLET, IN_ONESHOT,
+  SA_RESETHAND) are positive words; the wrapper cast
+  to `songkhya32` restores the C bit pattern.
+- `open`/`fcntl`/`ioctl`/`prctl`/`mremap`/`openat`
+  always take the full fixed arity (LC1).
 - Void-returning functions are declared `-> songkhya`,
   value ignored (LC2).
 - `libc_memcpy` is the Pirbaba builtin copy (LC3).
 - Narrow-field structs are byte-buffer handles with
   offset accessors, not Pirbaba structs (LC4).
+  `stat`/`flock` handles are `stat_buf`/`flock_buf`
+  because the C struct and function share one name
+  (LC12). Field accessors take the raw buffer word,
+  so borrowed pointers (dirent, addrinfo result,
+  passwd, hostent, ifaddrs) share them.
+- `S_IS*`/`W*`/`FD_*`/`major`/`minor`/`makedev` are
+  functions, not macros (upstream macros too).

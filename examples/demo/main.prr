@@ -1,9 +1,9 @@
 byabohar io;
 byabohar libc;
-// Demo: file IO + clock + pipe + malloc through the
-// pirbaba-libc bindings (real glibc calls). Deterministic
-// output:
-// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42
+// Demo: file IO + clock + pipe + malloc + stat +
+// fork/wait through the pirbaba-libc bindings (real
+// glibc calls). Deterministic output:
+// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42
 kaj mul() -> songkhya {
   onirapod {
     dhoro path: songkhya = libc_cstr("/tmp/pirbaba-libc-demo.txt");
@@ -40,6 +40,30 @@ kaj mul() -> songkhya {
     dhoro g: songkhya = libc_write(STDOUT_FILENO, pbuf, libc_strlen(pbuf));
     dhoro h: songkhya = chhapao(" malloc=");
     dhoro i: songkhya = songkhya_chhapao(libc_word(mem, 0));
+    dhoro stpath: songkhya = libc_cstr("/tmp/pirbaba-libc-demo.txt");
+    dhoro sfd: songkhya = libc_open(stpath, O_RDWR | O_CREAT | O_TRUNC, 420);
+    dhoro sw2: songkhya = libc_write(sfd, libc_cstr("pirbaba-libc"), 12);
+    dhoro bodlano stbuf: stat_buf = libc_stat_buf_new();
+    dhoro strc: songkhya = libc_stat(stpath, libc_stat_buf_ptr(&stbuf));
+    dhoro isreg: songkhya = libc_s_isreg(libc_stat_mode(libc_stat_buf_ptr(&stbuf)));
+    dhoro stf: songkhya = libc_stat_buf_free(&stbuf);
+    dhoro sclose: songkhya = libc_close(sfd);
+    dhoro sunlink: songkhya = libc_unlink(stpath);
+    dhoro status: songkhya = libc_zeroed(8);
+    dhoro pid: songkhya = libc_fork();
+    jodi pid == 0 {
+      dhoro childexit: songkhya = libc__exit(42);
+    }
+    dhoro wp: songkhya = libc_waitpid(pid, status, 0);
+    dhoro waitexit: songkhya = libc_wexitstatus(libc_load_i32(status, 0));
+    dhoro k: songkhya = chhapao(" stat=");
+    jodi isreg == 1 {
+      dhoro k2: songkhya = chhapao("reg");
+    } nahole {
+      dhoro k3: songkhya = chhapao("bad");
+    }
+    dhoro k4: songkhya = chhapao(" wait=");
+    dhoro k5: songkhya = songkhya_chhapao(waitexit);
     dhoro j: songkhya = chhapao_line("");
     dhoro f1: songkhya = libc_free(buf);
     dhoro f2: songkhya = libc_free(fds);

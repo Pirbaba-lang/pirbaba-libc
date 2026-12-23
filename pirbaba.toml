@@ -1,6 +1,6 @@
 [package]
 name = "libc"
-version = "0.1.0"
-description = "libc (raw platform bindings) clone in Pirbaba; Linux x86_64 glibc core"
+version = "0.2.0"
+description = "libc (raw platform bindings) clone in Pirbaba; Linux x86_64 glibc core + breadth"
 license = "MIT OR Apache-2.0"
 entry = "src/lib.prr"

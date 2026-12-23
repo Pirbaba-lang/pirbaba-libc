@@ -1,9 +1,10 @@
 byabohar io;
 byabohar libc;
 // Consumer proof: a downstream program using pirbaba-libc
-// as a path dependency (strlen + errno + clock).
+// as a path dependency (strlen + errno + clock +
+// getaddrinfo numeric).
 // Expected output:
-// consumer: strlen=7 errno=2 clock=ok
+// consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80
 kaj mul() -> songkhya {
   onirapod {
     dhoro n: songkhya = libc_strlen(libc_cstr("pirbaba"));
@@ -21,6 +22,24 @@ kaj mul() -> songkhya {
       dhoro g: songkhya = chhapao("ok");
     } nahole {
       dhoro g2: songkhya = chhapao("bad");
+    }
+    dhoro bodlano hints: addrinfo = libc_addrinfo_new();
+    dhoro hintp: songkhya = libc_addrinfo_ptr(&hints);
+    dhoro hf: songkhya = libc_addrinfo_set_family(hintp, AF_INET);
+    dhoro hs: songkhya = libc_addrinfo_set_socktype(hintp, SOCK_STREAM);
+    dhoro hfl: songkhya = libc_addrinfo_set_flags(hintp, AI_NUMERICHOST);
+    dhoro res: songkhya = libc_zeroed(8);
+    dhoro gai: songkhya = লিবসি_ঠিকানা_খোঁজো(libc_cstr("127.0.0.1"), libc_cstr("80"), hintp, res);
+    dhoro ai: songkhya = libc_word(res, 0);
+    dhoro port: songkhya = libc_sockaddr_in_port(libc_addrinfo_addr(ai));
+    dhoro fai: songkhya = libc_freeaddrinfo(ai);
+    dhoro hintf: songkhya = libc_addrinfo_free(&hints);
+    dhoro h0: songkhya = chhapao(" gai=");
+    jodi gai == 0 {
+      dhoro h1: songkhya = chhapao("127.0.0.1:");
+      dhoro h2: songkhya = songkhya_chhapao(port);
+    } nahole {
+      dhoro h3: songkhya = chhapao("bad");
     }
     dhoro h: songkhya = chhapao_line("");
   }
