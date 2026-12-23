@@ -32,7 +32,7 @@ DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1+2+3+4 surface (src/lib.prr + src/libc/*.prr, 4,132 lines)
+## Counted Step 1+2+3+4 surface (src/lib.prr + src/libc/*.prr, 4,146 lines)
 
 | Item | Step 1 | Step 2 | Step 3 | Step 4 |
 |---|---|---|---|---|
@@ -87,7 +87,7 @@ option.
 | Signals (full) | DONE | sigaction + sigaction_buf (152 B, oracle size/offset-proven, glibc restorer live), handler trampolines plain + SA_SIGINFO (closure proven, single global slot each, LC15), sigwaitinfo/sigtimedwait/sigqueue/pthread_sigqueue, sigaltstack + stack_t + SA_ONSTACK live, psiginfo, siginterrupt, sighold/sigrelse/sigignore/sigpause, blocked/pending/unblock, sigsuspend EINTR, SIGCHLD SA_NOCLDWAIT auto-reap, ualarm + sigtimedwait, strsignal texts; ucontext_t/mcontext_t MISSING |
 | pthread | DONE | create/join/detach/self/equal/exit/kill/sigmask/getcpuclockid, attr (detach/stack/guardsize/policy/inherit/scope/schedparam/stack), mutex+mutexattr (type/pshared/robust/protocol/prioceiling, timed/clocklock, consistent), cond+condattr (clock/pshared, timed/clockwait), rwlock+attr, barrier+attr, spin, once, key/setspecific/getspecific — all live-proven deterministic (counter/cond-sequence/barrier-serial/once/TLS/detach-flag); thread entry = trampoline+dispatch block, closures work, env lifetime unchecked (LC15); static-initializer zeroed handles proven; cancel bound but live cancellation NOT proven (forced-unwind through Pirbaba frames), atfork/affinity MISSING |
 | semaphore | DONE | sem_init/destroy/wait/trywait/timedwait/clockwait/post/getvalue + named sem_open/close/unlink (fixed-arity, LC1), live producer/consumer + named round-trip |
-| libm | DONE | f64 surface (trig/hyperbolic/exp/log/pow/sqrt/rounding/erf/tgamma/lgamma/Bessel j0/j1/jn/y0/y1/yn/frexp/modf/remquo/nan/finite) + f32 twins + fenv (rounding modes, exception flags, env save/restore, feenableexcept) — differential bit-exact vs glibc libm for a fixed table incl. 0/-0/inf/nan/overflow, errno + FE flags on domain/pole errors; classification macros from bit patterns; M_* const-fns exact bits; *l long-double family MISSING (LC17) |
+| libm | DONE | f64 surface (trig/hyperbolic/exp/log/pow/sqrt/rounding/erf/tgamma/lgamma/Bessel j0/j1/jn/y0/y1/yn/frexp/modf/remquo/nan/finite) + f32 twins + fenv (rounding modes, exception flags, env save/restore, feenableexcept) — differential bit-exact vs glibc libm for a fixed table incl. 0/-0/inf/nan/overflow, errno + FE flags on domain/pole errors (sqrt(-1) sets FE_INVALID but not errno on 0.13.1 — intrinsic path, differential uses log(-1) EDOM); classification macros from bit patterns; M_* const-fns exact bits; *l long-double family MISSING (LC17) |
 | dlopen | MISSING here | Pirbaba std `dl` module covers it; not duplicated |
 | Everything else upstream | MISSING | ~130k LOC upstream; Steps 1-4 are the slices above |
 
