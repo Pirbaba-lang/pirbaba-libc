@@ -4,12 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_suta_shorter_bisheshotter_ghori_bosao(attr: songkhya, clockid: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_setclock(attr, clockid); } }
-onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্যের_ঘড়ি_বসাও(attr: songkhya, clockid: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_setclock(attr, clockid); } }
-onirapod kaj libc_suta_shorter_bisheshotter_prokriya_bhag_bosao(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_setpshared(attr, pshared); } }
-onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্যের_প্রক্রিয়া_ভাগ_বসাও(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_setpshared(attr, pshared); } }
-onirapod kaj libc_suta_shorter_bisheshotter_akar() -> songkhya { onirapod { ferot libc_pthread_condattr_size(); } }
-onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্যের_আকার() -> songkhya { onirapod { ferot libc_pthread_condattr_size(); } }
 onirapod kaj libc_suta_banao_shorashori(thread: songkhya, attr: songkhya, start: songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_pthread_create(thread, attr, start, arg); } }
 onirapod kaj লিবসি_সুতা_বানাও_সরাসরি(thread: songkhya, attr: songkhya, start: songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_pthread_create(thread, attr, start, arg); } }
 onirapod kaj libc_suta_soman_ki(t1: songkhya, t2: songkhya) -> songkhya { onirapod { ferot libc_pthread_equal(t1, t2); } }
@@ -366,3 +360,11 @@ onirapod kaj libc_byte_bosao(p: songkhya, i: songkhya, v: songkhya) -> songkhya 
 onirapod kaj লিবসি_বাইট_বসাও(p: songkhya, i: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_byte(p, i, v); } }
 onirapod kaj libc_bhul_nombor_bosao(v: songkhya) -> songkhya { onirapod { ferot libc_set_errno(v); } }
 onirapod kaj লিবসি_ভুল_নম্বর_বসাও(v: songkhya) -> songkhya { onirapod { ferot libc_set_errno(v); } }
+onirapod kaj libc_shobdo_bosao(p: songkhya, byte_off: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, byte_off, v); } }
+onirapod kaj লিবসি_শব্দ_বসাও(p: songkhya, byte_off: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, byte_off, v); } }
+onirapod kaj libc_buffer_bosao(stream: songkhya, buf: songkhya) -> songkhya { onirapod { ferot libc_setbuf(stream, buf); } }
+onirapod kaj লিবসি_বাফার_বসাও(stream: songkhya, buf: songkhya) -> songkhya { onirapod { ferot libc_setbuf(stream, buf); } }
+onirapod kaj libc_domain_nam_bosao(name: songkhya, len: songkhya) -> songkhya { onirapod { ferot libc_setdomainname(name, len); } }
+onirapod kaj লিবসি_ডোমেইন_নাম_বসাও(name: songkhya, len: songkhya) -> songkhya { onirapod { ferot libc_setdomainname(name, len); } }
+onirapod kaj libc_karjokori_dol_id_bosao(gid: songkhya) -> songkhya { onirapod { ferot libc_setegid(gid); } }
+onirapod kaj লিবসি_কার্যকরী_দল_আইডি_বসাও(gid: songkhya) -> songkhya { onirapod { ferot libc_setegid(gid); } }

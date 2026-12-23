@@ -43,12 +43,12 @@ check() {
 check "in-binary cases" 0 "PASS " timeout 120 tests/cases/libc-cases
 check "demo" 0 "demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1 platform=x86_64-glibc aio=11 sort=1..9 einval=22" timeout 60 examples/demo/demo
 check "consumer" 0 "consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5 platform=0 cchar=1 rt=ok div=3r2 einval=22" timeout 60 examples/consumer/consumer
-check "alias_check" 0 "alias_check: 3506" timeout 60 tests/alias_check/alias-check
+check "alias_check" 0 "alias_check: 3524" timeout 60 tests/alias_check/alias-check
 check "libc-check help" 0 "usage: libc-check" timeout 60 tools/libc-check/libc-check --help
 
 # Step 9: C fixture verdicts (safe/warning/unsafe/
 # static/malformed/json/readelf/real-world samples).
-if TOOL="$PWD/tools/libc-check/libc-check" DEMO="$PWD/examples/demo/demo" sh scripts/check_fixtures.sh; then
+if TOOL="$PWD/tools/libc-check/libc-check" DEMO="$PWD/examples/demo/demo" CONSUMER="$PWD/examples/consumer/consumer" sh scripts/check_fixtures.sh; then
   pass=$((pass+1)); echo "ok check_fixtures"
 else
   fail=$((fail+1)); echo "FAIL check_fixtures"

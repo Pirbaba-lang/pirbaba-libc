@@ -827,3 +827,28 @@ known build-output dirs (target/). Workaround:
 CI deletes tools/oracle/target before fetching
 libc-check. Fix: scope the scan to dependency paths
 or ignore target/ trees.
+
+## LC29 — No dead-import pruning / no module-subset splice
+
+Severity: medium. Repro: Step 10 own-binary audit.
+Any consumer of pirbaba-libc (`byabohar libc;`,
+splice of all src/libc/*.prr modules) links imports
+for wrappers it never calls: demo, consumer and
+libc-check itself all verdict UNSAFE under
+libc-check because CRITICAL/HIGH extern imports
+(gets/strcpy/system-class symbols bound by unused
+wrappers) survive into the binary. CI measures this
+every run (own-binary lines in
+scripts/check_fixtures.sh: verdict + critical/high
+counts + names). Minimal shape: a program that
+only calls libc_strlen still imports every extern
+referenced by any spliced wrapper/alias body.
+There is also no manifest/splice mechanism to
+depend on a subset of a package's modules, so
+libc-check cannot build against only core+check.
+Expected: dead-code/dead-import elimination for
+unreferenced functions (or at least unreferenced
+extern imports), and/or selective module splice in
+the package manifest. Workaround: none legitimate
+within our control; documented in docs/CHECK.md,
+no allowlist hiding our own imports.

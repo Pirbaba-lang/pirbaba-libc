@@ -1,4 +1,4 @@
-# libc-check — C binary safety auditor (Step 9)
+# libc-check — C binary safety auditor (Step 9-10)
 
 User direction (2026-12-23): *"any type of binary of c
 it check if it safe or unsafe"*. `tools/libc-check`
@@ -11,13 +11,42 @@ audit API is `src/libc/check.prr`
 ## Usage
 
 ```
-libc-check [--json] <binary> [more binaries...]
+libc-check [--json] [--strict] [--quiet]
+           [-r|--recursive] <binary-or-dir> [more...]
 ```
 
 Exit code is the worst verdict: **0 SAFE, 1 WARNING,
 2 UNSAFE, 3 MALFORMED**. Human report per file
 (verdict, risk, ELF facts, imports, needed libraries,
-findings) or one JSON object per file with `--json`.
+graph, findings) or one JSON object per file with
+`--json`. Unknown options exit 3; `--` ends options.
+
+Step 10 modes:
+
+- **`-r`/`--recursive <dir>...`** walks each tree
+  with pirbaba-libc `opendir`/`readdir` (dogfood),
+  audits ELF files only (magic sniff; non-ELF and
+  other types skipped + counted), and prints a
+  summary (safe/warning/unsafe/malformed/skipped/
+  symlink_dirs/capped/audited counts, worst verdict,
+  worst-offenders list of non-SAFE files) or a JSON
+  summary object. Exit is the worst verdict found.
+  Directory symlinks below the named root are
+  counted (`symlink_dirs`), never followed; a
+  symlink named as the root is followed, and file
+  symlinks are audited through their target. Caps,
+  enforced with a reason line in human mode (JSON
+  summary carries `capped=1`): depth 16, 10000
+  audited ELF files, 50000 visited entries. A named
+  regular ELF file under `-r` is audited, a named
+  non-ELF file is skipped + counted, a missing path
+  verdicts MALFORMED. Summary also prints for
+  `--quiet` and multi-file runs.
+- **`--strict`** maps a WARNING worst verdict to
+  exit 2 (UNSAFE class) for CI gating. Verdict text
+  is unchanged; the summary records `strict=1`.
+- **`--quiet`** prints only non-SAFE file reports
+  plus the summary.
 
 ## What it parses
 
@@ -56,28 +85,87 @@ truncated/text/empty fixtures).
   CRITICAL), RELRO partial/full (PT_GNU_RELRO +
   BIND_NOW), stack canary (`__stack_chk_fail` import),
   FORTIFY (`_chk` imports), DT_TEXTREL, RWX PT_LOAD.
-- **Hygiene** — RPATH/RUNPATH (relative or empty entry
-  = HIGH; `$ORIGIN`/absolute = noted), setuid/setgid
+- **Hygiene** — RPATH/RUNPATH (any relative or empty
+  entry = HIGH and floors WARNING; `$ORIGIN`/absolute
+  entries are noted, risk +5, no floor since Step 10),
+  setuid/setgid
   bits, world-writable, stripped, static (no
   interpreter/dynamic imports: import audit impossible,
   verdict capped at WARNING), imports outside the
   pirbaba-libc known surface (783 bound extern names,
   listed up to 20).
 
+## Needed-library graph (Step 10, one level)
+
+Every audit resolves each `DT_NEEDED` one level:
+`DT_RPATH`/`DT_RUNPATH` entries first (`$ORIGIN` /
+`${ORIGIN}` expanded to the binary's directory,
+empty entry = current directory), then standard
+system dirs (`/lib/x86_64-linux-gnu`,
+`/usr/lib/x86_64-linux-gnu`, `/lib64`, `/usr/lib64`,
+`/lib`, `/usr/lib`, `/usr/local/lib`).
+`LD_LIBRARY_PATH` is deliberately not consulted.
+A needed name containing `/` is used as-is. The
+report's `graph:` section lists each library as
+resolved path + its own CRITICAL/HIGH/MEDIUM import
+counts, `MISSING`, or `arch-mismatch` (resolved
+library for another `e_machine`; imports not
+counted). JSON carries `missing`, `resolved`,
+`graph_critical`, `graph_high`, `graph_medium`
+(the graph counts cover non-system libraries only).
+
+Verdict impact, exact: a **missing** needed library
+floors the verdict at WARNING (+10 risk each).
+CRITICAL/HIGH imports inside a resolved
+**non-system** library (outside `/lib`, `/lib64`,
+`/usr/lib`, `/usr/lib64`, `/usr/local/lib`) floor
+WARNING (+15 risk). Dangerous imports inside a
+**system** library are printed informationally and
+do not move the verdict — that is the platform
+baseline every binary shares (libc itself), not a
+property of the audited binary. One level only: a
+needed library's own `DT_NEEDED` is not followed,
+so transitive danger is out of scope.
+
+## Own binaries verdict UNSAFE (measured, LC29)
+
+pirbaba-libc's own demo/consumer/libc-check
+binaries verdict UNSAFE under libc-check: the
+splice (`byabohar libc;`) compiles the whole
+wrapper surface into every consumer, so unused
+wrappers' extern imports (`gets`-class CRITICAL
+and `system`-class HIGH symbols among them)
+survive into the binary. CI prints an
+`own-binary <name> verdict=... critical=N high=N
+dangerous: <names>` measurement line for
+libc-check, demo and consumer on every run
+(`scripts/check_fixtures.sh`). There is no
+allowlist and no verdict gaming: the counts are
+what they are until the compiler prunes dead
+imports/code or consumers can splice a module
+subset (LC29 in docs/PIRBABA_PROBLEMS.md). The
+import presence is real; whether the code paths
+are reachable is exactly what static import
+auditing cannot prove either way.
+
 ## Verdict rules (exact)
 
 Risk score 0–100: CRITICAL×25 + HIGH×15 + MEDIUM×5,
 +15 no PIE, +20 exec stack (+10 unknown), +10 no
 RELRO (+5 partial), +10 no canary (dynamic), +20
-TEXTREL, +25 RWX, +15 relative RPATH (+5 any RPATH),
-+15 setuid/setgid, +10 world-writable, +10 static.
+TEXTREL, +25 RWX, +15 relative RPATH (+5 noted
+RPATH), +15 setuid/setgid, +10 world-writable,
++10 static, +10 per missing needed library,
++15 dangerous imports in a non-system needed lib.
 
 - **UNSAFE**: RWX segment, TEXTREL, exec stack,
   ≥2 CRITICAL, ≥3 HIGH, CRITICAL with no PIE or no
   RELRO, setuid with CRITICAL/HIGH, or risk ≥ 60.
 - **WARNING**: any CRITICAL/HIGH, ≥3 MEDIUM, missing
-  PIE/NX/full-RELRO/canary, any RPATH, setuid,
-  world-writable, static, or ≥10 unknown imports.
+  PIE/NX/full-RELRO/canary, relative/empty RPATH
+  entry, setuid, world-writable, static, ≥10 unknown
+  imports, a missing needed library, or CRITICAL/HIGH
+  imports inside a non-system needed library.
 - **SAFE**: none of the above.
 - **MALFORMED**: unreadable, not ELF, bad class/data,
   truncated header, program headers out of bounds,
@@ -94,8 +182,18 @@ static.c (→ WARNING, imports unknown), malformed
 truncated/text/empty (→ MALFORMED, exit exactly 3),
 JSON mode, readelf agreement (GNU_STACK/GNU_RELRO/
 gets import), real-world samples (`/bin/true`,
-libc.so.6, the demo binary), and an aarch64
-cross-compiled fixture in the cross-platform job.
+libc.so.6), own-binary measurement lines, and an
+aarch64 cross-compiled fixture in the
+cross-platform job. Step 10 fixtures: needed-library
+graph (hardened main + safe `.so` → SAFE, dangerous
+`.so` with gets/system → WARNING from the graph,
+missing `.so` → WARNING + MISSING, exact JSON graph
+counts), recursive tree (safe+warning+unsafe+text+
+subdir+symlink-to-dir → exact summary counts and
+exit 2, JSON summary exact, quiet suppresses SAFE
+reports), strict exit mapping, quiet summary,
+help/unknown-option handling. Step 9 fixture
+verdicts are unchanged.
 
 ## Honest limits
 
@@ -106,3 +204,8 @@ Packed/obfuscated binaries, dlopen'd payloads,
 syscall-only code, and logic bugs are out of scope.
 Import presence is not exploitability; absence is not
 safety. Static binaries cannot be import-audited.
+The needed-library graph is one level, name-based
+(no ld.so cache, no `LD_LIBRARY_PATH`, no transitive
+closure, arch-mismatched resolutions reported not
+counted). Recursive scan caps (depth/files/entries)
+truncate with a stated reason, never silently.

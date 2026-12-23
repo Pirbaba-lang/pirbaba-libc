@@ -20,6 +20,7 @@ if [ -z "${TOOL:-}" ]; then
   exit 1
 fi
 DEMO="${DEMO:-}"
+CONSUMER="${CONSUMER:-}"
 # Resolve relative paths before cd so callers may pass paths
 # relative to their own working directory. A bare name (no
 # slash) is left for PATH lookup.
@@ -30,6 +31,10 @@ esac
 case "$DEMO" in
   ""|/*) ;;
   */*) DEMO="$PWD/$DEMO" ;;
+esac
+case "$CONSUMER" in
+  ""|/*) ;;
+  */*) CONSUMER="$PWD/$CONSUMER" ;;
 esac
 if [ ! -x "$TOOL" ] && ! command -v "$TOOL" >/dev/null 2>&1; then
   echo "check_fixtures: TOOL not executable: $TOOL" >&2
@@ -111,6 +116,17 @@ expect_matches() { # name extended-regex [file]
     fail "$1 no match for '$2'"
     echo "-- $file:"
     cat "$file"
+  fi
+}
+
+expect_not_contains() { # name fixed-string [file]
+  file=${3:-"$TMP/cur.out"}
+  if grep -qF -- "$2" "$file"; then
+    fail "$1 unexpectedly contains '$2'"
+    echo "-- $file:"
+    cat "$file"
+  else
+    pass "$1 lacks '$2'"
   fi
 }
 
@@ -263,12 +279,130 @@ else
        "skipped (soft, not counted)"
 fi
 
-if [ -n "$DEMO" ]; then
-  run_tool "$DEMO"
-  expect_rc_in "real demo ($DEMO)" "0 1 2"
-  expect_contains "real demo" "verdict: "
-  echo_verdict "demo"
+# --- Step 10: own-binary dangerous-import report ---------
+# Measurement, not a gate: Pirbaba splice builds import
+# the whole wrapper surface (LC29, no dead-import
+# pruning), so our own binaries verdict UNSAFE. Report
+# counts + names honestly; never allowlist ourselves.
+for own in "libc-check:$TOOL" "demo:$DEMO" "consumer:$CONSUMER"; do
+  own_name=${own%%:*}
+  own_path=${own#*:}
+  if [ -n "$own_path" ] && [ -f "$own_path" ]; then
+    run_tool "$own_path"
+    expect_rc_in "own-binary $own_name" "0 1 2"
+    own_verdict=$(sed -n 's/^verdict: //p' "$TMP/cur.out" | head -n 1)
+    own_crit=$(sed -n 's/^imports:.* critical=\([0-9]*\).*/\1/p' "$TMP/cur.out")
+    own_high=$(sed -n 's/^imports:.* high=\([0-9]*\).*/\1/p' "$TMP/cur.out")
+    own_names=$(grep -E '^- \[(CRITICAL|HIGH)\]' "$TMP/cur.out" |
+      sed 's/^- \[[A-Z]*\] \([^:]*\):.*/\1/' | tr '\n' ' ')
+    echo "own-binary $own_name verdict=$own_verdict critical=$own_crit high=$own_high dangerous: $own_names"
+    pass "own-binary report $own_name"
+  fi
+done
+
+# --- Step 10: needed-library graph (one level) -----------
+# Hardened libmain + $ORIGIN RUNPATH against a safe .so
+# (SAFE), a dangerous .so gets/system (WARNING from the
+# graph alone), and a missing .so (WARNING, MISSING).
+if cc -shared -fPIC -O2 -fstack-protector-strong \
+     -D_FORTIFY_SOURCE=2 -o "$TMP/libsafe.so" \
+     "$FIX/libsafe.c" 2>"$TMP/build-libsafe.log" &&
+   cc -shared -fPIC -w -O0 -fno-stack-protector \
+     -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 \
+     -o "$TMP/libdanger.so" "$FIX/libdanger.c" \
+     2>"$TMP/build-libdanger.log"; then
+  pass "build libsafe.so + libdanger.so"
+else
+  fail "build libsafe.so + libdanger.so"
+  cat "$TMP/build-libsafe.log" "$TMP/build-libdanger.log"
 fi
+build_fixture libmain "$TMP/need-safe" \
+  -O2 -fPIE -pie -fstack-protector-strong \
+  -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now \
+  -L"$TMP" -lsafe -Wl,-rpath,'$ORIGIN'
+run_tool "$TMP/need-safe"
+expect_rc "graph safe-lib" 0
+expect_contains "graph safe-lib" "verdict: SAFE"
+expect_contains "graph safe-lib" "graph:"
+expect_matches "graph safe-lib" 'libsafe\.so -> .*crit=0 high=0'
+run_tool --json "$TMP/need-safe"
+expect_rc "graph safe-lib json" 0
+expect_contains "graph safe-lib json" '"missing":0'
+expect_contains "graph safe-lib json" '"graph_critical":0'
+build_fixture libmain "$TMP/need-danger" \
+  -O2 -fPIE -pie -fstack-protector-strong \
+  -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now \
+  -L"$TMP" -ldanger -Wl,-rpath,'$ORIGIN'
+run_tool "$TMP/need-danger"
+expect_rc "graph danger-lib" 1
+expect_contains "graph danger-lib" "verdict: WARNING"
+expect_matches "graph danger-lib" 'libdanger\.so -> .*crit=1 high=1'
+expect_contains "graph danger-lib" \
+  "dangerous imports inside needed library"
+run_tool --json "$TMP/need-danger"
+expect_rc "graph danger-lib json" 1
+expect_contains "graph danger-lib json" '"graph_critical":1'
+expect_contains "graph danger-lib json" '"graph_high":1'
+build_fixture libmain "$TMP/need-missing" \
+  -O2 -fPIE -pie -fstack-protector-strong \
+  -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now \
+  -L"$TMP" -lsafe -Wl,-rpath,'$ORIGIN/nowhere'
+run_tool "$TMP/need-missing"
+expect_rc "graph missing-lib" 1
+expect_contains "graph missing-lib" "verdict: WARNING"
+expect_contains "graph missing-lib" "libsafe.so -> MISSING"
+run_tool --json "$TMP/need-missing"
+expect_rc "graph missing-lib json" 1
+expect_contains "graph missing-lib json" '"missing":1'
+
+# --- Step 10: recursive scan ------------------------------
+# Tree: safe + warning + unsafe + text + sub/safe-copy +
+# sub/note + symlink-to-sub (counted, not followed).
+mkdir -p "$TMP/tree/sub"
+cp "$TMP/safe" "$TMP/tree/safe"
+cp "$TMP/warning" "$TMP/tree/warning"
+cp "$TMP/unsafe" "$TMP/tree/unsafe"
+printf 'not a binary\n' >"$TMP/tree/readme.txt"
+cp "$TMP/safe" "$TMP/tree/sub/safe-copy"
+printf 'note\n' >"$TMP/tree/sub/note.md"
+ln -s sub "$TMP/tree/linkdir"
+run_tool -r "$TMP/tree"
+expect_rc "recursive tree" 2
+expect_contains "recursive tree" \
+  "summary: safe=2 warning=1 unsafe=1 malformed=0 skipped=2 symlink_dirs=1 capped=0 audited=4 strict=0 worst=UNSAFE"
+expect_contains "recursive tree" "worst offenders:"
+expect_matches "recursive tree" "^- UNSAFE risk=[0-9]+ $TMP/tree/unsafe\$"
+run_tool --json --recursive "$TMP/tree"
+expect_rc "recursive tree json" 2
+expect_contains "recursive tree json" \
+  '"summary":{"safe":2,"warning":1,"unsafe":1,"malformed":0,"skipped":2,"symlink_dirs":1,"capped":0,"audited":4,"strict":0,"worst":"UNSAFE"}'
+run_tool --quiet -r "$TMP/tree"
+expect_rc "recursive quiet" 2
+expect_contains "recursive quiet" "summary: safe=2"
+expect_not_contains "recursive quiet" "verdict: SAFE"
+expect_not_contains "recursive quiet" "file: $TMP/tree/safe"
+
+# --- Step 10: strict + quiet + help -----------------------
+run_tool --strict "$TMP/warning"
+expect_rc "strict warning" 2
+expect_contains "strict warning" "verdict: WARNING"
+run_tool --strict "$TMP/safe"
+expect_rc "strict safe" 0
+run_tool --strict --quiet "$TMP/warning"
+expect_rc "strict quiet warning" 2
+expect_contains "strict quiet warning" "strict=1"
+run_tool --quiet "$TMP/safe"
+expect_rc "quiet safe" 0
+expect_contains "quiet safe" "summary: safe=1"
+expect_not_contains "quiet safe" "verdict:"
+run_tool --help
+expect_rc "help" 0
+expect_contains "help" "--recursive"
+expect_contains "help" "--strict"
+expect_contains "help" "--quiet"
+run_tool --bogus-option
+expect_rc "unknown option" 3
+expect_contains "unknown option" "unknown option: --bogus-option"
 
 # --- aarch64 cross build (soft) ----------------------------
 if command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then

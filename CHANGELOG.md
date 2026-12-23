@@ -1,4 +1,44 @@
 # Changelog
+## 0.10.0 — Step 10 (2026-12-23)
+
+libc-check hardening on released Pirbaba 0.13.1
+(LC1-LC28 workarounds stay). Freeze/publish remains
+a main-chat gate.
+
+- Recursive scan: `libc-check -r/--recursive <dir>`
+  walks with pirbaba-libc opendir/readdir, audits
+  ELF only (non-ELF skipped+counted), summary +
+  worst offenders, JSON summary object, exit =
+  worst verdict. Directory symlinks counted, not
+  followed. Caps depth 16 / 10000 audited /
+  50000 visited, reason line when hit.
+- `--strict` (WARNING exits 2 for CI gating,
+  verdict text unchanged) and `--quiet` (non-SAFE
+  reports + summary). Unknown options exit 3,
+  `--` ends options.
+- Needed-library graph (one level) in every audit:
+  DT_NEEDED resolved via RPATH/RUNPATH ($ORIGIN
+  expanded, LD_LIBRARY_PATH not consulted) + system
+  dirs; missing lib floors WARNING; dangerous
+  imports in a non-system needed lib floor WARNING;
+  system-lib imports reported informationally.
+  $ORIGIN/absolute RPATH no longer floors WARNING
+  (relative/empty still does).
+- Own-binary UNSAFE root cause measured in CI
+  (libc-check/demo/consumer dangerous-import counts
+  + names printed every run; no allowlist). Splice
+  pulls the whole wrapper surface; no dead-import
+  pruning or module-subset splice on 0.13.1 (LC29).
+- New scan API (9 wrappers, Banglish+Bangla
+  aliased; wrappers 1513 -> 1522, aliases
+  1522/1522 + 307 const, 1:1:1 held; elf_scan
+  handle, structs 71 -> 72). Cases 998 -> 1014.
+  Differential 935/935 and platform 562x4 unchanged;
+  Step 9 fixture verdicts unchanged.
+- Honest limits: static analysis only, SAFE is not
+  proof of no bugs/malware, one-level graph,
+  packed/obfuscated out of scope (docs/CHECK.md).
+
 ## 0.9.0 — Step 9 (2026-12-23)
 
 libc-check binary safety auditor, user direction:

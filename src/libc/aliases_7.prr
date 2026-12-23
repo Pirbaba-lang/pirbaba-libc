@@ -4,18 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_shobdo(p: songkhya, byte_off: songkhya) -> songkhya { onirapod { ferot libc_word(p, byte_off); } }
-onirapod kaj লিবসি_শব্দ(p: songkhya, byte_off: songkhya) -> songkhya { onirapod { ferot libc_word(p, byte_off); } }
-onirapod kaj libc_chhorano_lekho(fd: songkhya, iov: &bodlano iovec, iovcnt: songkhya) -> songkhya { onirapod { ferot libc_writev(fd, iov, iovcnt); } }
-onirapod kaj লিবসি_ছড়ানো_লেখো(fd: songkhya, iov: &bodlano iovec, iovcnt: songkhya) -> songkhya { onirapod { ferot libc_writev(fd, iov, iovcnt); } }
-onirapod kaj libc_obostha_thamar_sanket(s: songkhya) -> songkhya { onirapod { ferot libc_wstopsig(s); } }
-onirapod kaj লিবসি_অবস্থা_থামার_সংকেত(s: songkhya) -> songkhya { onirapod { ferot libc_wstopsig(s); } }
-onirapod kaj libc_obostha_shesh_kora_sanket(s: songkhya) -> songkhya { onirapod { ferot libc_wtermsig(s); } }
-onirapod kaj লিবসি_অবস্থা_শেষ_করা_সংকেত(s: songkhya) -> songkhya { onirapod { ferot libc_wtermsig(s); } }
-onirapod kaj libc_bessel_y_shunno(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_y0(x); ferot r; } }
-onirapod kaj লিবসি_বেসেল_ওয়াই_শূন্য(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_y0(x); ferot r; } }
-onirapod kaj libc_bessel_y_shunno_chhoto_doshomik(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_y0f(x); ferot r; } }
-onirapod kaj লিবসি_বেসেল_ওয়াই_শূন্য_ছোট_দশমিক(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_y0f(x); ferot r; } }
 onirapod kaj libc_bessel_y_ek(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_y1(x); ferot r; } }
 onirapod kaj লিবসি_বেসেল_ওয়াই_এক(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_y1(x); ferot r; } }
 onirapod kaj libc_bessel_y_ek_chhoto_doshomik(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_y1f(x); ferot r; } }
@@ -366,3 +354,17 @@ onirapod kaj libc_nam_mil_path_nao(p: songkhya, i: songkhya) -> songkhya { onira
 onirapod kaj লিবসি_নাম_মিল_পথ_নাও(p: songkhya, i: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_path_at(p, i); } }
 onirapod kaj libc_shobdo_bistar_buffer_notun() -> wordexp_buf { onirapod { ferot libc_wordexp_buf_new(); } }
 onirapod kaj লিবসি_শব্দ_বিস্তার_বাফার_নতুন() -> wordexp_buf { onirapod { ferot libc_wordexp_buf_new(); } }
+onirapod kaj libc_shobdo_bistar_buffer_thikana(p: &wordexp_buf) -> songkhya { onirapod { ferot libc_wordexp_buf_ptr(p); } }
+onirapod kaj লিবসি_শব্দ_বিস্তার_বাফার_ঠিকানা(p: &wordexp_buf) -> songkhya { onirapod { ferot libc_wordexp_buf_ptr(p); } }
+onirapod kaj libc_shobdo_bistar_buffer_mukto(p: &wordexp_buf) -> songkhya { onirapod { ferot libc_wordexp_buf_free(p); } }
+onirapod kaj লিবসি_শব্দ_বিস্তার_বাফার_মুক্ত(p: &wordexp_buf) -> songkhya { onirapod { ferot libc_wordexp_buf_free(p); } }
+onirapod kaj libc_shobdo_bistar_songkhya(p: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_wordc(p); } }
+onirapod kaj লিবসি_শব্দ_বিস্তার_সংখ্যা(p: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_wordc(p); } }
+onirapod kaj libc_shobdo_bistar_talika(p: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_wordv(p); } }
+onirapod kaj লিবসি_শব্দ_বিস্তার_তালিকা(p: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_wordv(p); } }
+onirapod kaj libc_shobdo_bistar_faka_ghor(p: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_offs(p); } }
+onirapod kaj লিবসি_শব্দ_বিস্তার_ফাঁকা_ঘর(p: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_offs(p); } }
+onirapod kaj libc_shobdo_bistar_faka_ghor_bosao(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_set_offs(p, v); } }
+onirapod kaj লিবসি_শব্দ_বিস্তার_ফাঁকা_ঘর_বসাও(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_set_offs(p, v); } }
+onirapod kaj libc_shobdo_bistar_shobdo_nao(p: songkhya, i: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_word_at(p, i); } }
+onirapod kaj লিবসি_শব্দ_বিস্তার_শব্দ_নাও(p: songkhya, i: songkhya) -> songkhya { onirapod { ferot libc_wordexp_buf_word_at(p, i); } }

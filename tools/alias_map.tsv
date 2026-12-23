@@ -1444,3 +1444,12 @@ libc_check_audit	binary_jachai_koro	বাইনারি_যাচাই_কর
 libc_check_print	jachai_protibedon_chhapao	যাচাই_প্রতিবেদন_ছাপাও
 libc_check_table_count	jachai_talika_gona	যাচাই_তালিকা_গণনা
 libc_check_symbol_severity	jachai_chinho_gurutto	যাচাই_চিহ্ন_গুরুত্ব
+libc_check_scan_new	jachai_tolashi_banao	যাচাই_তল্লাশি_বানাও
+libc_check_scan_ptr	jachai_tolashi_thikana	যাচাই_তল্লাশি_ঠিকানা
+libc_check_scan_free	jachai_tolashi_mukto	যাচাই_তল্লাশি_মুক্ত
+libc_check_scan_field	jachai_tolashi_ghor	যাচাই_তল্লাশি_ঘর
+libc_check_scan_add	jachai_tolashi_jog_koro	যাচাই_তল্লাশি_যোগ_করো
+libc_check_scan_print	jachai_tolashi_chhapao	যাচাই_তল্লাশি_ছাপাও
+libc_check_is_elf	elf_ki	এলফ_কি
+libc_check_strict_exit	kora_ber_howa	কড়া_বের_হওয়া
+libc_check_walk	folder_jachai_koro	ফোল্ডার_যাচাই_করো

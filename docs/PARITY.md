@@ -1,11 +1,11 @@
 # Parity — pirbaba-libc vs rust-lang/libc
 
-Current state (Step 9, package 0.9.0, requires Pirbaba
+Current state (Step 10, package 0.10.0, requires Pirbaba
 >= 0.13.1): Linux x86_64 glibc core + breadth +
 pthread/semaphore + libm/fenv + sigaction + full
 Banglish/Bangla descriptive aliases over every
 wrapper + aarch64/musl platform DATA layer +
-POSIX AIO/mqueue/timers/rt + callback breadth + const-fn alias layer (below).
+POSIX AIO/mqueue/timers/rt + callback breadth + const-fn alias layer + libc-check hardening (recursive scan, strict/quiet, needed-library graph; docs/CHECK.md).
 This is
 not full libc parity —
 upstream is ~130k LOC across 468 files and dozens of
@@ -38,21 +38,21 @@ DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1-9 surface (src/lib.prr + src/libc/*.prr)
+## Counted Step 1-10 surface (src/lib.prr + src/libc/*.prr)
 
-| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 | Step 7 | Step 8 | Step 9 |
-|---|---|---|---|---|---|---|---|---|---|
-| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 500 |
-| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 | 136 | 192 | 192 |
-| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 | 684 | 714 | 783 | 783 |
-| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 | 1308 | 1500 | 1513 |
-| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 | 1500+307 const | 1513+307 const |
-| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 | 1500+307 const | 1513+307 const |
-| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 | 51 | 51 | 51 |
-| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 | 55 | 61 | 70 | 71 |
-| Platform table values (x 4 platforms) | 0 | 0 | 0 | 0 | 0 | 545 | 562 | 562 | 562 |
-| In-binary test cases | 126 | 513 | 655 | 764 | 804 | 836 | 836+~60 | 980 | 998 |
-| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 | 774 | 842 | 935 | 935 |
+| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 | Step 7 | Step 8 | Step 9 | Step 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 500 | 500 |
+| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 | 136 | 192 | 192 | 192 |
+| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 | 684 | 714 | 783 | 783 | 783 |
+| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 | 1308 | 1500 | 1513 | 1522 |
+| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 | 1500+307 const | 1513+307 const | 1522+307 const |
+| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 | 1500+307 const | 1513+307 const | 1522+307 const |
+| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 | 51 | 51 | 51 | 51 |
+| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 | 55 | 61 | 70 | 71 | 72 |
+| Platform table values (x 4 platforms) | 0 | 0 | 0 | 0 | 0 | 545 | 562 | 562 | 562 | 562 |
+| In-binary test cases | 126 | 513 | 655 | 764 | 804 | 836 | 836+~60 | 980 | 998 | 1014 |
+| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 | 774 | 842 | 935 | 935 | 935 |
 
 \* Step 5 grep recount: 1164 public `libc_*` wrapper
 functions (the Step 4 hand count 1125 undercounted by
@@ -60,13 +60,13 @@ functions (the Step 4 hand count 1125 undercounted by
 accounts for every one: 1097 new + 67 existing).
 
 Trilingual verdict, plainly: the **wrapper layer is
-1:1:1** — every one of the 1500 `libc_*` wrappers has
+1:1:1** — every one of the 1522 `libc_*` wrappers has
 a Banglish alias (`libc_kholo`, `libc_suta_tala_shuru_koro`,
 `libc_sain`, ...) and a Bangla alias (`লিবসি_খোলো`,
 `লিবসি_সুতা_তালা_শুরু_করো`, `লিবসি_সাইন`, ...), generated
 from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
 (shell+awk, no Python; CI regenerates and diffs, and
-`tests/alias_check` references all 3480 generated
+`tests/alias_check` references all 3524 generated
 aliases by address). Coverage by area (aliased/total
 wrappers, both languages): core 143/143, breadth
 638/638, pthread 181/181, libm 144/144, sigaction

@@ -1,4 +1,4 @@
-# API — pirbaba-libc Step 9 (0.9.0)
+# API — pirbaba-libc Step 10 (0.10.0)
 
 Linux x86_64 glibc core + breadth + pthread/sem +
 libm/fenv + sigaction + full Banglish/Bangla aliases +
@@ -57,7 +57,7 @@ kaj mul() -> songkhya {
    from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
    into `src/libc/aliases_1.prr`..`aliases_8.prr`
    (shell+awk, no Python); CI regenerates and diffs,
-   and `tests/alias_check` references all 3480 generated
+   and `tests/alias_check` references all 3524 generated
    aliases by address. Naming glossary below; the full
    per-function map is `tools/alias_map.tsv`.
 
@@ -556,7 +556,7 @@ mntent, getsubopt, strverscmp, memfrob, basename
 `libc_div_quot`/`libc_div_rem` (div_t packs into
 rax; ldiv/lldiv still missing, LC6).
 
-## libc-check binary safety auditor (Step 9)
+## libc-check binary safety auditor (Step 9-10)
 
 Audit any C binary (ELF32/64, any endian/machine)
 for safety: `libc_check_audit(path, report)` returns
@@ -564,12 +564,21 @@ verdict 0 SAFE / 1 WARNING / 2 UNSAFE / 3 MALFORMED
 and fills an `elf_report` handle
 (`libc_check_report_new/ptr/free`, fields via
 `libc_check_field(report, idx)` — layout documented
-in src/libc/check.prr). `libc_check_verdict_name`,
+in src/libc/check.prr; Step 10 graph fields 32-37:
+missing/resolved needed libs, non-system graph
+critical/high/medium). `libc_check_verdict_name`,
 `libc_check_machine_name`, `libc_check_type_name`,
 `libc_check_symbol_severity` (129-symbol dangerous
 table), `libc_check_print(path, report, json)`.
-Banglish/Bangla aliases for all 13 (e.g.
+Step 10 scan API: `elf_scan` handle
+(`libc_check_scan_new/ptr/free/field/add/print`),
+`libc_check_walk(path, scan, json, quiet)` recursive
+directory scan, `libc_check_is_elf(path)`,
+`libc_check_strict_exit(verdict, strict)`.
+Banglish/Bangla aliases for all 22 (e.g.
 `libc_binary_jachai_koro`,
-`লিবসি_বাইনারি_যাচাই_করো`). CLI in
+`লিবসি_বাইনারি_যাচাই_করো`,
+`libc_folder_jachai_koro`,
+`লিবসি_ফোল্ডার_যাচাই_করো`). CLI in
 tools/libc-check; rules + honest limits in
 docs/CHECK.md. SAFE is not proof of no bugs/malware.
