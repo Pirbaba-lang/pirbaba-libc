@@ -1841,6 +1841,14 @@ kaj mul() -> songkhya {
     dhoro lm_two32: doshomik32 = libc_bits_f32(1073741824);
     dhoro lm_powf2: doshomik32 = libc_powf(lm_two32, lm_half32);
     total = total + 1; pass = pass + eq("powf-bits", libc_f32_bits(lm_powf2), 1068827891);
+    // LC21 probes (temporary): which f32 path is broken?
+    dhoro lm_wide: doshomik64 = rupantor::<doshomik64>(lm_sinf);
+    total = total + 1; pass = pass + eq("probe-wide-bits", libc_f64_bits(lm_wide), -1);
+    dhoro lm_narrow: doshomik32 = rupantor::<doshomik32>(lm_wide);
+    total = total + 1; pass = pass + eq("probe-narrow-bits", libc_f32_bits(lm_narrow), -1);
+    dhoro lm_rt: doshomik32 = libc_bits_f32(1056274244);
+    total = total + 1; pass = pass + eq("probe-roundtrip-bits", libc_f32_bits(lm_rt), -1);
+    total = total + 1; pass = pass + eqb("probe-sinf-eq", lm_sinf == lm_rt);
     dhoro lm_sinf0: doshomik32 = libc_sinf(0.0);
     total = total + 1; pass = pass + eq("sinf0-bits", libc_f32_bits(lm_sinf0), 0);
     total = total + 1; pass = pass + eq("isnanf", libc_isnanf(libc_bits_f32(2143289344)), 1);
