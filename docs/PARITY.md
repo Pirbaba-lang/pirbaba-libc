@@ -156,31 +156,30 @@ and diffs both.
 Proof per target, labelled exactly:
 
 - **Compile-time:** the platform-oracle carries
-  **532 (gnu) / 535 (musl) const asserts per target** comparing every
+  **532 const asserts per target** comparing every
   oracle-verifiable table value against the real
   libc crate (=0.2.169) compiled for that target.
   Cross-compiling it in CI is the proof.
 - **Execution of the oracle (not of Pirbaba):**
   x86_64-musl oracle runs natively on the glibc
   runner; both aarch64 oracles run under
-  qemu-aarch64-static; output diffed exact
+  qemu-aarch64; output diffed exact
   (545/545 lines per platform) against the
   Pirbaba-side table dump.
-- **Not oracle-verified (7 rows, expr `-` in the
+- **Not oracle-verified (10 rows, expr `-` in the
   TSV):** `size_wint_t`, `size_long_double`,
   `align_long_double`, `size_fenv_t`,
-  `SEM_VALUE_MAX`, `NI_MAXSERV`, `LOGIN_NAME_MAX`
-  — the libc crate does not bind these on Linux;
-  values are stated ABI/header values, marked as
-  such. Three more rows (`IUCLC`, `NAME_MAX`,
-  `HOST_NAME_MAX`) are absent from the crate's gnu
-  bindings in =0.2.169, so they are asserted on
-  musl targets only. `SIG_DFL`/`SIG_IGN`/`SIG_ERR`
-  are runtime-checked only (pointer values).
+  `SEM_VALUE_MAX`, `NI_MAXSERV`, `LOGIN_NAME_MAX`,
+  `IUCLC`, `NAME_MAX`, `HOST_NAME_MAX` — the libc
+  crate (=0.2.169) does not bind these on Linux
+  (CI-proven absent on gnu and musl alike); values
+  are stated ABI/header values, marked as such.
+  `SIG_DFL`/`SIG_IGN`/`SIG_ERR` are runtime-checked
+  only (pointer values).
 - Pirbaba code itself still only executes on
   x86_64-glibc. Nothing in this step changes that.
 
-### Divergence report (27 of 545 rows differ)
+### Divergence report (26 of 545 rows differ)
 
 Everything else — all signal numbers 1-31 (aarch64
 asm-generic numbering coincides with x86_64), all
@@ -224,10 +223,13 @@ Libc-driven (glibc vs musl, either arch):
 - `SOMAXCONN` 4096 vs 128, `NI_MAXHOST` 1025 vs
   255, `HOST_NAME_MAX` 64 vs 255,
   `PTHREAD_STACK_MIN` musl 2048.
-- `O_LARGEFILE`: glibc b64 = 0, musl = 32768
-  (x86_64) / 131072 (aarch64). Step 6 fixed the
-  library's own `O_LARGEFILE` sthir 32768 -> 0 to
-  match glibc/upstream (CHANGELOG 0.6.0).
+- `O_LARGEFILE` is 0 on all four in the oracle
+  crate (largefile is default on 64-bit); upstream
+  alpha's musl tree states the kernel bits
+  (32768/131072) instead — an alpha-vs-stable
+  divergence the cross-oracle caught. Step 6 fixed
+  the library's own `O_LARGEFILE` sthir 32768 -> 0
+  to match glibc/oracle (CHANGELOG 0.6.0).
 - Same-size layout differences the table cannot
   show: `pthread_t` type (ulong vs pointer),
   `msghdr` length field widths, termios speed

@@ -716,7 +716,7 @@ pub const PLATFORM_VALUES: [[i64; 4]; 545] = [
     [2048, 2048, 2048, 2048],
     [4096, 4096, 4096, 4096],
     [16384, 65536, 65536, 16384],
-    [0, 0, 131072, 32768],
+    [0, 0, 0, 0],
     [65536, 16384, 16384, 65536],
     [131072, 32768, 32768, 131072],
     [262144, 262144, 262144, 262144],
@@ -1344,10 +1344,7 @@ pub fn oracle_values() -> Vec<i64> {
     out.push(libc::INLCR as i64);
     out.push(libc::IGNCR as i64);
     out.push(libc::ICRNL as i64);
-    #[cfg(target_env = "gnu")]
     out.push(PLATFORM_VALUES[247][PLATFORM_COL]);
-    #[cfg(target_env = "musl")]
-    out.push(libc::IUCLC as i64);
     out.push(libc::IXON as i64);
     out.push(libc::IXANY as i64);
     out.push(libc::IXOFF as i64);
@@ -1516,10 +1513,7 @@ pub fn oracle_values() -> Vec<i64> {
     out.push(core::mem::offset_of!(libc::statvfs, f_blocks) as i64);
     out.push(core::mem::offset_of!(libc::statvfs, f_bfree) as i64);
     out.push(libc::PATH_MAX as i64);
-    #[cfg(target_env = "gnu")]
     out.push(PLATFORM_VALUES[410][PLATFORM_COL]);
-    #[cfg(target_env = "musl")]
-    out.push(libc::NAME_MAX as i64);
     out.push(libc::PIPE_BUF as i64);
     out.push(PLATFORM_VALUES[412][PLATFORM_COL]);
     out.push(libc::PTHREAD_STACK_MIN as i64);
@@ -1527,10 +1521,7 @@ pub fn oracle_values() -> Vec<i64> {
     out.push(libc::SOMAXCONN as i64);
     out.push(libc::NI_MAXHOST as i64);
     out.push(PLATFORM_VALUES[417][PLATFORM_COL]);
-    #[cfg(target_env = "gnu")]
     out.push(PLATFORM_VALUES[418][PLATFORM_COL]);
-    #[cfg(target_env = "musl")]
-    out.push(libc::HOST_NAME_MAX as i64);
     out.push(PLATFORM_VALUES[419][PLATFORM_COL]);
     out.push(libc::AT_FDCWD as i64);
     out.push(libc::SEEK_SET as i64);
@@ -2952,9 +2943,9 @@ const _: () = assert!(libc::O_LARGEFILE as i64 == 0);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
 const _: () = assert!(libc::O_LARGEFILE as i64 == 0);
 #[cfg(all(target_arch = "aarch64", target_env = "musl"))]
-const _: () = assert!(libc::O_LARGEFILE as i64 == 131072);
+const _: () = assert!(libc::O_LARGEFILE as i64 == 0);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
-const _: () = assert!(libc::O_LARGEFILE as i64 == 32768);
+const _: () = assert!(libc::O_LARGEFILE as i64 == 0);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
 const _: () = assert!(libc::O_DIRECTORY as i64 == 65536);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
@@ -3587,10 +3578,6 @@ const _: () = assert!(libc::ICRNL as i64 == 256);
 const _: () = assert!(libc::ICRNL as i64 == 256);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(libc::ICRNL as i64 == 256);
-#[cfg(all(target_arch = "aarch64", target_env = "musl"))]
-const _: () = assert!(libc::IUCLC as i64 == 512);
-#[cfg(all(target_arch = "x86_64", target_env = "musl"))]
-const _: () = assert!(libc::IUCLC as i64 == 512);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
 const _: () = assert!(libc::IXON as i64 == 1024);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
@@ -4879,10 +4866,6 @@ const _: () = assert!(libc::PATH_MAX as i64 == 4096);
 const _: () = assert!(libc::PATH_MAX as i64 == 4096);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(libc::PATH_MAX as i64 == 4096);
-#[cfg(all(target_arch = "aarch64", target_env = "musl"))]
-const _: () = assert!(libc::NAME_MAX as i64 == 255);
-#[cfg(all(target_arch = "x86_64", target_env = "musl"))]
-const _: () = assert!(libc::NAME_MAX as i64 == 255);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
 const _: () = assert!(libc::PIPE_BUF as i64 == 4096);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
@@ -4923,10 +4906,6 @@ const _: () = assert!(libc::NI_MAXHOST as i64 == 1025);
 const _: () = assert!(libc::NI_MAXHOST as i64 == 255);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(libc::NI_MAXHOST as i64 == 255);
-#[cfg(all(target_arch = "aarch64", target_env = "musl"))]
-const _: () = assert!(libc::HOST_NAME_MAX as i64 == 255);
-#[cfg(all(target_arch = "x86_64", target_env = "musl"))]
-const _: () = assert!(libc::HOST_NAME_MAX as i64 == 255);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
 const _: () = assert!(libc::AT_FDCWD as i64 == -100);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]

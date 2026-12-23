@@ -46,7 +46,7 @@ see docs/API.md for the mechanism and its limits.
 Demo + consumer + 836 in-binary cases + alias_check
 (all 2258 generated aliases referenced by address) +
 774-line differential oracle vs the real libc crate
-(=0.2.169) + cross-platform oracle (532/535 const
+(=0.2.169) + cross-platform oracle (532 const
 asserts/target, 545/545 lines exact per platform)
 in CI. This
 is not full libc parity (upstream ~130k LOC, dozens of

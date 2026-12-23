@@ -16,7 +16,7 @@ it does not claim platform execution.
   x86_64-musl) in `tools/platform_table.tsv` —
   type sizes/signedness, signals, errno, O_*/MAP_*/
   PROT_*/termios/ioctl constants, struct sizes and
-  field offsets. Only 27 rows differ; headline
+  field offsets. Only 26 rows differ; headline
   divergences: `c_char` signed x86_64 / unsigned
   aarch64, `stat` 144 vs 128 with different head
   layout, `epoll_event` packed 12 vs 16,
@@ -36,12 +36,12 @@ it does not claim platform execution.
 - CI proof (new `cross-platform` job): Rust
   platform-oracle cross-compiled for
   aarch64-glibc, aarch64-musl, x86_64-musl with
-  532 (gnu) / 535 (musl) const asserts per target against the real
+  532 const asserts per target against the real
   libc crate =0.2.169; oracle executed natively
   (x86_64-musl static) and under qemu-aarch64
   (both aarch64 flavours), output diffed exact
   545/545 per platform against the Pirbaba table
-  dump. 7 rows are not oracle-verifiable (libc
+  dump. 10 rows are not oracle-verifiable (libc
   crate does not bind them on Linux) and are
   marked in the TSV/docs. Pirbaba execution is
   still x86_64-glibc only.

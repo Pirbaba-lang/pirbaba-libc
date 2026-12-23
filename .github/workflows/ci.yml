@@ -99,7 +99,7 @@ jobs:
   cross-platform:
     # Step 6: platform DATA proof per target. The Rust
     # platform-oracle carries a const assert per table
-    # row (532 gnu / 535 musl per target), so cross-compiling it proves
+    # row (532 per target), so cross-compiling it proves
     # the table against the real libc crate for that
     # target at compile time; running it (native
     # x86_64-musl, qemu-aarch64 for both aarch64
