@@ -31,7 +31,7 @@ kaj mul() -> songkhya {
     dhoro res: songkhya = libc_zeroed(8);
     dhoro gai: songkhya = লিবসি_ঠিকানা_খোঁজো(libc_cstr("127.0.0.1"), libc_cstr("80"), hintp, res);
     dhoro ai: songkhya = libc_word(res, 0);
-    dhoro port: songkhya = libc_sockaddr_in_port(libc_addrinfo_addr(ai));
+    dhoro port: songkhya = libc_sockaddr_in_port_at(libc_addrinfo_addr(ai));
     dhoro fai: songkhya = libc_freeaddrinfo(ai);
     dhoro hintf: songkhya = libc_addrinfo_free(&hints);
     dhoro h0: songkhya = chhapao(" gai=");

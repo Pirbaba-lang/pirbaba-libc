@@ -620,9 +620,9 @@ kaj mul() -> songkhya {
     q = line("major_8_1", libc_major(libc_makedev(8, 1)));
     q = line("minor_8_1", libc_minor(libc_makedev(8, 1)));
     q = line("makedev_8_1", libc_makedev(8, 1));
-    q = line("inet_addr_loopback", libc_inet_addr(libc_cstr("127.0.0.1")));
-    q = line("inet_network", libc_inet_network(libc_cstr("192.168.0.0")));
     onirapod {
+      q = line("inet_addr_loopback", libc_inet_addr(libc_cstr("127.0.0.1")));
+      q = line("inet_network", libc_inet_network(libc_cstr("192.168.0.0")));
       dhoro y_ip: songkhya = libc_zeroed(16);
       dhoro y_pton: songkhya = libc_inet_pton(AF_INET, libc_cstr("192.168.0.1"), y_ip);
       dhoro y_text: songkhya = libc_zeroed(64);

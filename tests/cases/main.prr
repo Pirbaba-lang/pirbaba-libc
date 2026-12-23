@@ -614,7 +614,7 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eq("addrinfo-family", libc_addrinfo_family(zz_ai), AF_INET);
     total = total + 1; pass = pass + eq("addrinfo-socktype", libc_addrinfo_socktype(zz_ai), SOCK_STREAM);
     total = total + 1; pass = pass + eq("addrinfo-addrlen", libc_addrinfo_addrlen(zz_ai), 16);
-    total = total + 1; pass = pass + eq("addrinfo-port", libc_sockaddr_in_port(libc_addrinfo_addr(zz_ai)), 80);
+    total = total + 1; pass = pass + eq("addrinfo-port", libc_sockaddr_in_port_at(libc_addrinfo_addr(zz_ai)), 80);
     total = total + 1; pass = pass + eq("addrinfo-addr", libc_sockaddr_in_addr(libc_addrinfo_addr(zz_ai)), INADDR_LOOPBACK);
     dhoro zz_fai: songkhya = libc_freeaddrinfo(zz_ai);
     dhoro zz_hf2: songkhya = libc_addrinfo_set_family(zz_hintp, AF_UNSPEC);

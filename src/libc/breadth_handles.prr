@@ -296,3 +296,16 @@ onirapod kaj libc_termios_free(p: &termios) -> songkhya {
   onirapod { ferot free(p.st); }
 }
 onirapod kaj libc_termios_iflag(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 0); } }
+
+// Raw-word sockaddr_in accessors for borrowed sockaddr
+// pointers (e.g. addrinfo.ai_addr), where no handle
+// exists. Same offsets as the handle accessors.
+onirapod kaj libc_sockaddr_in_family_at(p: songkhya) -> songkhya {
+  onirapod { ferot libc_load16(p, 0); }
+}
+onirapod kaj libc_sockaddr_in_port_at(p: songkhya) -> songkhya {
+  onirapod { ferot libc_ntohs(libc_load16(p, 2)); }
+}
+onirapod kaj libc_sockaddr_in_addr_at(p: songkhya) -> songkhya {
+  onirapod { ferot libc_ntohl(libc_load32(p, 4)); }
+}
