@@ -1307,7 +1307,7 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eq("const-mutex-errorcheck", PTHREAD_MUTEX_ERRORCHECK(), 2);
     total = total + 1; pass = pass + eq("const-barrier-serial", PTHREAD_BARRIER_SERIAL_THREAD(), 0 - 1);
     total = total + 1; pass = pass + eq("const-sched-fifo", SCHED_FIFO(), 1);
-    total = total + 1; pass = pass + eq("const-sem-failed", SEM_FAILED(), 0 - 1);
+    total = total + 1; pass = pass + eq("const-sem-failed", SEM_FAILED(), 0);
     // create/join retval exact (plain fn via trampoline)
     dhoro pt_tid: songkhya = libc_zeroed(8);
     dhoro pt_retval: songkhya = libc_zeroed(8);

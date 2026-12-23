@@ -89,7 +89,7 @@ kaj SCHED_BATCH() -> songkhya { ferot 3; }
 kaj SCHED_IDLE() -> songkhya { ferot 5; }
 kaj PTHREAD_BARRIER_SERIAL_THREAD() -> songkhya { ferot 0 - 1; }
 kaj PTHREAD_CANCELED() -> songkhya { ferot 0 - 1; }
-kaj SEM_FAILED() -> songkhya { ferot 0 - 1; }
+kaj SEM_FAILED() -> songkhya { ferot 0; } // glibc: (sem_t *) 0
 
 // ---- extern "C" bindings: pthread + sem + sched ----
 // Void returns declared -> songkhya, ignored (LC2).
