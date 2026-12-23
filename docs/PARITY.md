@@ -144,8 +144,9 @@ option.
   with one global dispatch slot per form (plain /
   SA_SIGINFO); handler bodies must be
   async-signal-safe. libm linking: library manifest
-  `link = "-lm"`, glibc >= 2.34 merges libm into
-  libc (consumer proof carries no link flag; LC18).
+  `link = "-lm"`; dependency link flags do not
+  propagate (LC18, CI-proven), so every binary
+  manifest carries the flag itself.
   The oracle declares libm/fenv symbols directly
   (libc crate does not bind them on Linux) and
   states FP_*/FE_*/fenv_t-size glibc values where

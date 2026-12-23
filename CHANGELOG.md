@@ -23,10 +23,10 @@ changes; no constant trimmed.
   Wrappers bind float results to locals (RT5
   shape). Classification macros (isnan/isinf/
   signbit/fpclassify) from bit patterns. Library
-  manifest declares `link = "-lm"`; glibc >= 2.34
-  merges libm into libc, consumer proof carries no
-  link flag (LC18). Long-double `*l` family
-  MISSING — no 80-bit type (LC17).
+  manifest declares `link = "-lm"`; dependency link
+  flags do not propagate (CI-proven), so every binary
+  manifest carries it itself (LC18). Long-double
+  `*l` family MISSING — no 80-bit type (LC17).
 - sigaction: sigaction_buf (152 B) + stack_t +
   Dl_info handles, oracle size/offset-proven.
   Handler trampolines plain + SA_SIGINFO (capturing
@@ -49,8 +49,8 @@ changes; no constant trimmed.
   exact (69 libm bit patterns vs glibc libm; oracle
   declares libm/fenv symbols directly since the
   libc crate does not bind them on Linux).
-- New problems LC17 (long double) + LC18 (dependency
-  link propagation undocumented); LC5/LC14/LC15
+- New problems LC17 (long double) + LC18 (link flags) + LC19 (hex literals);
+  LC5/LC14/LC15
   sharpened. See docs/PIRBABA_PROBLEMS.md.
 
 

@@ -1862,6 +1862,7 @@ kaj mul() -> songkhya {
     dhoro lm_restore_round: songkhya = libc_fesetround(FE_TONEAREST());
     dhoro bodlano lm_env: fenv_t = libc_fenv_new();
     dhoro lm_envp: songkhya = libc_fenv_ptr(&lm_env);
+    dhoro lm_clr4: songkhya = libc_feclearexcept(FE_ALL_EXCEPT());
     total = total + 1; pass = pass + eq("fegetenv", libc_fegetenv(lm_envp), 0);
     dhoro lm_raise: songkhya = libc_feraiseexcept(FE_INEXACT());
     total = total + 1; pass = pass + eqb("feraiseexcept-inexact", libc_fetestexcept(FE_INEXACT()) != 0);

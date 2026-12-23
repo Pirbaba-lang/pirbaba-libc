@@ -4,12 +4,13 @@
 // are global after splicing. Handle `st` fields are
 // not `gopon` (CL53).
 //
-// Linking: glibc >= 2.34 merged libm into libc, so
-// these symbols resolve with no extra flag on current
-// distros; the package manifest still declares
-// link = "-lm" explicitly (older glibc needs it).
-// Consumer proof (examples/consumer) deliberately
-// carries no link flag of its own.
+// Linking: the package manifest declares
+// link = "-lm", but dependency link flags do NOT
+// propagate to consumers (LC18, CI-proven Step 4:
+// consumer without its own flag failed to link on
+// libm symbols even on glibc >= 2.34). Every binary
+// manifest must carry link = "-lm" itself; demo,
+// consumer, cases and dump all do.
 //
 // Float FFI: doshomik64 crosses in xmm0.. (SysV),
 // doshomik32 in the low half. Every wrapper binds the

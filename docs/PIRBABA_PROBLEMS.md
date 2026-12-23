@@ -7,7 +7,7 @@ on released Pirbaba **0.13.1**, Step 1 (LC1-LC11,
 Linux x86_64 glibc core), Step 2 (LC12-LC14 plus
 sharpened evidence, breadth), Step 3 (LC15-LC16
 plus sharpened LC5/LC14 evidence, pthread/sem) and
-Step 4 (LC17-LC18 plus sharpened LC5/LC14/LC15
+Step 4 (LC17-LC19 plus sharpened LC5/LC14/LC15
 evidence, libm + sigaction).
 Only limitations actually faced while writing this
 copy are logged.
@@ -520,38 +520,58 @@ bitcast to/from a 16-byte slot, and classification
 helpers — or at minimum an opaque slot type so
 values can round-trip through C untouched.
 
-## LC18 — Dependency manifest `link` propagation undocumented
+## LC18 — Dependency manifest `link` does not propagate
 
-Severity: low. Repro (Step 4):
+Severity: medium. Repro (Step 4, CI run 51231149664):
 
 ```toml
 # pirbaba-libc/pirbaba.toml (library)
 link = "-lm"
 # examples/consumer/pirbaba.toml: no link flag.
-# Does the consumer build inherit -lm from the
-# dependency manifest? LANGUAGE.md section 9
-# documents manifest `link` for the package being
-# built, and is silent on dependencies.
+# Consumer build: undefined reference to `sin',
+# `feupdateenv', ... (every libm symbol), ld fails.
+# Demo/cases/dump with their own link = "-lm" build
+# and run fine in the same CI run.
 ```
 
-Expected: documented semantics — either dependency
-link flags propagate to the final binary (like
-Cargo `links`/rustc-link-lib), or they do not and
-every consumer must repeat them. Actual: unknown
-from the docs; and on glibc >= 2.34 libm is merged
-into libc, so the Step 4 consumer proof passes
-either way and cannot distinguish the two semantics
-on a current runner. Faced adding libm: demo/cases/
-dump manifests carry `link = "-lm"` explicitly, the
-library manifest declares it, consumer deliberately
-omits it — but that only proves the merged-glibc
-path, not propagation.
-Workaround: explicit link flag in every first-party
-binary manifest; consumers on old glibc told in
-docs/API.md to add `link = "-lm"` themselves.
-Fix: document + implement dependency link-flag
-propagation (deduplicated, ordered after objects),
-with a test that fails when the flag is dropped.
+Expected: dependency link flags propagate to the
+final binary (like Cargo `links`/rustc-link-lib), so
+a library that needs `-lm` carries that requirement
+with it. Actual: they do not propagate, and
+LANGUAGE.md section 9 documents manifest `link`
+only for the package being built. Every consumer of
+pirbaba-libc must repeat `link = "-lm"` in its own
+manifest or the link fails with raw ld undefined-
+reference errors naming no Pirbaba-level cause.
+Workaround: explicit link flag in every binary
+manifest (demo/consumer/cases/dump all carry it);
+docs/API.md tells consumers to add it themselves.
+Fix: propagate dependency link flags (deduplicated,
+ordered after objects) and document it, with a test
+that fails when the flag is dropped.
+
+## LC19 — No hexadecimal integer literals
+
+Severity: low. Repro (Step 4, CI run 51230726716):
+
+```pirbaba
+kaj M_PI() -> doshomik64 {
+  ferot bit_doshomik64(0x400921FB54442D18);
+}
+// error: syntax error at the 0x literal
+```
+
+Expected: `0x...` integer literals (bit patterns,
+masks and flag values are naturally hex; LANGUAGE.md
+mentions 0x in passing for another context). Actual:
+syntax error on 0.13.1 in Banglish source; no hex
+literal anywhere in this repo's first three steps
+either — every mask/flag was written decimal.
+Workaround: decimal bit patterns (M_* const-fns),
+with the hex form lost to readers.
+Fix: hex (and ideally binary/octal) integer literals
+in all three languages, with range checking against
+the literal's target type.
 
 Step 4 sharpened evidence: LC5 — the trampoline
 bridge now also carries signal handlers (plain and

@@ -340,11 +340,11 @@ const-fns: `M_PI()` ... `HUGE_VAL()`/`INFINITY()`/
 `libc_feupdateenv` over an `fenv_t` handle (32 B),
 `libc_feenableexcept`/`libc_fedisableexcept`/
 `libc_fegetexcept`. Linking: the library manifest
-declares `link = "-lm"`; glibc >= 2.34 merged libm
-into libc so current distros need no flag, older
-glibc consumers should add `link = "-lm"` to their
-own manifest (dependency propagation undocumented,
-LC18). The `*l` long-double family is MISSING
+declares `link = "-lm"`, but dependency link flags
+do NOT propagate (LC18, CI-proven: consumer without
+its own flag failed to link on libm symbols). Every
+consumer must add `link = "-lm"` to its own manifest.
+The `*l` long-double family is MISSING
 (no 80-bit type, LC17).
 
 ## Signal handlers (Step 4)

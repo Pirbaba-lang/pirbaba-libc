@@ -3,9 +3,10 @@ byabohar libc;
 // Consumer proof: a downstream program using pirbaba-libc
 // as a path dependency (strlen + errno + clock +
 // getaddrinfo numeric + pthread create/join + libm
-// sqrt). This manifest deliberately carries NO link
-// flag: libm symbols resolve via the library's
-// link = "-lm" and/or glibc >= 2.34's merged libm.
+// sqrt). This manifest carries link = "-lm" itself:
+// dependency link flags do not propagate from the
+// library manifest (LC18, CI-proven Step 4: without
+// it the consumer link fails on libm symbols).
 // Expected output:
 // consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5
 kaj consumer_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
