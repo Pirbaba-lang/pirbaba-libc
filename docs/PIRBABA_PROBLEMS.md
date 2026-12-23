@@ -790,3 +790,22 @@ more zero-arg fns compile fine, but they are
 functions with parentheses, not constants —
 385 sthir names remain C-only partly for this
 ergonomic reason, not a cap.
+
+## LC27 — Fn values cap at 3 params
+
+Severity: medium. Repro: Step 8 first push
+(CI 51276790135) failed every build with
+"closure/async error: bad capture, await outside
+async fn, or unsupported closure/async form" at
+callbacks.prr — the cause was
+`f: kaj(songkhya, songkhya, songkhya, songkhya)`
+for nftw's 4-arg callback. LANGUAGE.md states fn
+values take 0-3 params; the diagnostic does not
+name the param cap (same cap-diagnostic family
+as LC14/LC25). C callbacks with 4+ args are
+common (nftw, scandir compar is 2, sigaction
+3, pthread entry 1). Workaround: nftw closure
+form receives (path, sb, typeflag) and drops
+ftwbuf; raw form keeps full access. Fix: raise
+fn-value arity to at least 6 (matching extern
+exports) or name the cap in the diagnostic.

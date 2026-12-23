@@ -523,9 +523,11 @@ onirapod kaj libc_scandir_fn(dir: songkhya, namelist: songkhya, filter: kaj(song
 onirapod kaj libc_ftw_trampoline(path: songkhya, sb: songkhya, typeflag: songkhya) -> songkhya { onirapod { ferot thikana_dako4(LIBC_FTW_CODE, LIBC_FTW_ENV, path, sb, typeflag); } }
 onirapod kaj libc_ftw_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_ftw_trampoline); } }
 onirapod kaj libc_ftw_fn(path: songkhya, f: kaj(songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya) -> songkhya { onirapod { LIBC_FTW_CODE = kaj_code(f); LIBC_FTW_ENV = kaj_poribesh(f); ferot libc_ftw(path, fn_addr(libc_ftw_trampoline), nopenfd); } }
-onirapod kaj libc_nftw_trampoline(path: songkhya, sb: songkhya, typeflag: songkhya, ftwbuf: songkhya) -> songkhya { onirapod { ferot thikana_dako5(LIBC_NFTW_CODE, LIBC_NFTW_ENV, path, sb, typeflag, ftwbuf); } }
+// Fn values cap at 3 params (LC27): the closure
+// receives (path, sb, typeflag); ftwbuf is dropped.
+onirapod kaj libc_nftw_trampoline(path: songkhya, sb: songkhya, typeflag: songkhya, ftwbuf: songkhya) -> songkhya { onirapod { ferot thikana_dako4(LIBC_NFTW_CODE, LIBC_NFTW_ENV, path, sb, typeflag); } }
 onirapod kaj libc_nftw_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_nftw_trampoline); } }
-onirapod kaj libc_nftw_fn(path: songkhya, f: kaj(songkhya, songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya, flags: songkhya) -> songkhya { onirapod { LIBC_NFTW_CODE = kaj_code(f); LIBC_NFTW_ENV = kaj_poribesh(f); ferot libc_nftw(path, fn_addr(libc_nftw_trampoline), nopenfd, flags); } }
+onirapod kaj libc_nftw_fn(path: songkhya, f: kaj(songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya, flags: songkhya) -> songkhya { onirapod { LIBC_NFTW_CODE = kaj_code(f); LIBC_NFTW_ENV = kaj_poribesh(f); ferot libc_nftw(path, fn_addr(libc_nftw_trampoline), nopenfd, flags); } }
 
 // pthread_atfork: three 0-arg fns, three slots. C
 // allows NULL for any arm; this form always registers

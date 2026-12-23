@@ -9,7 +9,7 @@ API-surface copy with attribution, no Rust source
 copied, not affiliated with rust-lang. Every
 compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md)
-(LC1-LC26) and forwarded to the Pirbaba creator chat.
+(LC1-LC27) and forwarded to the Pirbaba creator chat.
 
 **Status: Step 8 (package 0.8.0, requires Pirbaba
 >= 0.13.1) — Linux x86_64 glibc core + breadth +
