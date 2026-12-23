@@ -300,8 +300,8 @@ onirapod kaj libc_nothi_hata_notun_kaj_laf(path: songkhya, sb: songkhya, typefla
 onirapod kaj লিবসি_নথি_হাঁটা_নতুন_কাজ_লাফ(path: songkhya, sb: songkhya, typeflag: songkhya, ftwbuf: songkhya) -> songkhya { onirapod { ferot libc_nftw_trampoline(path, sb, typeflag, ftwbuf); } }
 onirapod kaj libc_nothi_hata_notun_kaj_laf_thikana() -> songkhya { onirapod { ferot libc_nftw_trampoline_addr(); } }
 onirapod kaj লিবসি_নথি_হাঁটা_নতুন_কাজ_লাফ_ঠিকানা() -> songkhya { onirapod { ferot libc_nftw_trampoline_addr(); } }
-onirapod kaj libc_nothi_gachh_hata_notun_kaj_diye(path: songkhya, f: kaj(songkhya, songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_nftw_fn(path, f, nopenfd, flags); } }
-onirapod kaj লিবসি_নথি_গাছ_হাঁটা_নতুন_কাজ_দিয়ে(path: songkhya, f: kaj(songkhya, songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_nftw_fn(path, f, nopenfd, flags); } }
+onirapod kaj libc_nothi_gachh_hata_notun_kaj_diye(path: songkhya, f: kaj(songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_nftw_fn(path, f, nopenfd, flags); } }
+onirapod kaj লিবসি_নথি_গাছ_হাঁটা_নতুন_কাজ_দিয়ে(path: songkhya, f: kaj(songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_nftw_fn(path, f, nopenfd, flags); } }
 onirapod kaj libc_fork_age_kaj_laf() -> songkhya { onirapod { ferot libc_atfork_prepare_trampoline(); } }
 onirapod kaj লিবসি_ফোর্ক_আগে_কাজ_লাফ() -> songkhya { onirapod { ferot libc_atfork_prepare_trampoline(); } }
 onirapod kaj libc_fork_age_kaj_laf_thikana() -> songkhya { onirapod { ferot libc_atfork_prepare_trampoline_addr(); } }

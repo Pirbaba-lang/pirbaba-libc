@@ -620,7 +620,7 @@ kaj step8_cases() -> songkhya {
     dhoro s8_ftwrc: songkhya = libc_ftw_fn(s8_dirpath, s8_ftwcb, 8);
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-ftw-count", s8_ftwrc == 0 && libc_word(s8_ftwcount, 0) == 4);
     dhoro s8_nftwcount: songkhya = libc_zeroed(8);
-    dhoro s8_nftwcb: kaj(songkhya, songkhya, songkhya, songkhya) -> songkhya = |path: songkhya, st: songkhya, ty: songkhya, ftwbuf: songkhya| -> songkhya {
+    dhoro s8_nftwcb: kaj(songkhya, songkhya, songkhya) -> songkhya = |path: songkhya, st: songkhya, ty: songkhya| -> songkhya {
       onirapod {
         dhoro sw: songkhya = libc_set_word(s8_nftwcount, 0, libc_word(s8_nftwcount, 0) + 1);
         ferot 0;
