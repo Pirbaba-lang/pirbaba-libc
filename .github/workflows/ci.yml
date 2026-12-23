@@ -171,6 +171,9 @@ jobs:
         run: |
           PIRBABA_BIN=$(ls "$HOME"/.local/share/pirbaba/*/pirbaba | head -n 1)
           export PIRBABA_HOME=$(dirname "$PIRBABA_BIN")
+          # oracle target tree confuses pirbaba fetch
+          # (dependency scan depth); oracles already ran.
+          rm -rf tools/oracle/target
           cd tools/libc-check
           rm -rf vendor pirbaba.lock
           "$PIRBABA_BIN" fetch

@@ -19,7 +19,7 @@
 
 char *gets(char *s);
 
-int main(void)
+int main(int argc, char **argv)
 {
     char buf[64];
     char dst[64];
@@ -28,7 +28,9 @@ int main(void)
     if (gets(buf) == NULL)
         return 1;
     strcpy(dst, buf);
-    strcat(dst, "!");
+    /* argv-derived source: a constant "!" lets gcc turn
+     * strcat into memcpy even at -O0, hiding the import. */
+    strcat(dst, argc > 1 ? argv[1] : buf);
     sprintf(msg, "unsafe: %s", dst);
     puts(msg);
     system("echo unsafe-fixture");
