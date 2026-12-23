@@ -858,6 +858,7 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eqb("fallocate-size", libc_stat_size_field(zz_st2p) >= 100);
     dhoro zz_st2f: songkhya = libc_stat_buf_free(&zz_st2);
     total = total + 1; pass = pass + eq("fallocate-punch", libc_fallocate(zz_fd, FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE, 0, 4096), 0);
+    dhoro zz_rewrite: songkhya = libc_pwrite(zz_fd, libc_cstr("hell"), 4, 0);
     dhoro zz_dst: songkhya = libc_open(zz_b, O_RDWR | O_TRUNC, 420);
     dhoro zz_srcseek: songkhya = libc_lseek(zz_fd, 0, SEEK_SET);
     total = total + 1; pass = pass + eq("copy-file-range", libc_copy_file_range(zz_fd, 0, zz_dst, 0, 4, 0), 4);
@@ -900,7 +901,7 @@ kaj mul() -> songkhya {
     // ---- Step 2: stdio/string/time/alloc breadth ----
     dhoro zz_tmpfp: songkhya = libc_tmpfile();
     total = total + 1; pass = pass + gt("tmpfile", zz_tmpfp, 0);
-    total = total + 1; pass = pass + eq("fputs", libc_fputs(libc_cstr("line-one\n"), zz_tmpfp), 0);
+    total = total + 1; pass = pass + eqb("fputs", libc_fputs(libc_cstr("line-one\n"), zz_tmpfp) >= 0);
     total = total + 1; pass = pass + eq("fputc", libc_fputc(88, zz_tmpfp), 88);
     dhoro zz_rew: songkhya = libc_rewind(zz_tmpfp);
     dhoro zz_lbuf: songkhya = libc_zeroed(64);
@@ -952,8 +953,9 @@ kaj mul() -> songkhya {
     dhoro zz_bz: songkhya = libc_explicit_bzero(zz_stpbuf, 32);
     total = total + 1; pass = pass + eq("explicit-bzero", libc_byte(zz_stpbuf, 0), 0);
     dhoro zz_errbuf: songkhya = libc_zeroed(128);
-    total = total + 1; pass = pass + eq("strerror-r", libc_strerror_r(EINVAL, zz_errbuf, 128), 0);
-    total = total + 1; pass = pass + gt("strerror-r-len", libc_strlen(zz_errbuf), 0);
+    dhoro zz_strerr: songkhya = libc_strerror_r(EINVAL, zz_errbuf, 128);
+    total = total + 1; pass = pass + eqb("strerror-r", zz_strerr != 0);
+    total = total + 1; pass = pass + gt("strerror-r-len", libc_strlen(zz_strerr), 0);
     total = total + 1; pass = pass + eqb("strsignal-len", libc_strlen(libc_strsignal(SIGTERM)) > 0);
     total = total + 1; pass = pass + eq("sigabbrev", libc_strcmp(libc_sigabbrev_np(SIGTERM), libc_cstr("TERM")), 0);
     total = total + 1; pass = pass + gt("sigdescr-len", libc_strlen(libc_sigdescr_np(SIGTERM)), 0);

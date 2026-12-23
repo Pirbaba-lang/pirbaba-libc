@@ -283,7 +283,7 @@ bahir "C" {
   kaj stpcpy(dst: songkhya, src: *sthir osongkhya8) -> songkhya;
   kaj stpncpy(dst: songkhya, src: *sthir osongkhya8, n: songkhya) -> songkhya;
   kaj explicit_bzero(s: songkhya, n: songkhya) -> songkhya;
-  kaj strerror_r(errnum: c_int, buf: songkhya, len: songkhya) -> c_int;
+  kaj strerror_r(errnum: c_int, buf: songkhya, len: songkhya) -> songkhya;
   kaj strtod(s: *sthir osongkhya8, endptr: songkhya) -> doshomik64;
   kaj strtof(s: *sthir osongkhya8, endptr: songkhya) -> doshomik32;
   kaj atof(s: *sthir osongkhya8) -> doshomik64;

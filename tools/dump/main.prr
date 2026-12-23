@@ -793,7 +793,7 @@ kaj mul() -> songkhya {
       dhoro y_errbuf: songkhya = libc_zeroed(128);
       dhoro y_strerr: songkhya = libc_strerror_r(EINVAL, y_errbuf, 128);
       dhoro y_e8: songkhya = chhapao("strerror_r_einval=");
-      dhoro y_ew8: songkhya = libc_write(STDOUT_FILENO, y_errbuf, libc_strlen(y_errbuf));
+      dhoro y_ew8: songkhya = libc_write(STDOUT_FILENO, y_strerr, libc_strlen(y_strerr));
       dhoro y_en8: songkhya = chhapao_line("");
     }
   ferot 0;

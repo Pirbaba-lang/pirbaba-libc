@@ -111,7 +111,7 @@ onirapod kaj libc_rawmemchr(s: songkhya, c: songkhya) -> songkhya { onirapod { f
 onirapod kaj libc_stpcpy(dst: songkhya, src: songkhya) -> songkhya { onirapod { ferot stpcpy(dst, rupantor::<*sthir osongkhya8>(src)); } }
 onirapod kaj libc_stpncpy(dst: songkhya, src: songkhya, n: songkhya) -> songkhya { onirapod { ferot stpncpy(dst, rupantor::<*sthir osongkhya8>(src), n); } }
 onirapod kaj libc_explicit_bzero(s: songkhya, n: songkhya) -> songkhya { onirapod { ferot explicit_bzero(s, n); } }
-onirapod kaj libc_strerror_r(errnum: songkhya, buf: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(strerror_r(rupantor::<songkhya32>(errnum), buf, len)); } }
+onirapod kaj libc_strerror_r(errnum: songkhya, buf: songkhya, len: songkhya) -> songkhya { onirapod { ferot strerror_r(rupantor::<songkhya32>(errnum), buf, len); } }
 onirapod kaj libc_strtod(s: songkhya, endptr: songkhya) -> doshomik64 { onirapod { ferot strtod(rupantor::<*sthir osongkhya8>(s), endptr); } }
 onirapod kaj libc_strtof(s: songkhya, endptr: songkhya) -> doshomik32 { onirapod { ferot strtof(rupantor::<*sthir osongkhya8>(s), endptr); } }
 onirapod kaj libc_atof(s: songkhya) -> doshomik64 { onirapod { ferot atof(rupantor::<*sthir osongkhya8>(s)); } }
