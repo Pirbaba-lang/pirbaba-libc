@@ -655,8 +655,8 @@ kaj step8_cases() -> songkhya {
     dhoro s8_reexec: songkhya = libc_regexec(s8_rep, libc_cstr("xxpirbabayy"), 2, s8_pmatch, 0);
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-regex-match", s8_recomp == 0 && s8_reexec == 0);
     t8total = t8total + 1; t8pass = t8pass + eq("s8-regex-so", libc_regmatch_so(s8_pmatch), 2);
-    t8total = t8total + 1; t8pass = t8pass + eq("s8-regex-eo", libc_regmatch_eo(s8_pmatch), 10);
-    t8total = t8total + 1; t8pass = t8pass + eqb("s8-regex-group", libc_regmatch_so(s8_pmatch + 8) == 5 && libc_regmatch_eo(s8_pmatch + 8) == 10);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-regex-eo", libc_regmatch_eo(s8_pmatch), 9);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-regex-group", libc_regmatch_so(s8_pmatch + 8) == 5 && libc_regmatch_eo(s8_pmatch + 8) == 9);
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-regex-nomatch", libc_regexec(s8_rep, libc_cstr("xxpirxyz"), 0, 0, 0) != 0);
     dhoro s8_refree: songkhya = libc_regfree(s8_rep);
     dhoro s8_rebuf_free: songkhya = libc_regex_buf_free(&s8_re);
