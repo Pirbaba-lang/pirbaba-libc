@@ -402,7 +402,7 @@ onirapod kaj chk_symbol_count(rep: songkhya, buf: songkhya, size: songkhya, be: 
       dhoro nbuckets: songkhya = chk_u32(buf, gnu, be);
       dhoro symoffset: songkhya = chk_u32(buf, gnu + 4, be);
       dhoro bloom_size: songkhya = chk_u32(buf, gnu + 8, be);
-      dhoro wordsz: songkhya = 4;
+      dhoro bodlano wordsz: songkhya = 4;
       jodi is64 == 1 { wordsz = 8; }
       dhoro buckets: songkhya = gnu + 16 + bloom_size * wordsz;
       jodi nbuckets > 0 && nbuckets < 1048576 && chk_range(buckets, nbuckets * 4, size) == 1 {
@@ -601,7 +601,7 @@ onirapod kaj libc_check_audit(path: songkhya, rep: songkhya) -> songkhya {
     jodi class == 2 { is64 = 1; }
     dhoro bodlano be: songkhya = 0;
     jodi data == 2 { be = 1; }
-    dhoro hdrsize: songkhya = 52;
+    dhoro bodlano hdrsize: songkhya = 52;
     jodi is64 == 1 { hdrsize = 64; }
     jodi size < hdrsize {
       dhoro fr3: songkhya = libc_free(buf);
@@ -716,7 +716,7 @@ onirapod kaj libc_check_audit(path: songkhya, rep: songkhya) -> songkhya {
             ssize = chk_u32(buf, shoff + j * shentsize + 20, be);
             sent = chk_u32(buf, shoff + j * shentsize + 36, be);
           }
-          dhoro lk: songkhya = chk_u32(buf, shoff + j * shentsize + 40, be);
+          dhoro bodlano lk: songkhya = chk_u32(buf, shoff + j * shentsize + 40, be);
           jodi is64 == 0 { lk = chk_u32(buf, shoff + j * shentsize + 24, be); }
           jodi lk < shnum && sent > 0 {
             dhoro bodlano loff: songkhya = 0;
