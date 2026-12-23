@@ -139,7 +139,11 @@ build_fixture() { # name output cc-flags...
   name=$1
   out=$2
   shift 2
-  if cc "$@" -o "$out" "$FIX/$name.c" 2>"$TMP/build-$name.log"; then
+  # Source before flags: -l<lib> must follow the object that
+  # references it, or ld --as-needed drops the library and
+  # the link fails with undefined references (Step 10
+  # libmain/libfn, CI 51283766734).
+  if cc -o "$out" "$FIX/$name.c" "$@" 2>"$TMP/build-$name.log"; then
     pass "build $name.c"
     if [ -s "$TMP/build-$name.log" ]; then
       sed 's/^/  build: /' "$TMP/build-$name.log"
