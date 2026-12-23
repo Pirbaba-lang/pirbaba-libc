@@ -31,7 +31,7 @@ kaj mul() -> songkhya {
 
 1. **Extern declarations** — the C names themselves
    (`stat`, `fork`, `getaddrinfo`, `pthread_create`,
-   `sin`, `sigaction`, `aio_write`, `mq_open`, ... 718 of them) are
+   `sin`, `sigaction`, `aio_write`, `mq_open`, ... 714 of them) are
    `bahir "C"` imports with C-typed signatures.
    Calling them is `onirapod`, exactly like upstream
    `unsafe`.
@@ -233,7 +233,7 @@ with different fns races); raw forms
 `libc_pthread_create(thread, attr, addr, arg)` take
 any C address word, e.g. `fn_addr(my_plain_fn)`.
 
-## Functions by area (718 externs)
+## Functions by area (714 externs)
 
 - String/memory: Step 1 + strndup strnlen strcasestr
   strtok_r strsep memccpy rawmemchr stpcpy stpncpy
@@ -475,7 +475,7 @@ budget untouched); do not hardcode indices — use
 
 ## POSIX AIO / mqueue / timers / rt (Step 7)
 
-`src/libc/rt.prr`: 34 new externs, 112 new wrappers
+`src/libc/rt.prr`: 30 new externs, 112 new wrappers
 (each with Banglish + Bangla alias), 28 const-fns
 (SIGEV_*/LIO_*/AIO_*/TIMER_ABSTIME/FAN_*), zero new
 `sthir`. Manifests link `-lm -lrt` (glibc >= 2.34

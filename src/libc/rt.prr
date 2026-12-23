@@ -98,11 +98,11 @@ bahir "C" {
   kaj fanotify_mark(fanotify_fd: c_int, flags: osongkhya32, mask: osongkhya64, dirfd: c_int, pathname: songkhya) -> c_int;
   kaj name_to_handle_at(dirfd: c_int, pathname: songkhya, handle: songkhya, mount_id: songkhya, flags: c_int) -> c_int;
   kaj open_by_handle_at(mount_fd: c_int, handle: songkhya, flags: c_int) -> c_int;
-  kaj membarrier(cmd: c_int, flags: osongkhya32, cpu_id: c_int) -> c_int;
-  kaj io_uring_setup(entries: osongkhya32, params: songkhya) -> c_int;
-  kaj io_uring_enter(fd: c_int, to_submit: osongkhya32, min_complete: osongkhya32, flags: osongkhya32, sig: songkhya, sigsz: songkhya) -> c_int;
-  kaj io_uring_register(fd: c_int, opcode: osongkhya32, arg: songkhya, nr_args: osongkhya32) -> c_int;
-  kaj perf_event_open(attr: songkhya, pid: c_int, cpu: c_int, group_fd: c_int, flags: osongkhya64) -> c_int;
+  // membarrier/io_uring_*/perf_event_open have NO
+  // glibc wrapper symbol (syscall-only, CI-proven
+  // undefined reference); route via glibc syscall()
+  // at fixed arity (varargs in C, LC1 shape).
+  kaj syscall(num: songkhya, a: songkhya, b: songkhya, c: songkhya, d: songkhya, e: songkhya, f: songkhya) -> songkhya;
 }
 
 // ---- sigevent handle (value@0 signo@8 notify@12) ----
@@ -227,8 +227,8 @@ onirapod kaj libc_fanotify_init(flags: songkhya, event_f_flags: songkhya) -> son
 onirapod kaj libc_fanotify_mark(fanotify_fd: songkhya, flags: songkhya, mask: songkhya, dirfd: songkhya, pathname: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fanotify_mark(rupantor::<songkhya32>(fanotify_fd), rupantor::<osongkhya32>(flags), rupantor::<osongkhya64>(mask), rupantor::<songkhya32>(dirfd), pathname)); } }
 onirapod kaj libc_name_to_handle_at(dirfd: songkhya, pathname: songkhya, handle: songkhya, mount_id: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(name_to_handle_at(rupantor::<songkhya32>(dirfd), pathname, handle, mount_id, rupantor::<songkhya32>(flags))); } }
 onirapod kaj libc_open_by_handle_at(mount_fd: songkhya, handle: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(open_by_handle_at(rupantor::<songkhya32>(mount_fd), handle, rupantor::<songkhya32>(flags))); } }
-onirapod kaj libc_membarrier(cmd: songkhya, flags: songkhya, cpu_id: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(membarrier(rupantor::<songkhya32>(cmd), rupantor::<osongkhya32>(flags), rupantor::<songkhya32>(cpu_id))); } }
-onirapod kaj libc_io_uring_setup(entries: songkhya, params: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(io_uring_setup(rupantor::<osongkhya32>(entries), params)); } }
-onirapod kaj libc_io_uring_enter(fd: songkhya, to_submit: songkhya, min_complete: songkhya, flags: songkhya, sig: songkhya, sigsz: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(io_uring_enter(rupantor::<songkhya32>(fd), rupantor::<osongkhya32>(to_submit), rupantor::<osongkhya32>(min_complete), rupantor::<osongkhya32>(flags), sig, sigsz)); } }
-onirapod kaj libc_io_uring_register(fd: songkhya, opcode: songkhya, arg: songkhya, nr_args: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(io_uring_register(rupantor::<songkhya32>(fd), rupantor::<osongkhya32>(opcode), arg, rupantor::<osongkhya32>(nr_args))); } }
-onirapod kaj libc_perf_event_open(attr: songkhya, pid: songkhya, cpu: songkhya, group_fd: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(perf_event_open(attr, rupantor::<songkhya32>(pid), rupantor::<songkhya32>(cpu), rupantor::<songkhya32>(group_fd), rupantor::<osongkhya64>(flags))); } }
+onirapod kaj libc_membarrier(cmd: songkhya, flags: songkhya, cpu_id: songkhya) -> songkhya { onirapod { ferot syscall(324, cmd, flags, cpu_id, 0, 0, 0); } }
+onirapod kaj libc_io_uring_setup(entries: songkhya, params: songkhya) -> songkhya { onirapod { ferot syscall(425, entries, params, 0, 0, 0, 0); } }
+onirapod kaj libc_io_uring_enter(fd: songkhya, to_submit: songkhya, min_complete: songkhya, flags: songkhya, sig: songkhya, sigsz: songkhya) -> songkhya { onirapod { ferot syscall(426, fd, to_submit, min_complete, flags, sig, sigsz); } }
+onirapod kaj libc_io_uring_register(fd: songkhya, opcode: songkhya, arg: songkhya, nr_args: songkhya) -> songkhya { onirapod { ferot syscall(427, fd, opcode, arg, nr_args, 0, 0); } }
+onirapod kaj libc_perf_event_open(attr: songkhya, pid: songkhya, cpu: songkhya, group_fd: songkhya, flags: songkhya) -> songkhya { onirapod { ferot syscall(298, attr, pid, cpu, group_fd, flags, 0); } }

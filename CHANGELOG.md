@@ -2,12 +2,12 @@
 ## 0.7.0 — Step 7 (2026-12-23)
 
 POSIX AIO / mqueue / timers / rt breadth on released
-Pirbaba 0.13.1 (LC1-LC23 workarounds stay; no LC fix
+Pirbaba 0.13.1 (LC1-LC25 workarounds stay; no LC fix
 is in a release yet). Self-launched under the user's
 main-brain order; freeze/publish remains a main-chat
 gate.
 
-- New module `src/libc/rt.prr`: 34 externs (718
+- New module `src/libc/rt.prr`: 30 externs (714
   total), 112 wrappers (1308 total, each with
   Banglish + Bangla alias — wrapper layer stays
   1:1:1 at 1308/1308/1308), 27 const-fns (136

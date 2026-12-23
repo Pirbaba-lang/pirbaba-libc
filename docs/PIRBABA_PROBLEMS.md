@@ -728,3 +728,35 @@ Fix: publish musl + aarch64 compiler builds
 (fresh-install gated like the x86_64 one), add
 `target_env` + `aarch64` to cfg, preprocess cfg in
 subset backends, and allow cfg-gated `use`/`mod`.
+
+## LC24 — No public raw-syscall intrinsic
+
+Severity: medium. Repro: membarrier, io_uring_setup/
+enter/register and perf_event_open have no glibc
+wrapper symbol (syscall-only in upstream too);
+declaring them `bahir "C"` compiles but fails at
+link with undefined reference (CI 51273705144).
+Pirbaba std uses raw syscalls internally, but no
+public syscall builtin is exposed to libraries, so
+the only route is declaring glibc's varargs
+`syscall()` at fixed 7-arg arity (LC1 shape) and
+hardcoding x86_64 syscall numbers (324/425/426/
+427/298) in the wrappers — arch-specific numbers
+with no cfg to select them (LC23 compounds this).
+Expected: a public `syscall(n, ...)` intrinsic
+(trilingual) or per-arch SYS_* constants in std.
+Workaround shipped in rt.prr as above.
+
+## LC25 — Huge function: bare "syntax error", no cap named
+
+Severity: medium. Repro: tests/cases mul() at
+~2,200 lines / 836 checks compiled; adding the
+Step 7 block (~255 lines, ~90 locals) inline made
+the build fail with `error at main.prr:2381:82 /
+EN: syntax error` (CI 51273705144) at an ordinary
+statement, naming no limit, count, or remedy.
+Extracting the block into its own function
+(step7_cases) is the workaround. Expected: if a
+per-function locals/statements cap exists, the
+diagnostic names the cap, the count, and the
+function (same ask as CL52/LC14 cap diagnostics).

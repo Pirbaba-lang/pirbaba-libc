@@ -215,6 +215,272 @@ kaj sg_info_handler(info: songkhya) -> songkhya {
   }
   ferot 0;
 }
+// Step 7 cases in their own function: mul's locals
+// outgrew the parser (syntax error at the mq block
+// when inline, CI 51273705144). Returns
+// total * 10000 + pass.
+kaj step7_cases() -> songkhya {
+  dhoro bodlano t7total: songkhya = 0;
+  dhoro bodlano t7pass: songkhya = 0;
+  onirapod {
+    // ---- Step 7: POSIX AIO + mqueue + timers +
+    // fanotify/handle/io_uring breadth (rt.prr) ----
+    // accessor round-trips + sizes
+    dhoro bodlano rt7_sev: sigevent = libc_sigevent_new();
+    dhoro rt7_sevp: songkhya = libc_sigevent_ptr(&rt7_sev);
+    dhoro rt7_sv0: songkhya = libc_sigevent_set_value(rt7_sevp, 77);
+    dhoro rt7_sv1: songkhya = libc_sigevent_set_signo(rt7_sevp, SIGUSR1);
+    dhoro rt7_sv2: songkhya = libc_sigevent_set_notify(rt7_sevp, SIGEV_SIGNAL());
+    t7total = t7total + 1; t7pass = t7pass + eq("sigevent-value", libc_sigevent_value(rt7_sevp), 77);
+    t7total = t7total + 1; t7pass = t7pass + eq("sigevent-signo", libc_sigevent_signo(rt7_sevp), SIGUSR1);
+    t7total = t7total + 1; t7pass = t7pass + eq("sigevent-notify", libc_sigevent_notify(rt7_sevp), SIGEV_SIGNAL());
+    dhoro bodlano rt7_cb: aiocb = libc_aiocb_new();
+    dhoro rt7_cbp: songkhya = libc_aiocb_ptr(&rt7_cb);
+    dhoro rt7_a0: songkhya = libc_aiocb_set_fildes(rt7_cbp, 42);
+    dhoro rt7_a1: songkhya = libc_aiocb_set_lio_opcode(rt7_cbp, LIO_WRITE());
+    dhoro rt7_a2: songkhya = libc_aiocb_set_nbytes(rt7_cbp, 11);
+    dhoro rt7_a3: songkhya = libc_aiocb_set_offset(rt7_cbp, 4096);
+    t7total = t7total + 1; t7pass = t7pass + eq("aiocb-fildes", libc_aiocb_fildes(rt7_cbp), 42);
+    t7total = t7total + 1; t7pass = t7pass + eq("aiocb-lio-opcode", libc_aiocb_lio_opcode(rt7_cbp), LIO_WRITE());
+    t7total = t7total + 1; t7pass = t7pass + eq("aiocb-nbytes", libc_aiocb_nbytes(rt7_cbp), 11);
+    t7total = t7total + 1; t7pass = t7pass + eq("aiocb-offset", libc_aiocb_offset(rt7_cbp), 4096);
+    dhoro bodlano rt7_mqa: mq_attr = libc_mq_attr_new();
+    dhoro rt7_mqap: songkhya = libc_mq_attr_ptr(&rt7_mqa);
+    dhoro rt7_m0: songkhya = libc_mq_attr_set_maxmsg(rt7_mqap, 4);
+    dhoro rt7_m1: songkhya = libc_mq_attr_set_msgsize(rt7_mqap, 64);
+    t7total = t7total + 1; t7pass = t7pass + eq("mq-attr-maxmsg", libc_mq_attr_maxmsg(rt7_mqap), 4);
+    t7total = t7total + 1; t7pass = t7pass + eq("mq-attr-msgsize", libc_mq_attr_msgsize(rt7_mqap), 64);
+    dhoro rt7_its: songkhya = libc_zeroed(32);
+    dhoro rt7_i0: songkhya = libc_itimerspec_set_interval(rt7_its, 2, 3000000);
+    dhoro rt7_i1: songkhya = libc_itimerspec_set_value(rt7_its, 5, 50000000);
+    t7total = t7total + 1; t7pass = t7pass + eq("itimerspec-value-nsec", libc_itimerspec_value_nsec(rt7_its), 50000000);
+    t7total = t7total + 1; t7pass = t7pass + eq("itimerspec-interval-sec", libc_itimerspec_interval_sec(rt7_its), 2);
+    dhoro bodlano rt7_urp: io_uring_params = libc_io_uring_params_new();
+    dhoro rt7_urpp: songkhya = libc_io_uring_params_ptr(&rt7_urp);
+    dhoro rt7_u0: songkhya = libc_io_uring_params_set_flags(rt7_urpp, 5);
+    t7total = t7total + 1; t7pass = t7pass + eq("io-uring-params-flags", libc_io_uring_params_flags(rt7_urpp), 5);
+    dhoro bodlano rt7_fh: file_handle = libc_file_handle_new(128);
+    dhoro rt7_fhp: songkhya = libc_file_handle_ptr(&rt7_fh);
+    dhoro rt7_f0: songkhya = libc_file_handle_set_bytes(rt7_fhp, 128);
+    t7total = t7total + 1; t7pass = t7pass + eq("file-handle-bytes", libc_file_handle_bytes(rt7_fhp), 128);
+    t7total = t7total + 1; t7pass = t7pass + eq("sizeof-sigevent", libc_sigevent_size(), 64);
+    t7total = t7total + 1; t7pass = t7pass + eq("sizeof-aiocb", libc_aiocb_size(), 168);
+    t7total = t7total + 1; t7pass = t7pass + eq("sizeof-io-uring-params", libc_io_uring_params_size(), 120);
+    t7total = t7total + 1; t7pass = t7pass + eqb("sizeof-rt-rest", libc_mq_attr_size() == 64 && libc_fanotify_event_metadata_size() == 24 && libc_file_handle_size() == 8 && libc_itimerspec_size() == 32);
+    // AIO live: write 11 bytes, suspend, read back,
+    // lio_listio batch, fsync, cancel, bad-fd shape
+    dhoro rt7_path: songkhya = libc_cstr("/tmp/pirbaba-libc-step7-aio.txt");
+    dhoro rt7_fd: songkhya = libc_open(rt7_path, O_RDWR | O_CREAT | O_TRUNC, 420);
+    t7total = t7total + 1; t7pass = t7pass + eqb("aio-open", rt7_fd >= 0);
+    dhoro rt7_w0: songkhya = libc_aiocb_set_fildes(rt7_cbp, rt7_fd);
+    dhoro rt7_w1: songkhya = libc_aiocb_set_buf(rt7_cbp, libc_cstr("pirbaba-aio"));
+    dhoro rt7_w2: songkhya = libc_aiocb_set_offset(rt7_cbp, 0);
+    dhoro rt7_w3: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(rt7_cbp), SIGEV_NONE());
+    t7total = t7total + 1; t7pass = t7pass + eq("aio-write", libc_aio_write(rt7_cbp), 0);
+    dhoro rt7_list: songkhya = libc_zeroed(8);
+    dhoro rt7_l0: songkhya = libc_set_word(rt7_list, 0, rt7_cbp);
+    t7total = t7total + 1; t7pass = t7pass + eq("aio-suspend", libc_aio_suspend(rt7_list, 1, 0), 0);
+    t7total = t7total + 1; t7pass = t7pass + eq("aio-error", libc_aio_error(rt7_cbp), 0);
+    t7total = t7total + 1; t7pass = t7pass + eq("aio-return", libc_aio_return(rt7_cbp), 11);
+    dhoro rt7_rbuf: songkhya = libc_zeroed(64);
+    dhoro rt7_r0: songkhya = libc_aiocb_set_buf(rt7_cbp, rt7_rbuf);
+    dhoro rt7_r1: songkhya = libc_aio_read(rt7_cbp);
+    dhoro rt7_r2: songkhya = libc_aio_suspend(rt7_list, 1, 0);
+    t7total = t7total + 1; t7pass = t7pass + eq("aio-read-return", libc_aio_return(rt7_cbp), 11);
+    t7total = t7total + 1; t7pass = t7pass + eq("aio-read-bytes", libc_strcmp(rt7_rbuf, libc_cstr("pirbaba-aio")), 0);
+    dhoro bodlano rt7_cb2: aiocb = libc_aiocb_new();
+    dhoro rt7_cb2p: songkhya = libc_aiocb_ptr(&rt7_cb2);
+    dhoro rt7_c0: songkhya = libc_aiocb_set_fildes(rt7_cb2p, rt7_fd);
+    dhoro rt7_c1: songkhya = libc_aiocb_set_lio_opcode(rt7_cb2p, LIO_WRITE());
+    dhoro rt7_c2: songkhya = libc_aiocb_set_buf(rt7_cb2p, libc_cstr("hello"));
+    dhoro rt7_c3: songkhya = libc_aiocb_set_nbytes(rt7_cb2p, 5);
+    dhoro rt7_c4: songkhya = libc_aiocb_set_offset(rt7_cb2p, 0);
+    dhoro rt7_c5: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(rt7_cb2p), SIGEV_NONE());
+    dhoro bodlano rt7_cb3: aiocb = libc_aiocb_new();
+    dhoro rt7_cb3p: songkhya = libc_aiocb_ptr(&rt7_cb3);
+    dhoro rt7_d0: songkhya = libc_aiocb_set_fildes(rt7_cb3p, rt7_fd);
+    dhoro rt7_d1: songkhya = libc_aiocb_set_lio_opcode(rt7_cb3p, LIO_WRITE());
+    dhoro rt7_d2: songkhya = libc_aiocb_set_buf(rt7_cb3p, libc_cstr("world"));
+    dhoro rt7_d3: songkhya = libc_aiocb_set_nbytes(rt7_cb3p, 5);
+    dhoro rt7_d4: songkhya = libc_aiocb_set_offset(rt7_cb3p, 5);
+    dhoro rt7_d5: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(rt7_cb3p), SIGEV_NONE());
+    dhoro rt7_list2: songkhya = libc_zeroed(16);
+    dhoro rt7_l1: songkhya = libc_set_word(rt7_list2, 0, rt7_cb2p);
+    dhoro rt7_l2: songkhya = libc_set_word(rt7_list2, 8, rt7_cb3p);
+    t7total = t7total + 1; t7pass = t7pass + eq("lio-listio-wait", libc_lio_listio(LIO_WAIT(), rt7_list2, 2, 0), 0);
+    t7total = t7total + 1; t7pass = t7pass + eq("lio-return-sum", libc_aio_return(rt7_cb2p) + libc_aio_return(rt7_cb3p), 10);
+    dhoro rt7_rbuf2: songkhya = libc_zeroed(64);
+    dhoro rt7_pr: songkhya = libc_pread(rt7_fd, rt7_rbuf2, 10, 0);
+    t7total = t7total + 1; t7pass = t7pass + eq("lio-content", libc_strcmp(rt7_rbuf2, libc_cstr("helloworld")), 0);
+    dhoro rt7_fs0: songkhya = libc_aiocb_set_fildes(rt7_cb2p, rt7_fd);
+    dhoro rt7_fsrc: songkhya = libc_aio_fsync(O_SYNC, rt7_cb2p);
+    dhoro rt7_l3: songkhya = libc_set_word(rt7_list, 0, rt7_cb2p);
+    dhoro rt7_fss: songkhya = libc_aio_suspend(rt7_list, 1, 0);
+    t7total = t7total + 1; t7pass = t7pass + eqb("aio-fsync", rt7_fsrc == 0 && libc_aio_error(rt7_cb2p) == 0);
+    dhoro rt7_fsret: songkhya = libc_aio_return(rt7_cb2p);
+    dhoro rt7_cancel: songkhya = libc_aio_cancel(rt7_fd, rt7_cbp);
+    t7total = t7total + 1; t7pass = t7pass + eqb("aio-cancel-done", rt7_cancel == AIO_ALLDONE() || rt7_cancel == AIO_NOTCANCELED());
+    dhoro rt7_b0: songkhya = libc_aiocb_set_fildes(rt7_cb3p, 0 - 1);
+    dhoro rt7_b1: songkhya = libc_aiocb_set_buf(rt7_cb3p, rt7_rbuf);
+    dhoro rt7_b2: songkhya = libc_aiocb_set_nbytes(rt7_cb3p, 4);
+    dhoro rt7_b3: songkhya = libc_aiocb_set_offset(rt7_cb3p, 0);
+    dhoro rt7_badrc: songkhya = libc_aio_read(rt7_cb3p);
+    dhoro bodlano rt7_badshape: songkhya = 0;
+    jodi rt7_badrc != 0 {
+      rt7_badshape = 1;
+    } nahole {
+      dhoro rt7_l4: songkhya = libc_set_word(rt7_list, 0, rt7_cb3p);
+      dhoro rt7_bs: songkhya = libc_aio_suspend(rt7_list, 1, 0);
+      jodi libc_aio_error(rt7_cb3p) == EBADF { rt7_badshape = 1; }
+      dhoro rt7_bret: songkhya = libc_aio_return(rt7_cb3p);
+    }
+    t7total = t7total + 1; t7pass = t7pass + eqb("aio-badfd-shape", rt7_badshape == 1);
+    dhoro rt7_close: songkhya = libc_close(rt7_fd);
+    dhoro rt7_unlink: songkhya = libc_unlink(rt7_path);
+    // mqueue live, graceful absence: where /dev/mqueue
+    // is missing mq_open fails ENOSYS/ENOENT/EACCES/
+    // EPERM and ONE shape check replaces the live path
+    // (fewer checks executed; PASS n/n stays exact).
+    dhoro rt7_mqname: songkhya = libc_cstr("/pirbaba-libc-step7");
+    dhoro bodlano rt7_mqd: songkhya = libc_mq_open(rt7_mqname, O_CREAT | O_RDWR | O_EXCL, 384, rt7_mqap);
+    dhoro bodlano rt7_mqerrno: songkhya = libc_errno();
+    jodi rt7_mqd < 0 && rt7_mqerrno == EEXIST {
+      dhoro rt7_mqu0: songkhya = libc_mq_unlink(rt7_mqname);
+      rt7_mqd = libc_mq_open(rt7_mqname, O_CREAT | O_RDWR | O_EXCL, 384, rt7_mqap);
+      rt7_mqerrno = libc_errno();
+    }
+    jodi rt7_mqd < 0 {
+      t7total = t7total + 1; t7pass = t7pass + eqb("mq-unavailable-shape", rt7_mqerrno == ENOSYS || rt7_mqerrno == ENOENT || rt7_mqerrno == EACCES || rt7_mqerrno == EPERM);
+    } nahole {
+      t7total = t7total + 1; t7pass = t7pass + eqb("mq-open", rt7_mqd >= 0);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-send-low", libc_mq_send(rt7_mqd, libc_cstr("low"), 3, 1), 0);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-send-high", libc_mq_send(rt7_mqd, libc_cstr("high"), 4, 9), 0);
+      dhoro bodlano rt7_mqga: mq_attr = libc_mq_attr_new();
+      dhoro rt7_mqgap: songkhya = libc_mq_attr_ptr(&rt7_mqga);
+      dhoro rt7_garc: songkhya = libc_mq_getattr(rt7_mqd, rt7_mqgap);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-getattr-curmsgs", libc_mq_attr_curmsgs(rt7_mqgap), 2);
+      dhoro rt7_mqbuf: songkhya = libc_zeroed(128);
+      dhoro rt7_mqprio: songkhya = libc_zeroed(8);
+      dhoro rt7_mqrcv1: songkhya = libc_mq_receive(rt7_mqd, rt7_mqbuf, 128, rt7_mqprio);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-recv-high-len", rt7_mqrcv1, 4);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-recv-high-prio", libc_load_i32(rt7_mqprio, 0), 9);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-recv-high-bytes", libc_strcmp(rt7_mqbuf, libc_cstr("high")), 0);
+      dhoro rt7_mqbuf2: songkhya = libc_zeroed(128);
+      dhoro rt7_mqrcv2: songkhya = libc_mq_receive(rt7_mqd, rt7_mqbuf2, 128, rt7_mqprio);
+      t7total = t7total + 1; t7pass = t7pass + eqb("mq-recv-low", rt7_mqrcv2 == 3 && libc_load_i32(rt7_mqprio, 0) == 1 && libc_strcmp(rt7_mqbuf2, libc_cstr("low")) == 0);
+      // notify: SIGUSR1 blocked first, register on the
+      // now-empty queue, then send; sigwait must get it
+      dhoro bodlano rt7_set: sigset_t = libc_sigset_new();
+      dhoro rt7_setp: songkhya = libc_sigset_ptr(&rt7_set);
+      dhoro rt7_se0: songkhya = libc_sigemptyset(rt7_setp);
+      dhoro rt7_se1: songkhya = libc_sigaddset(rt7_setp, SIGUSR1);
+      dhoro rt7_blk: songkhya = libc_sigprocmask(SIG_BLOCK, rt7_setp, 0);
+      dhoro rt7_n0: songkhya = libc_sigevent_set_value(rt7_sevp, 0);
+      dhoro rt7_n1: songkhya = libc_sigevent_set_signo(rt7_sevp, SIGUSR1);
+      dhoro rt7_n2: songkhya = libc_sigevent_set_notify(rt7_sevp, SIGEV_SIGNAL());
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-notify", libc_mq_notify(rt7_mqd, rt7_sevp), 0);
+      dhoro rt7_ping: songkhya = libc_mq_send(rt7_mqd, libc_cstr("ping"), 4, 3);
+      dhoro rt7_sigout: songkhya = libc_zeroed(8);
+      dhoro rt7_waitrc: songkhya = libc_sigwait(rt7_setp, rt7_sigout);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-notify-sigwait", libc_load_i32(rt7_sigout, 0), SIGUSR1);
+      dhoro rt7_mqbuf3: songkhya = libc_zeroed(128);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-recv-ping", libc_mq_receive(rt7_mqd, rt7_mqbuf3, 128, rt7_mqprio), 4);
+      dhoro bodlano rt7_now: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+      dhoro rt7_gt0: songkhya = libc_clock_gettime(CLOCK_REALTIME, &bodlano rt7_now);
+      dhoro rt7_abs: songkhya = libc_zeroed(16);
+      dhoro rt7_abs0: songkhya = libc_set_word(rt7_abs, 0, rt7_now.tv_sec);
+      dhoro rt7_abs1: songkhya = libc_set_word(rt7_abs, 8, rt7_now.tv_nsec);
+      dhoro rt7_mqbuf4: songkhya = libc_zeroed(128);
+      dhoro rt7_trc: songkhya = libc_mq_timedreceive(rt7_mqd, rt7_mqbuf4, 128, rt7_mqprio, rt7_abs);
+      dhoro rt7_terrno: songkhya = libc_errno();
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-timedreceive-rc", rt7_trc, 0 - 1);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-timedreceive-errno", rt7_terrno, ETIMEDOUT);
+      dhoro bodlano rt7_mqsa: mq_attr = libc_mq_attr_new();
+      dhoro rt7_mqsap: songkhya = libc_mq_attr_ptr(&rt7_mqsa);
+      dhoro rt7_sa0: songkhya = libc_mq_attr_set_flags(rt7_mqsap, O_NONBLOCK);
+      dhoro bodlano rt7_mqoa: mq_attr = libc_mq_attr_new();
+      dhoro rt7_mqoap: songkhya = libc_mq_attr_ptr(&rt7_mqoa);
+      dhoro rt7_sarc: songkhya = libc_mq_setattr(rt7_mqd, rt7_mqsap, rt7_mqoap);
+      t7total = t7total + 1; t7pass = t7pass + eqb("mq-setattr-nonblock", rt7_sarc == 0 && libc_mq_attr_flags(rt7_mqoap) == 0);
+      dhoro rt7_unblk: songkhya = libc_sigprocmask(SIG_UNBLOCK, rt7_setp, 0);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-close", libc_mq_close(rt7_mqd), 0);
+      t7total = t7total + 1; t7pass = t7pass + eq("mq-unlink", libc_mq_unlink(rt7_mqname), 0);
+    }
+    // POSIX timer live: SIGRTMIN blocked, 50ms one-shot
+    dhoro rt7_rtmin: songkhya = libc_sigrtmin();
+    t7total = t7total + 1; t7pass = t7pass + eqb("sigrtmin-shape", rt7_rtmin >= 32 && rt7_rtmin <= 64);
+    t7total = t7total + 1; t7pass = t7pass + eqb("sigrtmax-shape", libc_sigrtmax() >= rt7_rtmin);
+    dhoro bodlano rt7_res: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    t7total = t7total + 1; t7pass = t7pass + eq("clock-getres-rt", libc_clock_getres(CLOCK_MONOTONIC, &bodlano rt7_res), 0);
+    t7total = t7total + 1; t7pass = t7pass + gt("clock-getres-nsec", rt7_res.tv_nsec, 0);
+    dhoro bodlano rt7_tset: sigset_t = libc_sigset_new();
+    dhoro rt7_tsetp: songkhya = libc_sigset_ptr(&rt7_tset);
+    dhoro rt7_te0: songkhya = libc_sigemptyset(rt7_tsetp);
+    dhoro rt7_te1: songkhya = libc_sigaddset(rt7_tsetp, rt7_rtmin);
+    dhoro rt7_tblk: songkhya = libc_sigprocmask(SIG_BLOCK, rt7_tsetp, 0);
+    dhoro rt7_tv0: songkhya = libc_sigevent_set_value(rt7_sevp, 77);
+    dhoro rt7_tv1: songkhya = libc_sigevent_set_signo(rt7_sevp, rt7_rtmin);
+    dhoro rt7_tv2: songkhya = libc_sigevent_set_notify(rt7_sevp, SIGEV_SIGNAL());
+    dhoro rt7_timerid: songkhya = libc_zeroed(8);
+    t7total = t7total + 1; t7pass = t7pass + eq("timer-create", libc_timer_create(CLOCK_MONOTONIC, rt7_sevp, rt7_timerid), 0);
+    dhoro rt7_tid: songkhya = libc_word(rt7_timerid, 0);
+    dhoro rt7_tits: songkhya = libc_zeroed(32);
+    dhoro rt7_ti0: songkhya = libc_itimerspec_set_interval(rt7_tits, 0, 0);
+    dhoro rt7_ti1: songkhya = libc_itimerspec_set_value(rt7_tits, 0, 50000000);
+    t7total = t7total + 1; t7pass = t7pass + eq("timer-settime", libc_timer_settime(rt7_tid, 0, rt7_tits, 0), 0);
+    dhoro rt7_tsigout: songkhya = libc_zeroed(8);
+    dhoro rt7_twait: songkhya = libc_sigwait(rt7_tsetp, rt7_tsigout);
+    t7total = t7total + 1; t7pass = t7pass + eq("timer-sigwait-signo", libc_load_i32(rt7_tsigout, 0), rt7_rtmin);
+    t7total = t7total + 1; t7pass = t7pass + eqb("timer-getoverrun-shape", libc_timer_getoverrun(rt7_tid) >= 0);
+    dhoro rt7_tcur: songkhya = libc_zeroed(32);
+    dhoro rt7_tgrc: songkhya = libc_timer_gettime(rt7_tid, rt7_tcur);
+    t7total = t7total + 1; t7pass = t7pass + eq("timer-gettime-sec", libc_itimerspec_value_sec(rt7_tcur), 0);
+    t7total = t7total + 1; t7pass = t7pass + eq("timer-delete", libc_timer_delete(rt7_tid), 0);
+    // fanotify / handle / membarrier / io_uring / perf:
+    // privilege- and seccomp-dependent, shape checks;
+    // conditional extra checks run only when the call
+    // actually succeeded (counts vary by privilege).
+    dhoro rt7_fanfd: songkhya = libc_fanotify_init(FAN_CLOEXEC() | FAN_NONBLOCK(), O_RDONLY);
+    dhoro rt7_fanerrno: songkhya = libc_errno();
+    t7total = t7total + 1; t7pass = t7pass + eqb("fanotify-init-shape", rt7_fanfd >= 0 || rt7_fanerrno == EPERM);
+    jodi rt7_fanfd >= 0 {
+      t7total = t7total + 1; t7pass = t7pass + eq("fanotify-mark", libc_fanotify_mark(rt7_fanfd, FAN_MARK_ADD(), FAN_ACCESS(), AT_FDCWD, libc_cstr("/tmp")), 0);
+      dhoro rt7_fanclose: songkhya = libc_close(rt7_fanfd);
+    }
+    dhoro rt7_mountid: songkhya = libc_zeroed(8);
+    dhoro rt7_nhrc: songkhya = libc_name_to_handle_at(AT_FDCWD, libc_cstr("/tmp"), rt7_fhp, rt7_mountid, 0);
+    dhoro rt7_nherrno: songkhya = libc_errno();
+    t7total = t7total + 1; t7pass = t7pass + eqb("name-to-handle-shape", rt7_nhrc == 0 || rt7_nherrno == EPERM || rt7_nherrno == EINVAL || rt7_nherrno == ENOSYS || rt7_nherrno == EOPNOTSUPP);
+    jodi rt7_nhrc == 0 {
+      t7total = t7total + 1; t7pass = t7pass + gt("name-to-handle-bytes", libc_file_handle_bytes(rt7_fhp), 0);
+      dhoro rt7_tmpfd: songkhya = libc_open(libc_cstr("/tmp"), O_RDONLY, 0);
+      dhoro rt7_obh: songkhya = libc_open_by_handle_at(rt7_tmpfd, rt7_fhp, O_RDONLY);
+      dhoro rt7_obherrno: songkhya = libc_errno();
+      t7total = t7total + 1; t7pass = t7pass + eqb("open-by-handle-shape", rt7_obh >= 0 || rt7_obherrno == EPERM);
+      jodi rt7_obh >= 0 { dhoro rt7_obhclose: songkhya = libc_close(rt7_obh); }
+      dhoro rt7_tmpclose: songkhya = libc_close(rt7_tmpfd);
+    }
+    dhoro rt7_mb: songkhya = libc_membarrier(MEMBARRIER_CMD_QUERY(), 0, 0);
+    dhoro rt7_mberrno: songkhya = libc_errno();
+    t7total = t7total + 1; t7pass = t7pass + eqb("membarrier-query-shape", rt7_mb >= 0 || rt7_mberrno == ENOSYS);
+    dhoro bodlano rt7_urp2: io_uring_params = libc_io_uring_params_new();
+    dhoro rt7_urp2p: songkhya = libc_io_uring_params_ptr(&rt7_urp2);
+    dhoro rt7_urfd: songkhya = libc_io_uring_setup(8, rt7_urp2p);
+    dhoro rt7_urerrno: songkhya = libc_errno();
+    t7total = t7total + 1; t7pass = t7pass + eqb("io-uring-setup-shape", rt7_urfd >= 0 || rt7_urerrno == ENOSYS || rt7_urerrno == EPERM || rt7_urerrno == EINVAL);
+    jodi rt7_urfd >= 0 {
+      t7total = t7total + 1; t7pass = t7pass + eqb("io-uring-sq-entries", libc_io_uring_params_sq_entries(rt7_urp2p) >= 8);
+      dhoro rt7_urclose: songkhya = libc_close(rt7_urfd);
+    }
+    dhoro rt7_perfattr: songkhya = libc_zeroed(128);
+    dhoro rt7_pa0: songkhya = libc_store32(rt7_perfattr, 4, 128);
+    dhoro rt7_perffd: songkhya = libc_perf_event_open(rt7_perfattr, 0, 0 - 1, 0 - 1, 0);
+    dhoro rt7_perferrno: songkhya = libc_errno();
+    t7total = t7total + 1; t7pass = t7pass + eqb("perf-event-open-shape", rt7_perffd >= 0 || rt7_perferrno != 0);
+    jodi rt7_perffd >= 0 { dhoro rt7_perfclose: songkhya = libc_close(rt7_perffd); }
+  }
+  ferot t7total * 10000 + t7pass;
+}
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
   dhoro bodlano total: songkhya = 0;
@@ -2224,261 +2490,9 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eq("platform-index-missing", libc_platform_index_of(libc_cstr("NO_SUCH_VALUE_XYZ")), 0 - 1);
     total = total + 1; pass = pass + eq("platform-current-o-directory", libc_platform_current_value(libc_platform_index_of(libc_cstr("O_DIRECTORY"))), O_DIRECTORY);
     total = total + 1; pass = pass + eq("platform-value-name", libc_strcmp(libc_platform_value_name(0), libc_cstr("c_char_signed")), 0);
-    // ---- Step 7: POSIX AIO + mqueue + timers +
-    // fanotify/handle/io_uring breadth (rt.prr) ----
-    // accessor round-trips + sizes
-    dhoro bodlano rt7_sev: sigevent = libc_sigevent_new();
-    dhoro rt7_sevp: songkhya = libc_sigevent_ptr(&rt7_sev);
-    dhoro rt7_sv0: songkhya = libc_sigevent_set_value(rt7_sevp, 77);
-    dhoro rt7_sv1: songkhya = libc_sigevent_set_signo(rt7_sevp, SIGUSR1);
-    dhoro rt7_sv2: songkhya = libc_sigevent_set_notify(rt7_sevp, SIGEV_SIGNAL());
-    total = total + 1; pass = pass + eq("sigevent-value", libc_sigevent_value(rt7_sevp), 77);
-    total = total + 1; pass = pass + eq("sigevent-signo", libc_sigevent_signo(rt7_sevp), SIGUSR1);
-    total = total + 1; pass = pass + eq("sigevent-notify", libc_sigevent_notify(rt7_sevp), SIGEV_SIGNAL());
-    dhoro bodlano rt7_cb: aiocb = libc_aiocb_new();
-    dhoro rt7_cbp: songkhya = libc_aiocb_ptr(&rt7_cb);
-    dhoro rt7_a0: songkhya = libc_aiocb_set_fildes(rt7_cbp, 42);
-    dhoro rt7_a1: songkhya = libc_aiocb_set_lio_opcode(rt7_cbp, LIO_WRITE());
-    dhoro rt7_a2: songkhya = libc_aiocb_set_nbytes(rt7_cbp, 11);
-    dhoro rt7_a3: songkhya = libc_aiocb_set_offset(rt7_cbp, 4096);
-    total = total + 1; pass = pass + eq("aiocb-fildes", libc_aiocb_fildes(rt7_cbp), 42);
-    total = total + 1; pass = pass + eq("aiocb-lio-opcode", libc_aiocb_lio_opcode(rt7_cbp), LIO_WRITE());
-    total = total + 1; pass = pass + eq("aiocb-nbytes", libc_aiocb_nbytes(rt7_cbp), 11);
-    total = total + 1; pass = pass + eq("aiocb-offset", libc_aiocb_offset(rt7_cbp), 4096);
-    dhoro bodlano rt7_mqa: mq_attr = libc_mq_attr_new();
-    dhoro rt7_mqap: songkhya = libc_mq_attr_ptr(&rt7_mqa);
-    dhoro rt7_m0: songkhya = libc_mq_attr_set_maxmsg(rt7_mqap, 4);
-    dhoro rt7_m1: songkhya = libc_mq_attr_set_msgsize(rt7_mqap, 64);
-    total = total + 1; pass = pass + eq("mq-attr-maxmsg", libc_mq_attr_maxmsg(rt7_mqap), 4);
-    total = total + 1; pass = pass + eq("mq-attr-msgsize", libc_mq_attr_msgsize(rt7_mqap), 64);
-    dhoro rt7_its: songkhya = libc_zeroed(32);
-    dhoro rt7_i0: songkhya = libc_itimerspec_set_interval(rt7_its, 2, 3000000);
-    dhoro rt7_i1: songkhya = libc_itimerspec_set_value(rt7_its, 5, 50000000);
-    total = total + 1; pass = pass + eq("itimerspec-value-nsec", libc_itimerspec_value_nsec(rt7_its), 50000000);
-    total = total + 1; pass = pass + eq("itimerspec-interval-sec", libc_itimerspec_interval_sec(rt7_its), 2);
-    dhoro bodlano rt7_urp: io_uring_params = libc_io_uring_params_new();
-    dhoro rt7_urpp: songkhya = libc_io_uring_params_ptr(&rt7_urp);
-    dhoro rt7_u0: songkhya = libc_io_uring_params_set_flags(rt7_urpp, 5);
-    total = total + 1; pass = pass + eq("io-uring-params-flags", libc_io_uring_params_flags(rt7_urpp), 5);
-    dhoro bodlano rt7_fh: file_handle = libc_file_handle_new(128);
-    dhoro rt7_fhp: songkhya = libc_file_handle_ptr(&rt7_fh);
-    dhoro rt7_f0: songkhya = libc_file_handle_set_bytes(rt7_fhp, 128);
-    total = total + 1; pass = pass + eq("file-handle-bytes", libc_file_handle_bytes(rt7_fhp), 128);
-    total = total + 1; pass = pass + eq("sizeof-sigevent", libc_sigevent_size(), 64);
-    total = total + 1; pass = pass + eq("sizeof-aiocb", libc_aiocb_size(), 168);
-    total = total + 1; pass = pass + eq("sizeof-io-uring-params", libc_io_uring_params_size(), 120);
-    total = total + 1; pass = pass + eqb("sizeof-rt-rest", libc_mq_attr_size() == 64 && libc_fanotify_event_metadata_size() == 24 && libc_file_handle_size() == 8 && libc_itimerspec_size() == 32);
-    // AIO live: write 11 bytes, suspend, read back,
-    // lio_listio batch, fsync, cancel, bad-fd shape
-    dhoro rt7_path: songkhya = libc_cstr("/tmp/pirbaba-libc-step7-aio.txt");
-    dhoro rt7_fd: songkhya = libc_open(rt7_path, O_RDWR | O_CREAT | O_TRUNC, 420);
-    total = total + 1; pass = pass + eqb("aio-open", rt7_fd >= 0);
-    dhoro rt7_w0: songkhya = libc_aiocb_set_fildes(rt7_cbp, rt7_fd);
-    dhoro rt7_w1: songkhya = libc_aiocb_set_buf(rt7_cbp, libc_cstr("pirbaba-aio"));
-    dhoro rt7_w2: songkhya = libc_aiocb_set_offset(rt7_cbp, 0);
-    dhoro rt7_w3: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(rt7_cbp), SIGEV_NONE());
-    total = total + 1; pass = pass + eq("aio-write", libc_aio_write(rt7_cbp), 0);
-    dhoro rt7_list: songkhya = libc_zeroed(8);
-    dhoro rt7_l0: songkhya = libc_set_word(rt7_list, 0, rt7_cbp);
-    total = total + 1; pass = pass + eq("aio-suspend", libc_aio_suspend(rt7_list, 1, 0), 0);
-    total = total + 1; pass = pass + eq("aio-error", libc_aio_error(rt7_cbp), 0);
-    total = total + 1; pass = pass + eq("aio-return", libc_aio_return(rt7_cbp), 11);
-    dhoro rt7_rbuf: songkhya = libc_zeroed(64);
-    dhoro rt7_r0: songkhya = libc_aiocb_set_buf(rt7_cbp, rt7_rbuf);
-    dhoro rt7_r1: songkhya = libc_aio_read(rt7_cbp);
-    dhoro rt7_r2: songkhya = libc_aio_suspend(rt7_list, 1, 0);
-    total = total + 1; pass = pass + eq("aio-read-return", libc_aio_return(rt7_cbp), 11);
-    total = total + 1; pass = pass + eq("aio-read-bytes", libc_strcmp(rt7_rbuf, libc_cstr("pirbaba-aio")), 0);
-    dhoro bodlano rt7_cb2: aiocb = libc_aiocb_new();
-    dhoro rt7_cb2p: songkhya = libc_aiocb_ptr(&rt7_cb2);
-    dhoro rt7_c0: songkhya = libc_aiocb_set_fildes(rt7_cb2p, rt7_fd);
-    dhoro rt7_c1: songkhya = libc_aiocb_set_lio_opcode(rt7_cb2p, LIO_WRITE());
-    dhoro rt7_c2: songkhya = libc_aiocb_set_buf(rt7_cb2p, libc_cstr("hello"));
-    dhoro rt7_c3: songkhya = libc_aiocb_set_nbytes(rt7_cb2p, 5);
-    dhoro rt7_c4: songkhya = libc_aiocb_set_offset(rt7_cb2p, 0);
-    dhoro rt7_c5: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(rt7_cb2p), SIGEV_NONE());
-    dhoro bodlano rt7_cb3: aiocb = libc_aiocb_new();
-    dhoro rt7_cb3p: songkhya = libc_aiocb_ptr(&rt7_cb3);
-    dhoro rt7_d0: songkhya = libc_aiocb_set_fildes(rt7_cb3p, rt7_fd);
-    dhoro rt7_d1: songkhya = libc_aiocb_set_lio_opcode(rt7_cb3p, LIO_WRITE());
-    dhoro rt7_d2: songkhya = libc_aiocb_set_buf(rt7_cb3p, libc_cstr("world"));
-    dhoro rt7_d3: songkhya = libc_aiocb_set_nbytes(rt7_cb3p, 5);
-    dhoro rt7_d4: songkhya = libc_aiocb_set_offset(rt7_cb3p, 5);
-    dhoro rt7_d5: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(rt7_cb3p), SIGEV_NONE());
-    dhoro rt7_list2: songkhya = libc_zeroed(16);
-    dhoro rt7_l1: songkhya = libc_set_word(rt7_list2, 0, rt7_cb2p);
-    dhoro rt7_l2: songkhya = libc_set_word(rt7_list2, 8, rt7_cb3p);
-    total = total + 1; pass = pass + eq("lio-listio-wait", libc_lio_listio(LIO_WAIT(), rt7_list2, 2, 0), 0);
-    total = total + 1; pass = pass + eq("lio-return-sum", libc_aio_return(rt7_cb2p) + libc_aio_return(rt7_cb3p), 10);
-    dhoro rt7_rbuf2: songkhya = libc_zeroed(64);
-    dhoro rt7_pr: songkhya = libc_pread(rt7_fd, rt7_rbuf2, 10, 0);
-    total = total + 1; pass = pass + eq("lio-content", libc_strcmp(rt7_rbuf2, libc_cstr("helloworld")), 0);
-    dhoro rt7_fs0: songkhya = libc_aiocb_set_fildes(rt7_cb2p, rt7_fd);
-    dhoro rt7_fsrc: songkhya = libc_aio_fsync(O_SYNC, rt7_cb2p);
-    dhoro rt7_l3: songkhya = libc_set_word(rt7_list, 0, rt7_cb2p);
-    dhoro rt7_fss: songkhya = libc_aio_suspend(rt7_list, 1, 0);
-    total = total + 1; pass = pass + eqb("aio-fsync", rt7_fsrc == 0 && libc_aio_error(rt7_cb2p) == 0);
-    dhoro rt7_fsret: songkhya = libc_aio_return(rt7_cb2p);
-    dhoro rt7_cancel: songkhya = libc_aio_cancel(rt7_fd, rt7_cbp);
-    total = total + 1; pass = pass + eqb("aio-cancel-done", rt7_cancel == AIO_ALLDONE() || rt7_cancel == AIO_NOTCANCELED());
-    dhoro rt7_b0: songkhya = libc_aiocb_set_fildes(rt7_cb3p, 0 - 1);
-    dhoro rt7_b1: songkhya = libc_aiocb_set_buf(rt7_cb3p, rt7_rbuf);
-    dhoro rt7_b2: songkhya = libc_aiocb_set_nbytes(rt7_cb3p, 4);
-    dhoro rt7_b3: songkhya = libc_aiocb_set_offset(rt7_cb3p, 0);
-    dhoro rt7_badrc: songkhya = libc_aio_read(rt7_cb3p);
-    dhoro bodlano rt7_badshape: songkhya = 0;
-    jodi rt7_badrc != 0 {
-      rt7_badshape = 1;
-    } nahole {
-      dhoro rt7_l4: songkhya = libc_set_word(rt7_list, 0, rt7_cb3p);
-      dhoro rt7_bs: songkhya = libc_aio_suspend(rt7_list, 1, 0);
-      jodi libc_aio_error(rt7_cb3p) == EBADF { rt7_badshape = 1; }
-      dhoro rt7_bret: songkhya = libc_aio_return(rt7_cb3p);
-    }
-    total = total + 1; pass = pass + eqb("aio-badfd-shape", rt7_badshape == 1);
-    dhoro rt7_close: songkhya = libc_close(rt7_fd);
-    dhoro rt7_unlink: songkhya = libc_unlink(rt7_path);
-    // mqueue live, graceful absence: where /dev/mqueue
-    // is missing mq_open fails ENOSYS/ENOENT/EACCES/
-    // EPERM and ONE shape check replaces the live path
-    // (fewer checks executed; PASS n/n stays exact).
-    dhoro rt7_mqname: songkhya = libc_cstr("/pirbaba-libc-step7");
-    dhoro bodlano rt7_mqd: songkhya = libc_mq_open(rt7_mqname, O_CREAT | O_RDWR | O_EXCL, 384, rt7_mqap);
-    dhoro bodlano rt7_mqerrno: songkhya = libc_errno();
-    jodi rt7_mqd < 0 && rt7_mqerrno == EEXIST {
-      dhoro rt7_mqu0: songkhya = libc_mq_unlink(rt7_mqname);
-      rt7_mqd = libc_mq_open(rt7_mqname, O_CREAT | O_RDWR | O_EXCL, 384, rt7_mqap);
-      rt7_mqerrno = libc_errno();
-    }
-    jodi rt7_mqd < 0 {
-      total = total + 1; pass = pass + eqb("mq-unavailable-shape", rt7_mqerrno == ENOSYS || rt7_mqerrno == ENOENT || rt7_mqerrno == EACCES || rt7_mqerrno == EPERM);
-    } nahole {
-      total = total + 1; pass = pass + eqb("mq-open", rt7_mqd >= 0);
-      total = total + 1; pass = pass + eq("mq-send-low", libc_mq_send(rt7_mqd, libc_cstr("low"), 3, 1), 0);
-      total = total + 1; pass = pass + eq("mq-send-high", libc_mq_send(rt7_mqd, libc_cstr("high"), 4, 9), 0);
-      dhoro bodlano rt7_mqga: mq_attr = libc_mq_attr_new();
-      dhoro rt7_mqgap: songkhya = libc_mq_attr_ptr(&rt7_mqga);
-      dhoro rt7_garc: songkhya = libc_mq_getattr(rt7_mqd, rt7_mqgap);
-      total = total + 1; pass = pass + eq("mq-getattr-curmsgs", libc_mq_attr_curmsgs(rt7_mqgap), 2);
-      dhoro rt7_mqbuf: songkhya = libc_zeroed(128);
-      dhoro rt7_mqprio: songkhya = libc_zeroed(8);
-      dhoro rt7_mqrcv1: songkhya = libc_mq_receive(rt7_mqd, rt7_mqbuf, 128, rt7_mqprio);
-      total = total + 1; pass = pass + eq("mq-recv-high-len", rt7_mqrcv1, 4);
-      total = total + 1; pass = pass + eq("mq-recv-high-prio", libc_load_i32(rt7_mqprio, 0), 9);
-      total = total + 1; pass = pass + eq("mq-recv-high-bytes", libc_strcmp(rt7_mqbuf, libc_cstr("high")), 0);
-      dhoro rt7_mqbuf2: songkhya = libc_zeroed(128);
-      dhoro rt7_mqrcv2: songkhya = libc_mq_receive(rt7_mqd, rt7_mqbuf2, 128, rt7_mqprio);
-      total = total + 1; pass = pass + eqb("mq-recv-low", rt7_mqrcv2 == 3 && libc_load_i32(rt7_mqprio, 0) == 1 && libc_strcmp(rt7_mqbuf2, libc_cstr("low")) == 0);
-      // notify: SIGUSR1 blocked first, register on the
-      // now-empty queue, then send; sigwait must get it
-      dhoro bodlano rt7_set: sigset_t = libc_sigset_new();
-      dhoro rt7_setp: songkhya = libc_sigset_ptr(&rt7_set);
-      dhoro rt7_se0: songkhya = libc_sigemptyset(rt7_setp);
-      dhoro rt7_se1: songkhya = libc_sigaddset(rt7_setp, SIGUSR1);
-      dhoro rt7_blk: songkhya = libc_sigprocmask(SIG_BLOCK, rt7_setp, 0);
-      dhoro rt7_n0: songkhya = libc_sigevent_set_value(rt7_sevp, 0);
-      dhoro rt7_n1: songkhya = libc_sigevent_set_signo(rt7_sevp, SIGUSR1);
-      dhoro rt7_n2: songkhya = libc_sigevent_set_notify(rt7_sevp, SIGEV_SIGNAL());
-      total = total + 1; pass = pass + eq("mq-notify", libc_mq_notify(rt7_mqd, rt7_sevp), 0);
-      dhoro rt7_ping: songkhya = libc_mq_send(rt7_mqd, libc_cstr("ping"), 4, 3);
-      dhoro rt7_sigout: songkhya = libc_zeroed(8);
-      dhoro rt7_waitrc: songkhya = libc_sigwait(rt7_setp, rt7_sigout);
-      total = total + 1; pass = pass + eq("mq-notify-sigwait", libc_load_i32(rt7_sigout, 0), SIGUSR1);
-      dhoro rt7_mqbuf3: songkhya = libc_zeroed(128);
-      total = total + 1; pass = pass + eq("mq-recv-ping", libc_mq_receive(rt7_mqd, rt7_mqbuf3, 128, rt7_mqprio), 4);
-      dhoro bodlano rt7_now: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
-      dhoro rt7_gt0: songkhya = libc_clock_gettime(CLOCK_REALTIME, &bodlano rt7_now);
-      dhoro rt7_abs: songkhya = libc_zeroed(16);
-      dhoro rt7_abs0: songkhya = libc_set_word(rt7_abs, 0, rt7_now.tv_sec);
-      dhoro rt7_abs1: songkhya = libc_set_word(rt7_abs, 8, rt7_now.tv_nsec);
-      dhoro rt7_mqbuf4: songkhya = libc_zeroed(128);
-      dhoro rt7_trc: songkhya = libc_mq_timedreceive(rt7_mqd, rt7_mqbuf4, 128, rt7_mqprio, rt7_abs);
-      dhoro rt7_terrno: songkhya = libc_errno();
-      total = total + 1; pass = pass + eq("mq-timedreceive-rc", rt7_trc, 0 - 1);
-      total = total + 1; pass = pass + eq("mq-timedreceive-errno", rt7_terrno, ETIMEDOUT);
-      dhoro bodlano rt7_mqsa: mq_attr = libc_mq_attr_new();
-      dhoro rt7_mqsap: songkhya = libc_mq_attr_ptr(&rt7_mqsa);
-      dhoro rt7_sa0: songkhya = libc_mq_attr_set_flags(rt7_mqsap, O_NONBLOCK);
-      dhoro bodlano rt7_mqoa: mq_attr = libc_mq_attr_new();
-      dhoro rt7_mqoap: songkhya = libc_mq_attr_ptr(&rt7_mqoa);
-      dhoro rt7_sarc: songkhya = libc_mq_setattr(rt7_mqd, rt7_mqsap, rt7_mqoap);
-      total = total + 1; pass = pass + eqb("mq-setattr-nonblock", rt7_sarc == 0 && libc_mq_attr_flags(rt7_mqoap) == 0);
-      dhoro rt7_unblk: songkhya = libc_sigprocmask(SIG_UNBLOCK, rt7_setp, 0);
-      total = total + 1; pass = pass + eq("mq-close", libc_mq_close(rt7_mqd), 0);
-      total = total + 1; pass = pass + eq("mq-unlink", libc_mq_unlink(rt7_mqname), 0);
-    }
-    // POSIX timer live: SIGRTMIN blocked, 50ms one-shot
-    dhoro rt7_rtmin: songkhya = libc_sigrtmin();
-    total = total + 1; pass = pass + eqb("sigrtmin-shape", rt7_rtmin >= 32 && rt7_rtmin <= 64);
-    total = total + 1; pass = pass + eqb("sigrtmax-shape", libc_sigrtmax() >= rt7_rtmin);
-    dhoro bodlano rt7_res: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
-    total = total + 1; pass = pass + eq("clock-getres-rt", libc_clock_getres(CLOCK_MONOTONIC, &bodlano rt7_res), 0);
-    total = total + 1; pass = pass + gt("clock-getres-nsec", rt7_res.tv_nsec, 0);
-    dhoro bodlano rt7_tset: sigset_t = libc_sigset_new();
-    dhoro rt7_tsetp: songkhya = libc_sigset_ptr(&rt7_tset);
-    dhoro rt7_te0: songkhya = libc_sigemptyset(rt7_tsetp);
-    dhoro rt7_te1: songkhya = libc_sigaddset(rt7_tsetp, rt7_rtmin);
-    dhoro rt7_tblk: songkhya = libc_sigprocmask(SIG_BLOCK, rt7_tsetp, 0);
-    dhoro rt7_tv0: songkhya = libc_sigevent_set_value(rt7_sevp, 77);
-    dhoro rt7_tv1: songkhya = libc_sigevent_set_signo(rt7_sevp, rt7_rtmin);
-    dhoro rt7_tv2: songkhya = libc_sigevent_set_notify(rt7_sevp, SIGEV_SIGNAL());
-    dhoro rt7_timerid: songkhya = libc_zeroed(8);
-    total = total + 1; pass = pass + eq("timer-create", libc_timer_create(CLOCK_MONOTONIC, rt7_sevp, rt7_timerid), 0);
-    dhoro rt7_tid: songkhya = libc_word(rt7_timerid, 0);
-    dhoro rt7_tits: songkhya = libc_zeroed(32);
-    dhoro rt7_ti0: songkhya = libc_itimerspec_set_interval(rt7_tits, 0, 0);
-    dhoro rt7_ti1: songkhya = libc_itimerspec_set_value(rt7_tits, 0, 50000000);
-    total = total + 1; pass = pass + eq("timer-settime", libc_timer_settime(rt7_tid, 0, rt7_tits, 0), 0);
-    dhoro rt7_tsigout: songkhya = libc_zeroed(8);
-    dhoro rt7_twait: songkhya = libc_sigwait(rt7_tsetp, rt7_tsigout);
-    total = total + 1; pass = pass + eq("timer-sigwait-signo", libc_load_i32(rt7_tsigout, 0), rt7_rtmin);
-    total = total + 1; pass = pass + eqb("timer-getoverrun-shape", libc_timer_getoverrun(rt7_tid) >= 0);
-    dhoro rt7_tcur: songkhya = libc_zeroed(32);
-    dhoro rt7_tgrc: songkhya = libc_timer_gettime(rt7_tid, rt7_tcur);
-    total = total + 1; pass = pass + eq("timer-gettime-sec", libc_itimerspec_value_sec(rt7_tcur), 0);
-    total = total + 1; pass = pass + eq("timer-delete", libc_timer_delete(rt7_tid), 0);
-    // fanotify / handle / membarrier / io_uring / perf:
-    // privilege- and seccomp-dependent, shape checks;
-    // conditional extra checks run only when the call
-    // actually succeeded (counts vary by privilege).
-    dhoro rt7_fanfd: songkhya = libc_fanotify_init(FAN_CLOEXEC() | FAN_NONBLOCK(), O_RDONLY);
-    dhoro rt7_fanerrno: songkhya = libc_errno();
-    total = total + 1; pass = pass + eqb("fanotify-init-shape", rt7_fanfd >= 0 || rt7_fanerrno == EPERM);
-    jodi rt7_fanfd >= 0 {
-      total = total + 1; pass = pass + eq("fanotify-mark", libc_fanotify_mark(rt7_fanfd, FAN_MARK_ADD(), FAN_ACCESS(), AT_FDCWD, libc_cstr("/tmp")), 0);
-      dhoro rt7_fanclose: songkhya = libc_close(rt7_fanfd);
-    }
-    dhoro rt7_mountid: songkhya = libc_zeroed(8);
-    dhoro rt7_nhrc: songkhya = libc_name_to_handle_at(AT_FDCWD, libc_cstr("/tmp"), rt7_fhp, rt7_mountid, 0);
-    dhoro rt7_nherrno: songkhya = libc_errno();
-    total = total + 1; pass = pass + eqb("name-to-handle-shape", rt7_nhrc == 0 || rt7_nherrno == EPERM || rt7_nherrno == EINVAL || rt7_nherrno == ENOSYS || rt7_nherrno == EOPNOTSUPP);
-    jodi rt7_nhrc == 0 {
-      total = total + 1; pass = pass + gt("name-to-handle-bytes", libc_file_handle_bytes(rt7_fhp), 0);
-      dhoro rt7_tmpfd: songkhya = libc_open(libc_cstr("/tmp"), O_RDONLY, 0);
-      dhoro rt7_obh: songkhya = libc_open_by_handle_at(rt7_tmpfd, rt7_fhp, O_RDONLY);
-      dhoro rt7_obherrno: songkhya = libc_errno();
-      total = total + 1; pass = pass + eqb("open-by-handle-shape", rt7_obh >= 0 || rt7_obherrno == EPERM);
-      jodi rt7_obh >= 0 { dhoro rt7_obhclose: songkhya = libc_close(rt7_obh); }
-      dhoro rt7_tmpclose: songkhya = libc_close(rt7_tmpfd);
-    }
-    dhoro rt7_mb: songkhya = libc_membarrier(MEMBARRIER_CMD_QUERY(), 0, 0);
-    dhoro rt7_mberrno: songkhya = libc_errno();
-    total = total + 1; pass = pass + eqb("membarrier-query-shape", rt7_mb >= 0 || rt7_mberrno == ENOSYS);
-    dhoro bodlano rt7_urp2: io_uring_params = libc_io_uring_params_new();
-    dhoro rt7_urp2p: songkhya = libc_io_uring_params_ptr(&rt7_urp2);
-    dhoro rt7_urfd: songkhya = libc_io_uring_setup(8, rt7_urp2p);
-    dhoro rt7_urerrno: songkhya = libc_errno();
-    total = total + 1; pass = pass + eqb("io-uring-setup-shape", rt7_urfd >= 0 || rt7_urerrno == ENOSYS || rt7_urerrno == EPERM || rt7_urerrno == EINVAL);
-    jodi rt7_urfd >= 0 {
-      total = total + 1; pass = pass + eqb("io-uring-sq-entries", libc_io_uring_params_sq_entries(rt7_urp2p) >= 8);
-      dhoro rt7_urclose: songkhya = libc_close(rt7_urfd);
-    }
-    dhoro rt7_perfattr: songkhya = libc_zeroed(128);
-    dhoro rt7_pa0: songkhya = libc_store32(rt7_perfattr, 4, 128);
-    dhoro rt7_perffd: songkhya = libc_perf_event_open(rt7_perfattr, 0, 0 - 1, 0 - 1, 0);
-    dhoro rt7_perferrno: songkhya = libc_errno();
-    total = total + 1; pass = pass + eqb("perf-event-open-shape", rt7_perffd >= 0 || rt7_perferrno != 0);
-    jodi rt7_perffd >= 0 { dhoro rt7_perfclose: songkhya = libc_close(rt7_perffd); }
+    dhoro s7: songkhya = step7_cases();
+    total = total + s7 / 10000;
+    pass = pass + s7 % 10000;
   }
   dhoro a: songkhya = chhapao("PASS ");
   dhoro b: songkhya = songkhya_chhapao(pass);
