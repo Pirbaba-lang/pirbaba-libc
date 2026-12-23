@@ -346,12 +346,19 @@ A libc copy naturally has thousands of constants
 forces artificial module splits purely by constant
 count. Faced the moment Step 2 breadth landed
 (241 -> 777 constants).
-Workaround: split src/lib.prr into src/libc/*.prr
-splice modules in original source order, each
-segment under 512 consts (core 241, breadth 258,
-breadth_consts 278); consumer surface unchanged
-(`byabohar libc;`). Handle `st` fields lost `gopon`
-in the split (field privacy is per-file, CL53).
+The cap is program-wide, not per segment: splitting
+into src/libc/*.prr splice modules moved the error
+to const #513 in breadth_consts (CI run
+51220004107). Workaround: trim constants 777 -> 500
+total (Step 1's 241 kept whole; Step 2 keeps core
+families — errno/at/DT/W/RLIMIT/AI/NI/EAI/EPOLL/IN/
+TIOC/termios-core — and drops the long tail:
+obscure errno, SO_*/TCP_*/IP_* tail, termios speeds
+and flag tail, MADV/MAP tail, SC_* tail; those are
+MISSING until the cap moves). 500 leaves 12 consts
+of headroom for consumers. Handle `st` fields lost
+`gopon` in the module split (field privacy is
+per-file, CL53).
 Fix: raise/stream the consts cap, or at minimum
 name the limit and count in the diagnostic
 ("consts 513 > 512 in <file>").

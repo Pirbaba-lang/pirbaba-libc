@@ -12,7 +12,7 @@ compiler/std problem hit is logged in
 (LC1-LC14) and forwarded to the Pirbaba creator chat.
 
 **Status: Step 2 (package 0.2.0, requires Pirbaba
->= 0.13.1) — Linux x86_64 glibc core + breadth.** 777
+>= 0.13.1) — Linux x86_64 glibc core + breadth.** 500
 constants, 432 real `bahir "C"` glibc bindings
 (stat/dir/path, fork/exec/wait, getaddrinfo,
 select/epoll/eventfd/timerfd/inotify/signalfd,
@@ -23,7 +23,7 @@ clock/time, mmap, signals, errno, env, stdio FILE*),
 Banglish + 40 Bangla descriptive aliases, 46 C type
 aliases, 38 structs (word-field real structs +
 byte-buffer handles at exact C offsets). Demo +
-consumer + 513 in-binary cases + 549-line differential
+consumer + 513 in-binary cases + 533-line differential
 oracle vs the real libc crate (=0.2.169) in CI. This
 is not full libc parity (upstream ~130k LOC, dozens of
 platforms) — see [docs/PARITY.md](docs/PARITY.md) for

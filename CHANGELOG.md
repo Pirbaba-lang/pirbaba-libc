@@ -6,7 +6,8 @@ Linux x86_64 glibc breadth on released Pirbaba 0.13.1
 (all LC1-LC11 workarounds stay; LC fixes are not in a
 release yet):
 
-- 777 constants (was 241), 432 real `bahir "C"` glibc
+- 500 constants (was 241; trimmed from 777 by the
+  LC14 preprocessor consts cap 512 — see below), 432 real `bahir "C"` glibc
   bindings (was 107), 740 `libc_*` wrappers/helpers/
   accessors (was 136), 40 Banglish + 40 Bangla aliases
   (was 20 + 20), 46 C type aliases, 38 structs.
@@ -30,7 +31,7 @@ release yet):
   oracle-proven.
 - Demo (stat + fork/wait added), consumer
   (getaddrinfo numeric added), 513 in-binary cases
-  (was 126), 549-line differential oracle (was 131;
+  (was 126), 533-line differential oracle (was 131;
   Step 1 lines unchanged exact).
 - Pirbaba problems LC12-LC14 logged, LC1/LC2/LC5/LC6/
   LC8/LC9/LC10 sharpened with Step 2 evidence.

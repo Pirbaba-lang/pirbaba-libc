@@ -94,9 +94,9 @@ Handles: `pollfd`, `sockaddr_in`, `in_addr`,
 `passwd`, `group`, `hostent`, `ifaddrs`,
 `inotify_event`.
 
-## Constants (777)
+## Constants (500)
 
-errno (~110), open/fcntl/seek/access, AT_*, DT_*,
+errno (~80 core; obscure tail dropped, LC14), open/fcntl/seek/access, AT_*, DT_*,
 S_IF*/S_IRWX*/S_ISUID..., STATX_*, RENAME_*, signals +
 SIG_BLOCK/UNBLOCK/SETMASK + SA_*, wait W*/P_*,
 PRIO_*, RLIMIT_* + RLIM_INFINITY, ITIMER_*,
@@ -111,6 +111,12 @@ SYNC_FILE_RANGE_*, GRND_*, MFD_*, AT_PAGESZ and auxv
 AT_*, CLOCK_*, EXIT_*, EOF, PATH_MAX and limits,
 RUSAGE_*, SC_* (upstream `_SC_*`), REG_*/FNM_*,
 LC_*/CODESET, FD_SETSIZE.
+
+Trimmed by LC14 (preprocessor consts cap 512,
+program-wide): 777 written -> 500 kept. Dropped
+long tail (obscure errno, SO_*/TCP_*/IP_* tail,
+termios speeds/flag tail, MADV/MAP tail, SC_*
+tail) is MISSING until the cap moves.
 
 ## Functions by area (432 externs)
 

@@ -20,10 +20,10 @@
 // Module layout (LC14): the body lives in src/libc/*.prr,
 // spliced here in original source order. Pirbaba 0.13.1
 // caps preprocessor consts at 512 per segment; the
-// single-file Step 2 library has 777 constants and
+// Step 2 breadth first landed with 777 constants and
 // failed every consumer build with "preprocessor output
-// too large" at const #513 (docs/PIRBABA_PROBLEMS.md
-// LC14). Splice imports are consumer-transparent:
+// too large" at const #513; the cap is program-wide,
+// so constants are trimmed to 500 total (LC14). Splice imports are consumer-transparent:
 // `byabohar libc;` brings in every public name.
 // Handle `st` fields are not `gopon` (field privacy is
 // per-file, CL53): treat `st` as internal.

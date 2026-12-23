@@ -28,7 +28,7 @@ without a dedicated test. MISSING = not bound.
 
 | Item | Step 1 | Step 2 |
 |---|---|---|
-| Constants (`sthir`, songkhya words) | 241 | 777 |
+| Constants (`sthir`, songkhya words) | 241 | 500 |
 | Extern "C" declarations (real glibc) | 107 | 432 |
 | `libc_*` wrappers + helpers/accessors | 136 | 740 |
 | Banglish descriptive aliases | 20 | 40 |
@@ -36,10 +36,10 @@ without a dedicated test. MISSING = not bound.
 | C type aliases (`prokashyo prokar`) | 37 | 46 |
 | Structs (word-field + buffer handles) | 7 | 38 |
 | In-binary test cases | 126 | 513 |
-| Differential oracle lines (exact) | 131 | 549 |
+| Differential oracle lines (exact) | 131 | 533 |
 
 Trilingual count, honestly: English/C names are primary
-(777 constants + 432 externs + 740 wrappers — they are
+(500 constants + 432 externs + 740 wrappers — they are
 the ABI, renaming them would break the copy's purpose);
 Banglish 40, Bangla 40 descriptive aliases over core
 entry points. This is NOT 1:1:1 and is not claimed as
