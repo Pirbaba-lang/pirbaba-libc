@@ -48,7 +48,7 @@ without a dedicated test. MISSING = not bound.
 | `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 | 1308 |
 | Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 |
 | Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 |
-| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 | 52 |
+| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 | 51 |
 | Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 | 55 | 61 |
 | Platform table values (x 4 platforms) | 0 | 0 | 0 | 0 | 0 | 545 | 562 |
 | In-binary test cases | 126 | 513 | 655 | 764 | 804 | 836 | 836+~60 |

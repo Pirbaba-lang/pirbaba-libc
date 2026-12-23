@@ -20,7 +20,6 @@
 // folds librt into libc, kept explicit; LC18).
 
 // ---- types / handles (glibc x86_64, oracle-proven) ----
-prokashyo prokar timer_t = songkhya;
 prokashyo prokar mqd_t = songkhya32;
 kathamo sigevent { st: songkhya }
 kathamo aiocb { st: songkhya }

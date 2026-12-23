@@ -100,7 +100,7 @@ wexitstatus/wifsignaled/wtermsig/wcoredump/wifstopped/
 wstopsig/wifcontinued(status)`, `libc_major/minor/
 makedev`, `libc_fd_zero/set/clr/isset(set, fd)`.
 
-## Types (52 aliases)
+## Types (51 aliases)
 
 `c_char c_schar c_uchar c_short c_ushort c_int c_uint
 c_long c_ulong c_longlong c_ulonglong c_float c_double

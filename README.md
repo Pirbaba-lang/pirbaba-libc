@@ -36,7 +36,7 @@ wrappers/helpers/accessors, 1308 Banglish + 1308
 Bangla descriptive aliases (one of each per wrapper —
 wrapper layer 1:1:1, generated from
 `tools/alias_map.tsv`, CI regeneration-checked;
-constants/externs keep C names), 52 C type aliases,
+constants/externs keep C names), 51 C type aliases,
 61 structs
 (word-field real structs + byte-buffer handles at
 exact C offsets). Thread entry runs a Pirbaba fn
