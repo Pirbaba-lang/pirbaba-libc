@@ -527,7 +527,7 @@ kaj step8_cases() -> songkhya {
   onirapod {
     // sizes (glibc x86_64 ABI, callbacks contract)
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-sizes-a", libc_spawn_attr_size() == 336 && libc_spawn_file_actions_size() == 80 && libc_glob_buf_size() == 72 && libc_wordexp_buf_size() == 24);
-    t8total = t8total + 1; t8pass = t8pass + eqb("s8-sizes-b", libc_regex_buf_size() == 64 && libc_regmatch_size() == 8 && libc_option_buf_size() == 32 && libc_ucontext_buf_size() == 968 && libc_entry_buf_size() == 16 && libc_mntent_size() == 40);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-sizes-b", libc_regex_buf_size() == 64 && libc_regmatch_size() == 8 && libc_option_buf_size() == 32 && libc_ucontext_buf_size() == 936 && libc_entry_buf_size() == 16 && libc_mntent_size() == 40);
     // const-fn spot values
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-const-spawn", POSIX_SPAWN_RESETIDS() == 1 && POSIX_SPAWN_SETPGROUP() == 2 && POSIX_SPAWN_USEVFORK() == 64 && POSIX_SPAWN_SETSID() == 128);
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-const-glob-wrde", GLOB_ERR() == 1 && GLOB_MARK() == 2 && GLOB_NOSORT() == 4 && GLOB_NOCHECK() == 16 && GLOB_APPEND() == 32 && GLOB_NOESCAPE() == 64 && GLOB_PERIOD() == 128 && GLOB_TILDE() == 4096 && GLOB_ONLYDIR() == 8192 && WRDE_NOCMD() == 4 && WRDE_UNDEF() == 32);

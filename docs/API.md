@@ -537,7 +537,7 @@ wrappers (each aliased), 56 const-fns, 9 handles
 (spawn_attr 336 B, spawn_file_actions 80 B,
 glob_buf 72 B, wordexp_buf 24 B, regex_buf 64 B,
 regmatch 8 B, option_buf 32 B, ucontext_buf
-968 B, entry_buf 16 B; mntent raw accessors).
+936 B, entry_buf 16 B; mntent raw accessors).
 Closure callback forms (single global dispatch
 slot each, LC15): `libc_qsort_fn`, `libc_bsearch_fn`,
 `libc_scandir_fn`, `libc_ftw_fn`, `libc_nftw_fn`,

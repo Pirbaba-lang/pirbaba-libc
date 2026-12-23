@@ -42,7 +42,7 @@
 //     (regoff_t is int without _REGEX_LARGE_OFFSETS).
 //   struct option 32 B: name @0, has_arg i32 @8,
 //     flag @16, val i32 @24.
-//   ucontext_t 968 B: uc_flags @0, uc_link @8,
+//   ucontext_t 936 B: uc_flags @0, uc_link @8,
 //     uc_stack @16 (ss_sp @16, ss_flags i32 @24,
 //     ss_size @32), mcontext/sigmask/fpstate after.
 //   ENTRY 16 B: key @0, data @8.
@@ -125,7 +125,7 @@ kaj libc_wordexp_buf_size() -> songkhya { ferot 24; }
 kaj libc_regex_buf_size() -> songkhya { ferot 64; }
 kaj libc_regmatch_size() -> songkhya { ferot 8; }
 kaj libc_option_buf_size() -> songkhya { ferot 32; }
-kaj libc_ucontext_buf_size() -> songkhya { ferot 968; }
+kaj libc_ucontext_buf_size() -> songkhya { ferot 936; }
 kaj libc_entry_buf_size() -> songkhya { ferot 16; }
 kaj libc_mntent_size() -> songkhya { ferot 40; }
 
@@ -334,7 +334,7 @@ onirapod kaj libc_option_buf_set_val(p: songkhya, v: songkhya) -> songkhya { oni
 onirapod kaj libc_option_buf_set_all(p: songkhya, name: songkhya, has_arg: songkhya, flag: songkhya, val: songkhya) -> songkhya { onirapod { dhoro a: songkhya = libc_set_word(p, 0, name); dhoro b: songkhya = libc_store32(p, 8, has_arg); dhoro c: songkhya = libc_set_word(p, 16, flag); ferot libc_store32(p, 24, val); } }
 
 // ---- ucontext_buf handle (flags@0 link@8 stack@16) ----
-onirapod kaj libc_ucontext_buf_new() -> ucontext_buf { onirapod { ferot ucontext_buf { st: libc_zeroed(968) }; } }
+onirapod kaj libc_ucontext_buf_new() -> ucontext_buf { onirapod { ferot ucontext_buf { st: libc_zeroed(936) }; } }
 onirapod kaj libc_ucontext_buf_ptr(p: &ucontext_buf) -> songkhya { ferot p.st; }
 onirapod kaj libc_ucontext_buf_free(p: &ucontext_buf) -> songkhya { onirapod { ferot free(p.st); } }
 onirapod kaj libc_ucontext_buf_flags(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }

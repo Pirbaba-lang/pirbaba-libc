@@ -25,7 +25,7 @@ remains a main-chat gate.
   (spawn_attr 336 B, spawn_file_actions 80 B,
   glob_buf 72 B, wordexp_buf 24 B, regex_buf 64 B,
   regmatch 8 B, option_buf 32 B, ucontext_buf
-  968 B, entry_buf 16 B).
+  936 B, entry_buf 16 B).
 - Closure callbacks live-proven: qsort/bsearch
   capturing comparator, scandir filter+compar,
   ftw/nftw, pthread_atfork, atexit/on_exit,
