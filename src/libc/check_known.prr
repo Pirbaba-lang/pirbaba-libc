@@ -17,5 +17,5 @@ kaj chk_known_chunk(i: songkhya) -> songkhya {
   jodi i == 3 { ferot chk_known_chunk_3(); }
   jodi i == 4 { ferot chk_known_chunk_4(); }
   jodi i == 5 { ferot chk_known_chunk_5(); }
-  ferot libc_cstr(" ");
+  onirapod { ferot libc_cstr(" "); }
 }
