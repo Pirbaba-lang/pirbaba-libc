@@ -86,8 +86,9 @@ such; alias widening is a later-step option.
   `c_int`/`c_short` as upstream; values exact,
   oracle-diffed. `_SC_*` sysconf names are spelled
   `SC_*` (leading-underscore names avoided). Flag
-  constants with bit 31 set (EPOLLET, IN_ONESHOT,
-  SA_RESETHAND) are positive words; the wrapper cast
+  constants with bit 31 set keep the C type's sign
+  (EPOLLET is c_int -2147483648, IN_ONESHOT is u32
+  2147483648); the wrapper cast
   to `songkhya32` restores the C bit pattern.
 - `open`/`fcntl`/`ioctl`/`prctl`/`mremap`/`openat`
   always take the full fixed arity (LC1).
