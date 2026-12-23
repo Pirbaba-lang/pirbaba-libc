@@ -1466,6 +1466,9 @@ extern "C" fn dz8_cmp(a: *const libc::c_void, b: *const libc::c_void) -> libc::c
     }
 }
 
+extern "C" fn dz8_alphasort(a: *const *mut libc::dirent, b: *const *mut libc::dirent) -> libc::c_int {
+    unsafe { alphasort(a, b) }
+}
 extern "C" fn dz8_filter(ent: *const libc::dirent) -> libc::c_int {
     unsafe {
         let name = (*ent).d_name.as_ptr();
@@ -1651,7 +1654,7 @@ unsafe fn step8() {
         dirpath.as_ptr(),
         &mut namelist,
         Some(dz8_filter),
-        Some(alphasort),
+        Some(dz8_alphasort),
     );
     println!("scandir_count={}", scount);
     DZ8_FTW_COUNT = 0;
