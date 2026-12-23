@@ -1215,9 +1215,6 @@ kaj mul() -> songkhya {
     dhoro zz_rafree: songkhya = libc_free(zz_ra);
     total = total + 1; pass = pass + eqb("mallopt-shape", libc_mallopt(0 - 1, 0) == 0 || libc_mallopt(0 - 1, 0) == 1);
     dhoro zz_mt: songkhya = libc_malloc_trim(0);
-    dhoro zz_mtp: songkhya = chhapao("malloc_trim=");
-    dhoro zz_mtv: songkhya = songkhya_chhapao(zz_mt);
-    dhoro zz_mtn: songkhya = chhapao_line("");
     total = total + 1; pass = pass + eqb("malloc-trim-shape", zz_mt == 0 || zz_mt == 1);
     dhoro zz_valloc: songkhya = libc_valloc(100);
     total = total + 1; pass = pass + eq("valloc-align", zz_valloc % 4096, 0);
@@ -1836,6 +1833,14 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eq("sqrtf9", rupantor::<songkhya>(lm_sqrtf), 3);
     dhoro lm_powf: doshomik32 = libc_powf(2.0, 8.0);
     total = total + 1; pass = pass + eq("powf2-8", rupantor::<songkhya>(lm_powf), 256);
+    // Runtime (non-literal) inputs: literal-input f32
+    // libm calls fold to f64 bits on 0.13.1 (LC21).
+    dhoro lm_half32: doshomik32 = libc_bits_f32(1056964608);
+    dhoro lm_sinf: doshomik32 = libc_sinf(lm_half32);
+    total = total + 1; pass = pass + eq("sinf-bits", libc_f32_bits(lm_sinf), 1056274244);
+    dhoro lm_two32: doshomik32 = libc_bits_f32(1073741824);
+    dhoro lm_powf2: doshomik32 = libc_powf(lm_two32, lm_half32);
+    total = total + 1; pass = pass + eq("powf-bits", libc_f32_bits(lm_powf2), 1068827891);
     dhoro lm_sinf0: doshomik32 = libc_sinf(0.0);
     total = total + 1; pass = pass + eq("sinf0-bits", libc_f32_bits(lm_sinf0), 0);
     total = total + 1; pass = pass + eq("isnanf", libc_isnanf(libc_bits_f32(2143289344)), 1);

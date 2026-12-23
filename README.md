@@ -32,7 +32,7 @@ trampoline + dispatch block (`libc_pthread_create_fn`);
 signal handlers likewise (`libc_sigaction_set_handler_fn`,
 plain + SA_SIGINFO forms);
 see docs/API.md for the mechanism and its limits.
-Demo + consumer + 762 in-binary cases + 774-line
+Demo + consumer + 764 in-binary cases + 774-line
 differential oracle vs the real libc crate (=0.2.169)
 in CI. This
 is not full libc parity (upstream ~130k LOC, dozens of

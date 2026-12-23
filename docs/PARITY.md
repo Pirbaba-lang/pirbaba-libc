@@ -44,7 +44,7 @@ without a dedicated test. MISSING = not bound.
 | Bangla descriptive aliases | 20 | 40 | 52 | 67 |
 | C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 |
 | Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 |
-| In-binary test cases | 126 | 513 | 655 | 762 |
+| In-binary test cases | 126 | 513 | 655 | 764 |
 | Differential oracle lines (exact) | 131 | 533 | 591 | 774 |
 
 Trilingual count, honestly: English/C names are primary

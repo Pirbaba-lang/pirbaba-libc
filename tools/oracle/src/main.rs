@@ -1135,7 +1135,7 @@ fn main() {
         *libc::__errno_location() = 0;
         let sqrt_neg = libm_sqrt(-1.0);
         println!("sqrt_neg1_isnan={}", sqrt_neg.is_nan() as i64);
-        println!("sqrt_neg1_errno={}", *libc::__errno_location());
+        *libc::__errno_location() = 0; let _log_neg = libm_log(-1.0); println!("log_neg1_errno={}", *libc::__errno_location());
         println!("sqrt_neg1_fe_invalid={}", fetestexcept(1));
         feclearexcept(63);
         *libc::__errno_location() = 0;

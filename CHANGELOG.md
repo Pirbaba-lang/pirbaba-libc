@@ -45,7 +45,7 @@ changes; no constant trimmed.
   SA_ONSTACK altstack delivery, SIGCHLD
   SA_NOCLDWAIT auto-reap, ualarm + sigtimedwait,
   dladdr self, getauxval AT_CLKTCK/AT_PHDR/AT_SECURE.
-- Cases 655 -> 762, differential 591 -> 774 lines
+- Cases 655 -> 764, differential 591 -> 774 lines
   exact (69 libm bit patterns vs glibc libm; oracle
   declares libm/fenv symbols directly since the
   libc crate does not bind them on Linux).
