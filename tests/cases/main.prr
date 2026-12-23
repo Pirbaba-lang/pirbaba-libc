@@ -1129,6 +1129,57 @@ kaj step10_cases() -> songkhya {
   }
   ferot t10total * 10000 + t10pass;
 }
+// Step 11: transitive graph depth / exclude / sarif API.
+kaj step11_cases() -> songkhya {
+  dhoro bodlano t11total: songkhya = 0;
+  dhoro bodlano t11pass: songkhya = 0;
+  onirapod {
+    dhoro bodlano rep: elf_report = libc_check_report_new();
+    dhoro rp: songkhya = libc_check_report_ptr(&rep);
+    dhoro v0: songkhya = libc_check_audit_depth(libc_cstr("/bin/true"), rp, 0);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-depth0-resolved", libc_check_field(rp, 33), 0);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-depth0-nodes", libc_check_field(rp, 38), 0);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-depth0-cap", libc_check_field(rp, 45), 0);
+    dhoro v1: songkhya = libc_check_audit_depth(libc_cstr("/bin/true"), rp, 1);
+    t11total = t11total + 1; t11pass = t11pass + eqb("s11-depth1-resolved", libc_check_field(rp, 33) >= 1);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-depth1-reached", libc_check_field(rp, 39), 1);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-depth1-missing", libc_check_field(rp, 32), 0);
+    dhoro v4: songkhya = libc_govirota_jachai_koro(libc_cstr("/bin/true"), rp, 4);
+    t11total = t11total + 1; t11pass = t11pass + eqb("s11-depth4-nodes", libc_check_field(rp, 38) >= libc_check_field(rp, 33));
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-depth4-missing", libc_check_field(rp, 32), 0);
+    dhoro rf: songkhya = libc_check_report_free(&rep);
+    // exclude patterns + scan depth setters.
+    dhoro bodlano scan: elf_scan = libc_check_scan_new();
+    dhoro sp: songkhya = libc_check_scan_ptr(&scan);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-scan-depth", libc_check_scan_depth(sp, 2), 2);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-scan-depth-clamp", libc_tolashi_govirota(sp, 99), 16);
+    t11total = t11total + 1; t11pass = t11pass + eqb("s11-exclude-add", libc_check_scan_exclude(sp, libc_cstr("*.txt")) > 0);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-exclude-empty", libc_check_scan_exclude(sp, libc_cstr("")), 0 - 1);
+    // walk tree: note.txt excluded, keep.md skipped.
+    dhoro root: songkhya = libc_cstr("/tmp/pirbaba-libc-check11");
+    dhoro note: songkhya = libc_cstr("/tmp/pirbaba-libc-check11/note.txt");
+    dhoro keep: songkhya = libc_cstr("/tmp/pirbaba-libc-check11/keep.md");
+    dhoro c1: songkhya = libc_unlink(note);
+    dhoro c2: songkhya = libc_unlink(keep);
+    dhoro c3: songkhya = libc_rmdir(root);
+    dhoro m1: songkhya = libc_mkdir(root, 493);
+    dhoro nfd: songkhya = libc_open(note, O_RDWR | O_CREAT | O_TRUNC, 420);
+    dhoro nw: songkhya = libc_write(nfd, libc_cstr("note"), 4);
+    dhoro nc: songkhya = libc_close(nfd);
+    dhoro kfd: songkhya = libc_open(keep, O_RDWR | O_CREAT | O_TRUNC, 420);
+    dhoro kw: songkhya = libc_write(kfd, libc_cstr("keep"), 4);
+    dhoro kc: songkhya = libc_close(kfd);
+    dhoro wv: songkhya = libc_check_walk(root, sp, 0, 1);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-walk-excluded", libc_check_scan_field(sp, 10), 1);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-walk-skipped", libc_check_scan_field(sp, 4), 1);
+    t11total = t11total + 1; t11pass = t11pass + eq("s11-walk-audited", libc_check_scan_field(sp, 8), 0);
+    dhoro d1: songkhya = libc_unlink(note);
+    dhoro d2: songkhya = libc_unlink(keep);
+    dhoro d3: songkhya = libc_rmdir(root);
+    dhoro sf: songkhya = libc_check_scan_free(&scan);
+  }
+  ferot t11total * 10000 + t11pass;
+}
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
   dhoro bodlano total: songkhya = 0;
@@ -3153,6 +3204,9 @@ kaj mul() -> songkhya {
     dhoro s10: songkhya = step10_cases();
     total = total + s10 / 10000;
     pass = pass + s10 % 10000;
+    dhoro s11: songkhya = step11_cases();
+    total = total + s11 / 10000;
+    pass = pass + s11 % 10000;
   }
   dhoro a: songkhya = chhapao("PASS ");
   dhoro b: songkhya = songkhya_chhapao(pass);

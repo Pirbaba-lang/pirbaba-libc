@@ -11,12 +11,12 @@ compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md)
 (LC1-LC29) and forwarded to the Pirbaba creator chat.
 
-**Status: Step 10 (package 0.10.0, requires Pirbaba
+**Status: Step 11 (package 0.11.0, requires Pirbaba
 >= 0.13.1) — Linux x86_64 glibc core + breadth +
 pthread/semaphore + libm/fenv + sigaction + full
 Banglish/Bangla aliases over every wrapper +
 aarch64/musl platform data layer + POSIX
-AIO/mqueue/timers/rt + callback breadth (closure qsort/scandir/ftw, posix_spawn, ucontext, glob/wordexp) + const-fn alias layer + libc-check binary safety auditor (any C binary -> SAFE/WARNING/UNSAFE/MALFORMED; Step 10 recursive scan + strict/quiet + needed-library graph, docs/CHECK.md).** Pirbaba programs
+AIO/mqueue/timers/rt + callback breadth (closure qsort/scandir/ftw, posix_spawn, ucontext, glob/wordexp) + const-fn alias layer + libc-check binary safety auditor (any C binary -> SAFE/WARNING/UNSAFE/MALFORMED; Step 10 recursive scan + strict/quiet, Step 11 transitive needed-library graph + --exclude + SARIF, docs/CHECK.md).** Pirbaba programs
 still only compile/run on x86_64-glibc (LC22/LC23);
 Step 6-7 prove the per-platform values (562 x 4
 platforms) by cross-oracle const-asserts + qemu/
@@ -31,8 +31,8 @@ pthread create/join/detach/attr/mutex/cond/rwlock/
 barrier/spin/once/key, POSIX semaphores incl. named,
 libm f64/f32 + fenv, sigaction family, sched
 priorities, POSIX AIO/mqueue/timers, fanotify/
-handle/io_uring declared), 1522 `libc_*` word
-wrappers/helpers/accessors, 1522 Banglish + 1522
+handle/io_uring declared), 1528 `libc_*` word
+wrappers/helpers/accessors, 1528 Banglish + 1528
 Bangla descriptive aliases (one of each per wrapper —
 wrapper layer 1:1:1, generated from
 `tools/alias_map.tsv`, CI regeneration-checked;
@@ -45,8 +45,8 @@ trampoline + dispatch block (`libc_pthread_create_fn`);
 signal handlers likewise (`libc_sigaction_set_handler_fn`,
 plain + SA_SIGINFO forms);
 see docs/API.md for the mechanism and its limits.
-Demo + consumer + 1014 in-binary cases + alias_check
-(all 3524 generated aliases referenced by address) +
+Demo + consumer + 1029 in-binary cases + alias_check
+(all 3536 generated aliases referenced by address) +
 935-line differential oracle vs the real libc crate
 (=0.2.169) + cross-platform oracle (549 const
 asserts/target, 562/562 lines exact per platform)

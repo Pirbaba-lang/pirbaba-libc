@@ -8,20 +8,52 @@ byabohar libc;
 // Step 10: -r/--recursive directory scan (ELF only,
 // symlink-dirs counted not followed, caps in
 // docs/CHECK.md), --strict (WARNING exits 2),
-// --quiet (non-SAFE lines + summary), one-level
-// needed-library graph in every audit.
+// --quiet (non-SAFE lines + summary).
+// Step 11: transitive needed-library graph with
+// --depth N (0..16, default 4; 0 = no graph),
+// --exclude PATTERN (repeatable fnmatch, recursive
+// scan; full path or basename), --format
+// human|json|sarif (SARIF 2.1.0 for code-scanning;
+// --json stays as alias). Options apply to paths
+// after them; put options before paths.
 // Static analysis only: SAFE means no known-bad
 // imports + hardening mitigations present, not a
 // proof of no bugs or malware (docs/CHECK.md).
 kaj help() -> songkhya {
-  dhoro a: songkhya = chhapao_line("usage: libc-check [--json] [--strict] [--quiet] [-r|--recursive] <binary-or-dir> [more...]");
+  dhoro a: songkhya = chhapao_line("usage: libc-check [--json] [--format human|json|sarif] [--depth N] [--exclude PATTERN] [--strict] [--quiet] [-r|--recursive] <binary-or-dir> [more...]");
   dhoro b: songkhya = chhapao_line("  verdict SAFE/WARNING/UNSAFE/MALFORMED, exit 0/1/2/3; --strict: WARNING exits 2");
   dhoro c: songkhya = chhapao_line("  -r walks directories (ELF only, symlink-dirs not followed); --quiet: non-SAFE + summary");
-  dhoro d: songkhya = chhapao_line("byabohar: libc-check [--json] [--strict] [--quiet] [-r] <binary-ba-folder> [aro...]");
-  dhoro e: songkhya = chhapao_line("  raay SAFE/WARNING/UNSAFE/MALFORMED, ber howa 0/1/2/3; --strict: WARNING ber hoy 2");
-  dhoro f: songkhya = chhapao_line("ব্যবহার: libc-check [--json] [--strict] [--quiet] [-r] <বাইনারি-বা-ফোল্ডার> [আরও...]");
-  dhoro g: songkhya = chhapao_line("  রায় SAFE/WARNING/UNSAFE/MALFORMED, বের হওয়া 0/1/2/3; --strict: WARNING বের হয় 2");
+  dhoro c2: songkhya = chhapao_line("  --depth N: needed-library graph depth 0..16 (default 4); --exclude PATTERN: skip matching paths in -r scan");
+  dhoro d: songkhya = chhapao_line("byabohar: libc-check [--format human|json|sarif] [--depth N] [--exclude PATTERN] [--strict] [--quiet] [-r] <binary-ba-folder> [aro...]");
+  dhoro e: songkhya = chhapao_line("  raay SAFE/WARNING/UNSAFE/MALFORMED, ber howa 0/1/2/3; --depth: library graph govirota; --exclude: baad deya dhach");
+  dhoro f: songkhya = chhapao_line("ব্যবহার: libc-check [--format human|json|sarif] [--depth N] [--exclude PATTERN] [--strict] [--quiet] [-r] <বাইনারি-বা-ফোল্ডার> [আরও...]");
+  dhoro g: songkhya = chhapao_line("  রায় SAFE/WARNING/UNSAFE/MALFORMED, বের হওয়া 0/1/2/3; --depth: লাইব্রেরি গ্রাফের গভীরতা; --exclude: বাদ দেওয়ার ধাঁচ");
   ferot 0;
+}
+// Parse a depth value: digits only, 0..16, else -1.
+kaj parse_depth(s: songkhya) -> songkhya {
+  onirapod {
+    dhoro bodlano v: songkhya = 0;
+    dhoro bodlano i: songkhya = 0;
+    jodi libc_byte(s, 0) == 0 { ferot 0 - 1; }
+    jotokkhon libc_byte(s, i) != 0 {
+      dhoro b: songkhya = libc_byte(s, i);
+      jodi b < 48 || b > 57 { ferot 0 - 1; }
+      v = v * 10 + b - 48;
+      jodi v > 16 { ferot 0 - 1; }
+      i = i + 1;
+    }
+    ferot v;
+  }
+}
+kaj bad_option(a: songkhya) -> songkhya {
+  onirapod {
+    dhoro u1: songkhya = chhapao("invalid option or value: ");
+    dhoro u2: songkhya = libc_write(1, a, libc_strlen(a));
+    dhoro u3: songkhya = chhapao_line("");
+    dhoro h: songkhya = help();
+    ferot 3;
+  }
 }
 kaj mul() -> songkhya {
   onirapod {
@@ -30,19 +62,22 @@ kaj mul() -> songkhya {
       dhoro h: songkhya = help();
       ferot 3;
     }
-    dhoro bodlano json: songkhya = 0;
+    dhoro bodlano format: songkhya = 0;
     dhoro bodlano strict: songkhya = 0;
     dhoro bodlano quiet: songkhya = 0;
     dhoro bodlano recursive: songkhya = 0;
     dhoro bodlano dashdash: songkhya = 0;
     dhoro bodlano seen: songkhya = 0;
+    dhoro bodlano depth: songkhya = 4;
+    dhoro bodlano sarif_open: songkhya = 0;
+    dhoro bodlano sarif_local: songkhya = 0;
     dhoro bodlano scan: elf_scan = libc_check_scan_new();
     dhoro sp: songkhya = libc_check_scan_ptr(&scan);
     dhoro bodlano i: songkhya = 1;
     jotokkhon i < n {
       dhoro a: songkhya = jukti(i);
       jodi dashdash == 0 && libc_strcmp(a, libc_cstr("--json")) == 0 {
-        json = 1;
+        format = 1;
       } nahole jodi dashdash == 0 && libc_strcmp(a, libc_cstr("--strict")) == 0 {
         strict = 1;
       } nahole jodi dashdash == 0 && libc_strcmp(a, libc_cstr("--quiet")) == 0 {
@@ -50,47 +85,119 @@ kaj mul() -> songkhya {
       } nahole jodi dashdash == 0 && (libc_strcmp(a, libc_cstr("-r")) == 0
           || libc_strcmp(a, libc_cstr("--recursive")) == 0) {
         recursive = 1;
+      } nahole jodi dashdash == 0 && libc_strcmp(a, libc_cstr("--depth")) == 0 {
+        jodi i + 1 >= n {
+          dhoro bd: songkhya = bad_option(a);
+          dhoro sf: songkhya = libc_check_scan_free(&scan);
+          ferot 3;
+        }
+        dhoro dv: songkhya = parse_depth(jukti(i + 1));
+        jodi dv < 0 {
+          dhoro bd2: songkhya = bad_option(jukti(i + 1));
+          dhoro sf2: songkhya = libc_check_scan_free(&scan);
+          ferot 3;
+        }
+        depth = dv;
+        dhoro sd: songkhya = libc_check_scan_depth(sp, depth);
+        i = i + 1;
+      } nahole jodi dashdash == 0 && libc_strcmp(a, libc_cstr("--exclude")) == 0 {
+        jodi i + 1 >= n {
+          dhoro be: songkhya = bad_option(a);
+          dhoro sf3: songkhya = libc_check_scan_free(&scan);
+          ferot 3;
+        }
+        dhoro ex: songkhya = libc_check_scan_exclude(sp, jukti(i + 1));
+        jodi ex < 0 {
+          dhoro be2: songkhya = bad_option(jukti(i + 1));
+          dhoro sf4: songkhya = libc_check_scan_free(&scan);
+          ferot 3;
+        }
+        i = i + 1;
+      } nahole jodi dashdash == 0 && libc_strcmp(a, libc_cstr("--format")) == 0 {
+        jodi i + 1 >= n {
+          dhoro bf: songkhya = bad_option(a);
+          dhoro sf5: songkhya = libc_check_scan_free(&scan);
+          ferot 3;
+        }
+        dhoro fv: songkhya = jukti(i + 1);
+        jodi libc_strcmp(fv, libc_cstr("human")) == 0 {
+          format = 0;
+        } nahole jodi libc_strcmp(fv, libc_cstr("json")) == 0 {
+          format = 1;
+        } nahole jodi libc_strcmp(fv, libc_cstr("sarif")) == 0 {
+          format = 2;
+          jodi sarif_open == 0 {
+            dhoro sh: songkhya = libc_check_sarif_header();
+            sarif_open = 1;
+          }
+        } nahole {
+          dhoro bf2: songkhya = bad_option(fv);
+          dhoro sf6: songkhya = libc_check_scan_free(&scan);
+          ferot 3;
+        }
+        i = i + 1;
       } nahole jodi dashdash == 0 && libc_strcmp(a, libc_cstr("--")) == 0 {
         dashdash = 1;
       } nahole jodi dashdash == 0 && (libc_strcmp(a, libc_cstr("--help")) == 0
           || libc_strcmp(a, libc_cstr("-h")) == 0) {
         dhoro h2: songkhya = help();
-        dhoro sf: songkhya = libc_check_scan_free(&scan);
+        dhoro sf7: songkhya = libc_check_scan_free(&scan);
         ferot 0;
       } nahole jodi dashdash == 0 && libc_byte(a, 0) == 45 && libc_byte(a, 1) != 0 {
         dhoro u1: songkhya = chhapao("unknown option: ");
         dhoro u2: songkhya = libc_write(1, a, libc_strlen(a));
         dhoro u3: songkhya = chhapao_line("");
         dhoro h3: songkhya = help();
-        dhoro sf2: songkhya = libc_check_scan_free(&scan);
+        dhoro sf8: songkhya = libc_check_scan_free(&scan);
         ferot 3;
       } nahole {
         seen = seen + 1;
         jodi recursive == 1 {
-          dhoro w: songkhya = libc_check_walk(a, sp, json, quiet);
+          dhoro w: songkhya = libc_check_walk(a, sp, format, quiet);
         } nahole {
           dhoro bodlano rep: elf_report = libc_check_report_new();
           dhoro rp: songkhya = libc_check_report_ptr(&rep);
-          dhoro v: songkhya = libc_check_audit(a, rp);
-          jodi quiet == 0 || v >= 1 {
-            dhoro p: songkhya = libc_check_print(a, rp, json);
+          dhoro v: songkhya = libc_check_audit_depth(a, rp, depth);
+          jodi format == 2 {
+            jodi v >= 1 {
+              jodi sarif_local + libc_check_scan_field(sp, 12) > 0 {
+                dhoro cm: songkhya = chhapao_line(",");
+              }
+              dhoro p: songkhya = libc_check_print(a, rp, format);
+              sarif_local = sarif_local + 1;
+              dhoro si: songkhya = libc_check_scan_add(sp, v, libc_check_field(rp, 1), a);
+            } nahole {
+              dhoro ad0: songkhya = libc_check_scan_add(sp, v, libc_check_field(rp, 1), a);
+            }
+          } nahole {
+            jodi quiet == 0 || v >= 1 {
+              dhoro p2: songkhya = libc_check_print(a, rp, format);
+            }
+            dhoro ad: songkhya = libc_check_scan_add(sp, v, libc_check_field(rp, 1), a);
           }
-          dhoro ad: songkhya = libc_check_scan_add(sp, v, libc_check_field(rp, 1), a);
           dhoro fr: songkhya = libc_check_report_free(&rep);
         }
       }
       i = i + 1;
     }
     jodi seen == 0 {
+      jodi sarif_open == 1 {
+        dhoro sft: songkhya = libc_check_sarif_footer();
+      }
       dhoro h4: songkhya = help();
-      dhoro sf3: songkhya = libc_check_scan_free(&scan);
+      dhoro sf9: songkhya = libc_check_scan_free(&scan);
       ferot 3;
     }
-    jodi recursive == 1 || quiet == 1 || seen > 1 {
-      dhoro sm: songkhya = libc_check_scan_print(sp, json, strict);
+    jodi format == 2 {
+      jodi sarif_open == 0 {
+        dhoro sh2: songkhya = libc_check_sarif_header();
+      }
+      dhoro sft2: songkhya = libc_check_sarif_footer();
+    } nahole jodi recursive == 1 || quiet == 1 || seen > 1 {
+      dhoro sm: songkhya = libc_check_scan_print(sp, format, strict);
     }
     dhoro worst: songkhya = libc_check_scan_field(sp, 7);
-    dhoro sf4: songkhya = libc_check_scan_free(&scan);
+    dhoro sf10: songkhya = libc_check_scan_free(&scan);
     ferot libc_check_strict_exit(worst, strict);
   }
 }

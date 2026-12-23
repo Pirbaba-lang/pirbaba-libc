@@ -2919,6 +2919,18 @@ kaj mul() -> songkhya {
     acc = acc + (fn_addr(লিবসি_কড়া_বের_হওয়া) % 97); cnt = cnt + 1;
     acc = acc + (fn_addr(libc_folder_jachai_koro) % 97); cnt = cnt + 1;
     acc = acc + (fn_addr(লিবসি_ফোল্ডার_যাচাই_করো) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(libc_govirota_jachai_koro) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(লিবসি_গভীরতা_যাচাই_করো) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(libc_tolashi_baad_dao) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(লিবসি_তল্লাশি_বাদ_দাও) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(libc_tolashi_govirota) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(লিবসি_তল্লাশি_গভীরতা) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(libc_sarif_shuru) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(লিবসি_সারিফ_শুরু) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(libc_sarif_sesh) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(লিবসি_সারিফ_শেষ) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(libc_sarif_folafol) % 97); cnt = cnt + 1;
+    acc = acc + (fn_addr(লিবসি_সারিফ_ফলাফল) % 97); cnt = cnt + 1;
     acc = acc + (fn_addr(libc_gonit_prakritik_log_vitti) % 97); cnt = cnt + 1;
     acc = acc + (fn_addr(লিবসি_গণিত_প্রাকৃতিক_লগ_ভিত্তি) % 97); cnt = cnt + 1;
     acc = acc + (fn_addr(libc_gonit_dui_vitti_log_e) % 97); cnt = cnt + 1;

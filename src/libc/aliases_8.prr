@@ -4,20 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_niomito_khoj_buffer_notun() -> regex_buf { onirapod { ferot libc_regex_buf_new(); } }
-onirapod kaj লিবসি_নিয়মিত_খোঁজ_বাফার_নতুন() -> regex_buf { onirapod { ferot libc_regex_buf_new(); } }
-onirapod kaj libc_niomito_khoj_buffer_thikana(p: &regex_buf) -> songkhya { onirapod { ferot libc_regex_buf_ptr(p); } }
-onirapod kaj লিবসি_নিয়মিত_খোঁজ_বাফার_ঠিকানা(p: &regex_buf) -> songkhya { onirapod { ferot libc_regex_buf_ptr(p); } }
-onirapod kaj libc_niomito_khoj_buffer_mukto(p: &regex_buf) -> songkhya { onirapod { ferot libc_regex_buf_free(p); } }
-onirapod kaj লিবসি_নিয়মিত_খোঁজ_বাফার_মুক্ত(p: &regex_buf) -> songkhya { onirapod { ferot libc_regex_buf_free(p); } }
-onirapod kaj libc_niomito_khoj_upo_dol_songkhya(p: songkhya) -> songkhya { onirapod { ferot libc_regex_buf_nsub(p); } }
-onirapod kaj লিবসি_নিয়মিত_খোঁজ_উপ_দল_সংখ্যা(p: songkhya) -> songkhya { onirapod { ferot libc_regex_buf_nsub(p); } }
-onirapod kaj libc_niomito_khoj_mil_notun() -> regmatch { onirapod { ferot libc_regmatch_new(); } }
-onirapod kaj লিবসি_নিয়মিত_খোঁজ_মিল_নতুন() -> regmatch { onirapod { ferot libc_regmatch_new(); } }
-onirapod kaj libc_niomito_khoj_mil_thikana(p: &regmatch) -> songkhya { onirapod { ferot libc_regmatch_ptr(p); } }
-onirapod kaj লিবসি_নিয়মিত_খোঁজ_মিল_ঠিকানা(p: &regmatch) -> songkhya { onirapod { ferot libc_regmatch_ptr(p); } }
-onirapod kaj libc_niomito_khoj_mil_mukto(p: &regmatch) -> songkhya { onirapod { ferot libc_regmatch_free(p); } }
-onirapod kaj লিবসি_নিয়মিত_খোঁজ_মিল_মুক্ত(p: &regmatch) -> songkhya { onirapod { ferot libc_regmatch_free(p); } }
 onirapod kaj libc_niomito_khoj_mil_shuru(p: songkhya) -> songkhya { onirapod { ferot libc_regmatch_so(p); } }
 onirapod kaj লিবসি_নিয়মিত_খোঁজ_মিল_শুরু(p: songkhya) -> songkhya { onirapod { ferot libc_regmatch_so(p); } }
 onirapod kaj libc_niomito_khoj_mil_shesh(p: songkhya) -> songkhya { onirapod { ferot libc_regmatch_eo(p); } }
@@ -366,3 +352,15 @@ onirapod kaj libc_kora_ber_howa(verdict: songkhya, strict: songkhya) -> songkhya
 onirapod kaj লিবসি_কড়া_বের_হওয়া(verdict: songkhya, strict: songkhya) -> songkhya { onirapod { ferot libc_check_strict_exit(verdict, strict); } }
 onirapod kaj libc_folder_jachai_koro(path: songkhya, scan: songkhya, json: songkhya, quiet: songkhya) -> songkhya { onirapod { ferot libc_check_walk(path, scan, json, quiet); } }
 onirapod kaj লিবসি_ফোল্ডার_যাচাই_করো(path: songkhya, scan: songkhya, json: songkhya, quiet: songkhya) -> songkhya { onirapod { ferot libc_check_walk(path, scan, json, quiet); } }
+onirapod kaj libc_govirota_jachai_koro(path: songkhya, rep: songkhya, depth: songkhya) -> songkhya { onirapod { ferot libc_check_audit_depth(path, rep, depth); } }
+onirapod kaj লিবসি_গভীরতা_যাচাই_করো(path: songkhya, rep: songkhya, depth: songkhya) -> songkhya { onirapod { ferot libc_check_audit_depth(path, rep, depth); } }
+onirapod kaj libc_tolashi_baad_dao(scan: songkhya, pattern: songkhya) -> songkhya { onirapod { ferot libc_check_scan_exclude(scan, pattern); } }
+onirapod kaj লিবসি_তল্লাশি_বাদ_দাও(scan: songkhya, pattern: songkhya) -> songkhya { onirapod { ferot libc_check_scan_exclude(scan, pattern); } }
+onirapod kaj libc_tolashi_govirota(scan: songkhya, depth: songkhya) -> songkhya { onirapod { ferot libc_check_scan_depth(scan, depth); } }
+onirapod kaj লিবসি_তল্লাশি_গভীরতা(scan: songkhya, depth: songkhya) -> songkhya { onirapod { ferot libc_check_scan_depth(scan, depth); } }
+onirapod kaj libc_sarif_shuru() -> songkhya { onirapod { ferot libc_check_sarif_header(); } }
+onirapod kaj লিবসি_সারিফ_শুরু() -> songkhya { onirapod { ferot libc_check_sarif_header(); } }
+onirapod kaj libc_sarif_sesh() -> songkhya { onirapod { ferot libc_check_sarif_footer(); } }
+onirapod kaj লিবসি_সারিফ_শেষ() -> songkhya { onirapod { ferot libc_check_sarif_footer(); } }
+onirapod kaj libc_sarif_folafol(path: songkhya, rep: songkhya) -> songkhya { onirapod { ferot libc_check_sarif_result(path, rep); } }
+onirapod kaj লিবসি_সারিফ_ফলাফল(path: songkhya, rep: songkhya) -> songkhya { onirapod { ferot libc_check_sarif_result(path, rep); } }

@@ -373,13 +373,13 @@ ln -s sub "$TMP/tree/linkdir"
 run_tool -r "$TMP/tree"
 expect_rc "recursive tree" 2
 expect_contains "recursive tree" \
-  "summary: safe=2 warning=1 unsafe=1 malformed=0 skipped=2 symlink_dirs=1 capped=0 audited=4 strict=0 worst=UNSAFE"
+  "summary: safe=2 warning=1 unsafe=1 malformed=0 skipped=2 excluded=0 symlink_dirs=1 capped=0 audited=4 strict=0 worst=UNSAFE"
 expect_contains "recursive tree" "worst offenders:"
 expect_matches "recursive tree" "^- UNSAFE risk=[0-9]+ $TMP/tree/unsafe\$"
 run_tool --json --recursive "$TMP/tree"
 expect_rc "recursive tree json" 2
 expect_contains "recursive tree json" \
-  '"summary":{"safe":2,"warning":1,"unsafe":1,"malformed":0,"skipped":2,"symlink_dirs":1,"capped":0,"audited":4,"strict":0,"worst":"UNSAFE"}'
+  '"summary":{"safe":2,"warning":1,"unsafe":1,"malformed":0,"skipped":2,"excluded":0,"symlink_dirs":1,"capped":0,"audited":4,"strict":0,"worst":"UNSAFE"}'
 run_tool --quiet -r "$TMP/tree"
 expect_rc "recursive quiet" 2
 expect_contains "recursive quiet" "summary: safe=2"
@@ -407,6 +407,139 @@ expect_contains "help" "--quiet"
 run_tool --bogus-option
 expect_rc "unknown option" 3
 expect_contains "unknown option" "unknown option: --bogus-option"
+
+# --- Step 11: transitive graph (chain + cycle) ----------
+# main -> libchain (safe) -> libdanger (gets/system):
+# WARNING at default depth, SAFE at --depth 1 and 0.
+if cc -shared -fPIC -O2 -fstack-protector-strong \
+     -D_FORTIFY_SOURCE=2 -o "$TMP/libchain.so" \
+     "$FIX/libchain.c" -L"$TMP" -ldanger \
+     -Wl,-rpath,'$ORIGIN' 2>"$TMP/build-libchain.log"; then
+  pass "build libchain.so"
+else
+  fail "build libchain.so"
+  cat "$TMP/build-libchain.log"
+fi
+build_fixture libchainmain "$TMP/need-chain" \
+  -O2 -fPIE -pie -fstack-protector-strong \
+  -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now \
+  -L"$TMP" -lchain -Wl,-rpath,'$ORIGIN'
+run_tool "$TMP/need-chain"
+expect_rc "graph chain depth-default" 1
+expect_contains "graph chain depth-default" "verdict: WARNING"
+expect_matches "graph chain depth-default" \
+  '\[d1\] libchain\.so -> .*crit=0 high=0'
+expect_matches "graph chain depth-default" \
+  '\[d2\] libdanger\.so -> .*crit=1 high=1'
+run_tool --json "$TMP/need-chain"
+expect_rc "graph chain json" 1
+expect_contains "graph chain json" '"graph_critical":1'
+expect_contains "graph chain json" '"graph_high":1'
+expect_contains "graph chain json" '"graph_nodes":3'
+expect_contains "graph chain json" '"graph_depth":2'
+expect_contains "graph chain json" '"missing":0'
+run_tool --depth 1 "$TMP/need-chain"
+expect_rc "graph chain depth1" 0
+expect_contains "graph chain depth1" "verdict: SAFE"
+expect_not_contains "graph chain depth1" "libdanger"
+run_tool --depth 0 "$TMP/need-chain"
+expect_rc "graph chain depth0" 0
+expect_contains "graph chain depth0" "verdict: SAFE"
+expect_not_contains "graph chain depth0" "graph:"
+# Cycle A <-> B (B imports system): terminates via the
+# visited-set guard, WARNING from depth-2 danger.
+if cc -shared -fPIC -w -O0 -fno-stack-protector \
+     -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 \
+     -o "$TMP/libcyc_b.so" "$FIX/libcyc_b.c" \
+     2>"$TMP/build-libcyc_b.log" &&
+   cc -shared -fPIC -O2 -fstack-protector-strong \
+     -D_FORTIFY_SOURCE=2 -o "$TMP/libcyc_a.so" \
+     "$FIX/libcyc_a.c" -L"$TMP" -lcyc_b \
+     -Wl,-rpath,'$ORIGIN' 2>"$TMP/build-libcyc_a.log" &&
+   cc -shared -fPIC -w -O0 -fno-stack-protector \
+     -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 \
+     -o "$TMP/libcyc_b.so" "$FIX/libcyc_b.c" \
+     -L"$TMP" -lcyc_a -Wl,-rpath,'$ORIGIN' \
+     2>"$TMP/build-libcyc_b2.log"; then
+  pass "build libcyc_a.so + libcyc_b.so (cycle)"
+else
+  fail "build libcyc_a.so + libcyc_b.so (cycle)"
+  cat "$TMP/build-libcyc_b.log" "$TMP/build-libcyc_a.log" \
+      "$TMP/build-libcyc_b2.log" 2>/dev/null || true
+fi
+build_fixture libcycmain "$TMP/need-cycle" \
+  -O2 -fPIE -pie -fstack-protector-strong \
+  -D_FORTIFY_SOURCE=2 -Wl,-z,relro,-z,now \
+  -L"$TMP" -lcyc_a -Wl,-rpath,'$ORIGIN'
+run_tool "$TMP/need-cycle"
+expect_rc "graph cycle" 1
+expect_contains "graph cycle" "verdict: WARNING"
+expect_matches "graph cycle" \
+  '\[d2\] libcyc_b\.so -> .*crit=0 high=1'
+expect_contains "graph cycle" "already visited (cycle guard)"
+
+# --- Step 11: --exclude in recursive scan -----------------
+run_tool -r --exclude unsafe --exclude '*.md' "$TMP/tree"
+expect_rc "exclude tree" 1
+expect_contains "exclude tree" \
+  "summary: safe=2 warning=1 unsafe=0 malformed=0 skipped=1 excluded=2 symlink_dirs=1 capped=0 audited=3 strict=0 worst=WARNING"
+run_tool -r --exclude sub "$TMP/tree"
+expect_rc "exclude dir" 2
+expect_contains "exclude dir" \
+  "summary: safe=1 warning=1 unsafe=1 malformed=0 skipped=1 excluded=1 symlink_dirs=1 capped=0 audited=3 strict=0 worst=UNSAFE"
+run_tool --json -r --exclude unsafe "$TMP/tree"
+expect_rc "exclude json" 1
+expect_contains "exclude json" '"excluded":1'
+
+# --- Step 11: SARIF output --------------------------------
+run_tool --format sarif "$TMP/unsafe"
+expect_rc "sarif unsafe" 2
+expect_contains "sarif unsafe" '"version":"2.1.0"'
+expect_contains "sarif unsafe" '"name":"libc-check"'
+expect_contains "sarif unsafe" '"ruleId":"libc-check/unsafe"'
+expect_contains "sarif unsafe" '"level":"error"'
+expect_contains "sarif unsafe" "\"uri\":\"$TMP/unsafe\""
+run_tool --format sarif "$TMP/safe"
+expect_rc "sarif safe" 0
+expect_contains "sarif safe" '"results":['
+expect_not_contains "sarif safe" '"ruleId":"libc-check/unsafe","level"'
+run_tool --format sarif -r "$TMP/tree"
+expect_rc "sarif tree" 2
+expect_contains "sarif tree" '"ruleId":"libc-check/unsafe"'
+expect_contains "sarif tree" '"ruleId":"libc-check/warning"'
+expect_not_contains "sarif tree" "summary:"
+run_tool --format sarif "$TMP/warning" "$TMP/unsafe"
+expect_rc "sarif multi" 2
+expect_contains "sarif multi" '"ruleId":"libc-check/warning"'
+expect_contains "sarif multi" '"ruleId":"libc-check/unsafe"'
+if command -v jq >/dev/null 2>&1; then
+  if jq -e '.version == "2.1.0" and (.runs[0].results | length) == 2' \
+       "$TMP/cur.out" >/dev/null; then
+    pass "sarif multi valid JSON (jq, 2 results)"
+  else
+    fail "sarif multi valid JSON (jq, 2 results)"
+    cat "$TMP/cur.out"
+  fi
+else
+  echo "jq unavailable: sarif JSON validity soft-skipped"
+fi
+
+# --- Step 11: invalid option values -----------------------
+run_tool --depth 99 "$TMP/safe"
+expect_rc "depth too large" 3
+run_tool --depth abc "$TMP/safe"
+expect_rc "depth not numeric" 3
+run_tool --depth
+expect_rc "depth missing value" 3
+run_tool --format yaml "$TMP/safe"
+expect_rc "format invalid" 3
+run_tool --exclude
+expect_rc "exclude missing value" 3
+run_tool --help
+expect_rc "help step11" 0
+expect_contains "help step11" "--depth"
+expect_contains "help step11" "--exclude"
+expect_contains "help step11" "--format"
 
 # --- aarch64 cross build (soft) ----------------------------
 if command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then

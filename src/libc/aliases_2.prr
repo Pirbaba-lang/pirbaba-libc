@@ -4,8 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_nothi_dhara_khali_koro(stream: songkhya) -> songkhya { onirapod { ferot libc_fflush(stream); } }
-onirapod kaj লিবসি_নথি_ধারা_খালি_করো(stream: songkhya) -> songkhya { onirapod { ferot libc_fflush(stream); } }
 onirapod kaj libc_nothi_dhara_okkhor_nao(stream: songkhya) -> songkhya { onirapod { ferot libc_fgetc(stream); } }
 onirapod kaj লিবসি_নথি_ধারা_অক্ষর_নাও(stream: songkhya) -> songkhya { onirapod { ferot libc_fgetc(stream); } }
 onirapod kaj libc_nothi_dhara_lekha_nao(s: songkhya, size: songkhya, stream: songkhya) -> songkhya { onirapod { ferot libc_fgets(s, size, stream); } }
@@ -368,3 +366,7 @@ onirapod kaj libc_opekkha_second_man(p: songkhya) -> songkhya { onirapod { ferot
 onirapod kaj লিবসি_অপেক্ষা_সেকেন্ড_মান(p: songkhya) -> songkhya { onirapod { ferot libc_linger_secs(p); } }
 onirapod kaj libc_opekkha_bikalpa_akar() -> songkhya { onirapod { ferot libc_linger_size(); } }
 onirapod kaj লিবসি_অপেক্ষা_বিকল্প_আকার() -> songkhya { onirapod { ferot libc_linger_size(); } }
+onirapod kaj libc_nothi_shokto_jora_banao(oldp: songkhya, newp: songkhya) -> songkhya { onirapod { ferot libc_link(oldp, newp); } }
+onirapod kaj লিবসি_নথি_শক্ত_জোড়া_বানাও(oldp: songkhya, newp: songkhya) -> songkhya { onirapod { ferot libc_link(oldp, newp); } }
+onirapod kaj libc_nothi_shokto_jora_banao_folder_theke(olddir: songkhya, oldp: songkhya, newdir: songkhya, newp: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_linkat(olddir, oldp, newdir, newp, flags); } }
+onirapod kaj লিবসি_নথি_শক্ত_জোড়া_বানাও_ফোল্ডার_থেকে(olddir: songkhya, oldp: songkhya, newdir: songkhya, newp: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_linkat(olddir, oldp, newdir, newp, flags); } }

@@ -4,10 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_nothi_shokto_jora_banao(oldp: songkhya, newp: songkhya) -> songkhya { onirapod { ferot libc_link(oldp, newp); } }
-onirapod kaj লিবসি_নথি_শক্ত_জোড়া_বানাও(oldp: songkhya, newp: songkhya) -> songkhya { onirapod { ferot libc_link(oldp, newp); } }
-onirapod kaj libc_nothi_shokto_jora_banao_folder_theke(olddir: songkhya, oldp: songkhya, newdir: songkhya, newp: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_linkat(olddir, oldp, newdir, newp, flags); } }
-onirapod kaj লিবসি_নথি_শক্ত_জোড়া_বানাও_ফোল্ডার_থেকে(olddir: songkhya, oldp: songkhya, newdir: songkhya, newp: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_linkat(olddir, oldp, newdir, newp, flags); } }
 onirapod kaj libc_soket_shona_shuru_koro(fd: songkhya, backlog: songkhya) -> songkhya { onirapod { ferot libc_listen(fd, backlog); } }
 onirapod kaj লিবসি_সকেট_শোনা_শুরু_করো(fd: songkhya, backlog: songkhya) -> songkhya { onirapod { ferot libc_listen(fd, backlog); } }
 onirapod kaj libc_sholo_bit_man_poro(p: songkhya, byte_off: songkhya) -> songkhya { onirapod { ferot libc_load16(p, byte_off); } }
@@ -368,3 +364,9 @@ onirapod kaj libc_suta_shorter_bisheshotter_prokriya_bhag_bosao(attr: songkhya, 
 onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্যের_প্রক্রিয়া_ভাগ_বসাও(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_setpshared(attr, pshared); } }
 onirapod kaj libc_suta_shorter_bisheshotter_akar() -> songkhya { onirapod { ferot libc_pthread_condattr_size(); } }
 onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্যের_আকার() -> songkhya { onirapod { ferot libc_pthread_condattr_size(); } }
+onirapod kaj libc_suta_banao_shorashori(thread: songkhya, attr: songkhya, start: songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_pthread_create(thread, attr, start, arg); } }
+onirapod kaj লিবসি_সুতা_বানাও_সরাসরি(thread: songkhya, attr: songkhya, start: songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_pthread_create(thread, attr, start, arg); } }
+onirapod kaj libc_suta_soman_ki(t1: songkhya, t2: songkhya) -> songkhya { onirapod { ferot libc_pthread_equal(t1, t2); } }
+onirapod kaj লিবসি_সুতা_সমান_কি(t1: songkhya, t2: songkhya) -> songkhya { onirapod { ferot libc_pthread_equal(t1, t2); } }
+onirapod kaj libc_suta_theke_beriye_jao(retval: songkhya) -> songkhya { onirapod { ferot libc_pthread_exit(retval); } }
+onirapod kaj লিবসি_সুতা_থেকে_বেরিয়ে_যাও(retval: songkhya) -> songkhya { onirapod { ferot libc_pthread_exit(retval); } }

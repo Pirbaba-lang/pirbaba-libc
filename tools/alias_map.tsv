@@ -1453,3 +1453,9 @@ libc_check_scan_print	jachai_tolashi_chhapao	যাচাই_তল্লাশ�
 libc_check_is_elf	elf_ki	এলফ_কি
 libc_check_strict_exit	kora_ber_howa	কড়া_বের_হওয়া
 libc_check_walk	folder_jachai_koro	ফোল্ডার_যাচাই_করো
+libc_check_audit_depth	govirota_jachai_koro	গভীরতা_যাচাই_করো
+libc_check_scan_exclude	tolashi_baad_dao	তল্লাশি_বাদ_দাও
+libc_check_scan_depth	tolashi_govirota	তল্লাশি_গভীরতা
+libc_check_sarif_header	sarif_shuru	সারিফ_শুরু
+libc_check_sarif_footer	sarif_sesh	সারিফ_শেষ
+libc_check_sarif_result	sarif_folafol	সারিফ_ফলাফল

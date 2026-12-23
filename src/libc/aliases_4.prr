@@ -4,12 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_suta_banao_shorashori(thread: songkhya, attr: songkhya, start: songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_pthread_create(thread, attr, start, arg); } }
-onirapod kaj লিবসি_সুতা_বানাও_সরাসরি(thread: songkhya, attr: songkhya, start: songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_pthread_create(thread, attr, start, arg); } }
-onirapod kaj libc_suta_soman_ki(t1: songkhya, t2: songkhya) -> songkhya { onirapod { ferot libc_pthread_equal(t1, t2); } }
-onirapod kaj লিবসি_সুতা_সমান_কি(t1: songkhya, t2: songkhya) -> songkhya { onirapod { ferot libc_pthread_equal(t1, t2); } }
-onirapod kaj libc_suta_theke_beriye_jao(retval: songkhya) -> songkhya { onirapod { ferot libc_pthread_exit(retval); } }
-onirapod kaj লিবসি_সুতা_থেকে_বেরিয়ে_যাও(retval: songkhya) -> songkhya { onirapod { ferot libc_pthread_exit(retval); } }
 onirapod kaj libc_suta_cpu_ghori_songkhya_nao(thread: songkhya, clockid: songkhya) -> songkhya { onirapod { ferot libc_pthread_getcpuclockid(thread, clockid); } }
 onirapod kaj লিবসি_সুতা_সিপিইউ_ঘড়ি_সংখ্যা_নাও(thread: songkhya, clockid: songkhya) -> songkhya { onirapod { ferot libc_pthread_getcpuclockid(thread, clockid); } }
 onirapod kaj libc_suta_nijossho_tothyo_nao(key: songkhya) -> songkhya { onirapod { ferot libc_pthread_getspecific(key); } }
@@ -368,3 +362,11 @@ onirapod kaj libc_domain_nam_bosao(name: songkhya, len: songkhya) -> songkhya { 
 onirapod kaj লিবসি_ডোমেইন_নাম_বসাও(name: songkhya, len: songkhya) -> songkhya { onirapod { ferot libc_setdomainname(name, len); } }
 onirapod kaj libc_karjokori_dol_id_bosao(gid: songkhya) -> songkhya { onirapod { ferot libc_setegid(gid); } }
 onirapod kaj লিবসি_কার্যকরী_দল_আইডি_বসাও(gid: songkhya) -> songkhya { onirapod { ferot libc_setegid(gid); } }
+onirapod kaj libc_poribesh_man_bosao(name: songkhya, val: songkhya, overwrite: songkhya) -> songkhya { onirapod { ferot libc_setenv(name, val, overwrite); } }
+onirapod kaj লিবসি_পরিবেশ_মান_বসাও(name: songkhya, val: songkhya, overwrite: songkhya) -> songkhya { onirapod { ferot libc_setenv(name, val, overwrite); } }
+onirapod kaj libc_karjokori_baboharkari_id_bosao(uid: songkhya) -> songkhya { onirapod { ferot libc_seteuid(uid); } }
+onirapod kaj লিবসি_কার্যকরী_ব্যবহারকারী_আইডি_বসাও(uid: songkhya) -> songkhya { onirapod { ferot libc_seteuid(uid); } }
+onirapod kaj libc_dol_id_bosao(gid: songkhya) -> songkhya { onirapod { ferot libc_setgid(gid); } }
+onirapod kaj লিবসি_দল_আইডি_বসাও(gid: songkhya) -> songkhya { onirapod { ferot libc_setgid(gid); } }
+onirapod kaj libc_dol_talika_bosao(size: songkhya, list: songkhya) -> songkhya { onirapod { ferot libc_setgroups(size, list); } }
+onirapod kaj লিবসি_দল_তালিকা_বসাও(size: songkhya, list: songkhya) -> songkhya { onirapod { ferot libc_setgroups(size, list); } }

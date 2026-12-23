@@ -1,4 +1,44 @@
 # Changelog
+## 0.11.0 — Step 11 (2026-12-23)
+
+libc-check transitive graph + exclude + SARIF on
+released Pirbaba 0.13.1 (LC1-LC29 workarounds stay).
+Freeze/publish remains a main-chat gate.
+
+- Transitive needed-library graph: each resolved
+  library's own DT_NEEDED followed to a depth cap
+  (default 4, `--depth N` 0..16; 0 = no graph,
+  1 = Step 10 behaviour), visited-set cycle guard
+  (libA <-> libB terminates, already-visited lines),
+  node cap 256 with stated truncation + WARNING
+  floor. Per-node `[dN]` depth in graph lines;
+  missing/dangerous verdict impact at any depth;
+  JSON gains graph_nodes/graph_depth. Resolution
+  per node via its own RPATH/RUNPATH ($ORIGIN =
+  node dir) + system dirs; LD_LIBRARY_PATH still
+  not consulted, RUNPATH not inherited.
+- `--exclude PATTERN` (repeatable, fnmatch via
+  pirbaba-libc, full path or basename) for
+  recursive scan: files not audited, directories
+  not descended, counted as `excluded` in summary
+  human + JSON (summary lines gained excluded=N).
+- `--format human|json|sarif`: minimal SARIF 2.1.0
+  for code-scanning (rules libc-check/unsafe,
+  warning, malformed; one result per non-SAFE
+  file; no summary line). `--json` stays as alias.
+  Invalid --depth/--format/--exclude values exit 3.
+- New API (6 wrappers, Banglish+Bangla aliased;
+  wrappers 1522 -> 1528, aliases 1528/1528 + 307
+  const, 1:1:1 held; alias_check 3536 refs):
+  audit_depth, scan_exclude, scan_depth,
+  sarif_header/footer/result. Cases 1014 -> 1029.
+  Differential 935/935 and platform 562x4 unchanged;
+  Step 9-10 fixture verdicts unchanged.
+- Honest limits: static analysis only, SAFE is not
+  proof of no bugs/malware, graph name-based
+  depth/node-capped, SARIF verdict-level rules
+  only (docs/CHECK.md).
+
 ## 0.10.0 — Step 10 (2026-12-23)
 
 libc-check hardening on released Pirbaba 0.13.1

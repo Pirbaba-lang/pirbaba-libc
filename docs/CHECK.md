@@ -1,4 +1,4 @@
-# libc-check — C binary safety auditor (Step 9-10)
+# libc-check — C binary safety auditor (Step 9-11)
 
 User direction (2026-12-23): *"any type of binary of c
 it check if it safe or unsafe"*. `tools/libc-check`
@@ -11,7 +11,9 @@ audit API is `src/libc/check.prr`
 ## Usage
 
 ```
-libc-check [--json] [--strict] [--quiet]
+libc-check [--json] [--format human|json|sarif]
+           [--depth N] [--exclude PATTERN]
+           [--strict] [--quiet]
            [-r|--recursive] <binary-or-dir> [more...]
 ```
 
@@ -47,6 +49,30 @@ Step 10 modes:
   is unchanged; the summary records `strict=1`.
 - **`--quiet`** prints only non-SAFE file reports
   plus the summary.
+
+Step 11 modes (options apply to paths after them;
+put options before paths):
+
+- **`--depth N`** needed-library graph depth cap,
+  0..16, default 4. `--depth 0` disables the graph,
+  `--depth 1` is the Step 10 one-level behaviour.
+  Invalid/missing values exit 3.
+- **`--exclude PATTERN`** (repeatable) recursive
+  scan only: `fnmatch` pattern matched against the
+  full path and the basename; matching files are
+  not audited and matching directories are not
+  descended. Counted as `excluded` in the summary
+  (human + JSON), separate from `skipped`.
+- **`--format human|json|sarif`** output format
+  (`--json` = `--format json`). SARIF is a minimal
+  SARIF 2.1.0 log for code-scanning ingestion: one
+  run, tool `libc-check` 0.11.0, rules
+  `libc-check/unsafe` (error), `libc-check/warning`
+  (warning), `libc-check/malformed` (error), one
+  result per non-SAFE file (SAFE files produce no
+  result), `artifactLocation.uri` = path as given.
+  No summary line is printed in SARIF mode; exit
+  code is still the worst verdict.
 
 ## What it parses
 
@@ -95,27 +121,47 @@ truncated/text/empty fixtures).
   pirbaba-libc known surface (783 bound extern names,
   listed up to 20).
 
-## Needed-library graph (Step 10, one level)
+## Needed-library graph (Step 10-11, transitive)
 
-Every audit resolves each `DT_NEEDED` one level:
+Every audit resolves each `DT_NEEDED`, then
+(Step 11) each resolved library's own `DT_NEEDED`,
+transitively to the depth cap (default 4, `--depth`;
+direct libraries are depth 1, shown as `[d1]`,
+`[d2]`, ... in the graph section). Each unique
+resolved path (or missing name) is processed once:
+repeats print `already visited (cycle guard)`, so
+library cycles (libA <-> libB) terminate. Node cap
+256 unique libraries; hitting it truncates
+expansion with a stated reason and floors WARNING.
+Resolution per node uses that node's own
+`DT_RPATH`/`DT_RUNPATH` (`$ORIGIN` = that node's
+directory):
 `DT_RPATH`/`DT_RUNPATH` entries first (`$ORIGIN` /
 `${ORIGIN}` expanded to the binary's directory,
 empty entry = current directory), then standard
 system dirs (`/lib/x86_64-linux-gnu`,
 `/usr/lib/x86_64-linux-gnu`, `/lib64`, `/usr/lib64`,
 `/lib`, `/usr/lib`, `/usr/local/lib`).
-`LD_LIBRARY_PATH` is deliberately not consulted.
+`LD_LIBRARY_PATH` is deliberately not consulted,
+and the audited binary's RUNPATH is not inherited
+by transitive nodes (matching ld.so RUNPATH
+semantics; DT_RPATH transitivity is not modelled).
 A needed name containing `/` is used as-is. The
 report's `graph:` section lists each library as
-resolved path + its own CRITICAL/HIGH/MEDIUM import
-counts, `MISSING`, or `arch-mismatch` (resolved
-library for another `e_machine`; imports not
-counted). JSON carries `missing`, `resolved`,
-`graph_critical`, `graph_high`, `graph_medium`
-(the graph counts cover non-system libraries only).
+`[dN] name -> resolved path` + its own
+CRITICAL/HIGH/MEDIUM import counts, `MISSING`,
+`arch-mismatch` (resolved library for another
+`e_machine`; imports not counted, not expanded), or
+`already visited (cycle guard)`. JSON carries
+`missing`, `resolved`, `graph_critical`,
+`graph_high`, `graph_medium` (aggregated over all
+depths, non-system libraries only), `graph_nodes`
+(unique libraries processed) and `graph_depth`
+(deepest level reached).
 
-Verdict impact, exact: a **missing** needed library
-floors the verdict at WARNING (+10 risk each).
+Verdict impact, exact, at any depth: a **missing**
+needed library floors the verdict at WARNING
+(+10 risk each, counted once per unique name).
 CRITICAL/HIGH imports inside a resolved
 **non-system** library (outside `/lib`, `/lib64`,
 `/usr/lib`, `/usr/lib64`, `/usr/local/lib`) floor
@@ -123,9 +169,8 @@ WARNING (+15 risk). Dangerous imports inside a
 **system** library are printed informationally and
 do not move the verdict — that is the platform
 baseline every binary shares (libc itself), not a
-property of the audited binary. One level only: a
-needed library's own `DT_NEEDED` is not followed,
-so transitive danger is out of scope.
+property of the audited binary. Graph node-cap
+truncation floors WARNING.
 
 ## Own binaries verdict UNSAFE (measured, LC29)
 
@@ -192,8 +237,19 @@ counts), recursive tree (safe+warning+unsafe+text+
 subdir+symlink-to-dir → exact summary counts and
 exit 2, JSON summary exact, quiet suppresses SAFE
 reports), strict exit mapping, quiet summary,
-help/unknown-option handling. Step 9 fixture
-verdicts are unchanged.
+help/unknown-option handling. Step 11 fixtures:
+transitive chain (main -> safe libchain -> danger
+libdanger: WARNING default depth with `[d2]` graph
+line and exact JSON graph_nodes/graph_depth, SAFE
+at `--depth 1` and `--depth 0`), library cycle
+A <-> B with system import in B (terminates,
+cycle-guard line, WARNING), `--exclude` file/dir/
+basename patterns with exact summary counts,
+SARIF unsafe/safe/recursive/multi-file (rule ids,
+levels, uri, no summary; JSON validity via jq when
+present), invalid `--depth`/`--format`/`--exclude`
+values exit 3. Step 9-10 fixture verdicts are
+unchanged (summary lines gained `excluded=0`).
 
 ## Honest limits
 
@@ -204,8 +260,12 @@ Packed/obfuscated binaries, dlopen'd payloads,
 syscall-only code, and logic bugs are out of scope.
 Import presence is not exploitability; absence is not
 safety. Static binaries cannot be import-audited.
-The needed-library graph is one level, name-based
-(no ld.so cache, no `LD_LIBRARY_PATH`, no transitive
-closure, arch-mismatched resolutions reported not
-counted). Recursive scan caps (depth/files/entries)
-truncate with a stated reason, never silently.
+The needed-library graph is name-based (no ld.so
+cache, no `LD_LIBRARY_PATH`, no DT_RPATH
+transitivity, arch-mismatched resolutions reported
+not counted and not expanded), depth-capped
+(default 4) and node-capped (256) with stated
+truncation. SARIF results carry verdict-level
+rules only, not per-import locations. Recursive
+scan caps (depth/files/entries) truncate with a
+stated reason, never silently.

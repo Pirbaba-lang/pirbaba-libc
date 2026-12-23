@@ -4,16 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_bistarito_file_buffer_notun() -> statx_buf { onirapod { ferot libc_statx_buf_new(); } }
-onirapod kaj লিবসি_বিস্তারিত_ফাইল_বাফার_নতুন() -> statx_buf { onirapod { ferot libc_statx_buf_new(); } }
-onirapod kaj libc_bistarito_file_buffer_thikana(p: &statx_buf) -> songkhya { onirapod { ferot libc_statx_buf_ptr(p); } }
-onirapod kaj লিবসি_বিস্তারিত_ফাইল_বাফার_ঠিকানা(p: &statx_buf) -> songkhya { onirapod { ferot libc_statx_buf_ptr(p); } }
-onirapod kaj libc_bistarito_file_bodoler_somoy(p: songkhya) -> songkhya { onirapod { ferot libc_statx_ctime(p); } }
-onirapod kaj লিবসি_বিস্তারিত_ফাইল_বদলের_সময়(p: songkhya) -> songkhya { onirapod { ferot libc_statx_ctime(p); } }
-onirapod kaj libc_bistarito_file_dol_porichoy(p: songkhya) -> songkhya { onirapod { ferot libc_statx_gid(p); } }
-onirapod kaj লিবসি_বিস্তারিত_ফাইল_দল_পরিচয়(p: songkhya) -> songkhya { onirapod { ferot libc_statx_gid(p); } }
-onirapod kaj libc_bistarito_file_inode_porichoy(p: songkhya) -> songkhya { onirapod { ferot libc_statx_ino(p); } }
-onirapod kaj লিবসি_বিস্তারিত_ফাইল_আইনোড_পরিচয়(p: songkhya) -> songkhya { onirapod { ferot libc_statx_ino(p); } }
 onirapod kaj libc_bistarito_file_mukhosh(p: songkhya) -> songkhya { onirapod { ferot libc_statx_mask(p); } }
 onirapod kaj লিবসি_বিস্তারিত_ফাইল_মুখোশ(p: songkhya) -> songkhya { onirapod { ferot libc_statx_mask(p); } }
 onirapod kaj libc_bistarito_file_dhoron_onumoti(p: songkhya) -> songkhya { onirapod { ferot libc_statx_mode(p); } }
@@ -368,3 +358,15 @@ onirapod kaj libc_bessel_y_shunno(x: doshomik64) -> doshomik64 { onirapod { dhor
 onirapod kaj লিবসি_বেসেল_ওয়াই_শূন্য(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_y0(x); ferot r; } }
 onirapod kaj libc_bessel_y_shunno_chhoto_doshomik(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_y0f(x); ferot r; } }
 onirapod kaj লিবসি_বেসেল_ওয়াই_শূন্য_ছোট_দশমিক(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_y0f(x); ferot r; } }
+onirapod kaj libc_bessel_y_ek(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_y1(x); ferot r; } }
+onirapod kaj লিবসি_বেসেল_ওয়াই_এক(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_y1(x); ferot r; } }
+onirapod kaj libc_bessel_y_ek_chhoto_doshomik(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_y1f(x); ferot r; } }
+onirapod kaj লিবসি_বেসেল_ওয়াই_এক_ছোট_দশমিক(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_y1f(x); ferot r; } }
+onirapod kaj libc_bessel_y_en(n: songkhya, x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_yn(n, x); ferot r; } }
+onirapod kaj লিবসি_বেসেল_ওয়াই_এন(n: songkhya, x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = libc_yn(n, x); ferot r; } }
+onirapod kaj libc_bessel_y_en_chhoto_doshomik(n: songkhya, x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_ynf(n, x); ferot r; } }
+onirapod kaj লিবসি_বেসেল_ওয়াই_এন_ছোট_দশমিক(n: songkhya, x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_ynf(n, x); ferot r; } }
+onirapod kaj libc_shunno_kora(n: songkhya) -> songkhya { onirapod { ferot libc_zeroed(n); } }
+onirapod kaj লিবসি_শূন্য_করা(n: songkhya) -> songkhya { onirapod { ferot libc_zeroed(n); } }
+onirapod kaj libc_moncho_sonkhya() -> songkhya { onirapod { ferot libc_platform_count(); } }
+onirapod kaj লিবসি_মঞ্চ_সংখ্যা() -> songkhya { onirapod { ferot libc_platform_count(); } }
