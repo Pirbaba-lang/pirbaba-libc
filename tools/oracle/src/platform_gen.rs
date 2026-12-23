@@ -995,7 +995,7 @@ pub const PLATFORM_VALUES: [[i64; 4]; 545] = [
     [4, 4, 4, 4],
     [8, 8, 8, 8],
     [16, 16, 16, 16],
-    [2147483648, 2147483648, 2147483648, 2147483648],
+    [-2147483648, -2147483648, -2147483648, -2147483648],
     [1073741824, 1073741824, 1073741824, 1073741824],
     [0, 0, 0, 0],
     [1, 1, 1, 1],
@@ -1096,553 +1096,568 @@ pub const PLATFORM_VALUES: [[i64; 4]; 545] = [
     [2147483648, 2147483648, 2147483648, 2147483648],
 ];
 pub fn oracle_values() -> Vec<i64> {
-    vec![
-        (libc::c_char::MIN < 0) as i64,
-        (libc::wchar_t::MIN < 0) as i64,
-        core::mem::size_of::<libc::c_char>() as i64,
-        core::mem::size_of::<libc::c_short>() as i64,
-        core::mem::size_of::<libc::c_int>() as i64,
-        core::mem::size_of::<libc::c_long>() as i64,
-        core::mem::size_of::<libc::c_longlong>() as i64,
-        core::mem::size_of::<libc::size_t>() as i64,
-        core::mem::size_of::<libc::ssize_t>() as i64,
-        core::mem::size_of::<libc::off_t>() as i64,
-        core::mem::size_of::<libc::time_t>() as i64,
-        core::mem::size_of::<libc::clock_t>() as i64,
-        core::mem::size_of::<libc::pid_t>() as i64,
-        core::mem::size_of::<libc::uid_t>() as i64,
-        core::mem::size_of::<libc::gid_t>() as i64,
-        core::mem::size_of::<libc::mode_t>() as i64,
-        core::mem::size_of::<libc::socklen_t>() as i64,
-        core::mem::size_of::<libc::wchar_t>() as i64,
-        PLATFORM_VALUES[18][PLATFORM_COL],
-        core::mem::size_of::<libc::dev_t>() as i64,
-        core::mem::size_of::<libc::ino_t>() as i64,
-        core::mem::size_of::<libc::nlink_t>() as i64,
-        core::mem::size_of::<libc::blksize_t>() as i64,
-        core::mem::size_of::<libc::blkcnt_t>() as i64,
-        core::mem::size_of::<libc::pthread_t>() as i64,
-        core::mem::size_of::<libc::pthread_key_t>() as i64,
-        core::mem::size_of::<libc::sem_t>() as i64,
-        PLATFORM_VALUES[27][PLATFORM_COL],
-        PLATFORM_VALUES[28][PLATFORM_COL],
-        libc::SIGHUP as i64,
-        libc::SIGINT as i64,
-        libc::SIGQUIT as i64,
-        libc::SIGILL as i64,
-        libc::SIGTRAP as i64,
-        libc::SIGABRT as i64,
-        libc::SIGBUS as i64,
-        libc::SIGFPE as i64,
-        libc::SIGKILL as i64,
-        libc::SIGUSR1 as i64,
-        libc::SIGSEGV as i64,
-        libc::SIGUSR2 as i64,
-        libc::SIGPIPE as i64,
-        libc::SIGALRM as i64,
-        libc::SIGTERM as i64,
-        libc::SIGSTKFLT as i64,
-        libc::SIGCHLD as i64,
-        libc::SIGCONT as i64,
-        libc::SIGSTOP as i64,
-        libc::SIGTSTP as i64,
-        libc::SIGTTIN as i64,
-        libc::SIGTTOU as i64,
-        libc::SIGURG as i64,
-        libc::SIGXCPU as i64,
-        libc::SIGXFSZ as i64,
-        libc::SIGVTALRM as i64,
-        libc::SIGPROF as i64,
-        libc::SIGWINCH as i64,
-        libc::SIGIO as i64,
-        libc::SIGPWR as i64,
-        libc::SIGSYS as i64,
-        (libc::SIG_DFL as usize) as i64,
-        (libc::SIG_IGN as usize) as i64,
-        (libc::SIG_ERR as isize) as i64,
-        libc::SIG_BLOCK as i64,
-        libc::SIG_UNBLOCK as i64,
-        libc::SIG_SETMASK as i64,
-        libc::SA_NOCLDSTOP as i64,
-        libc::SA_NOCLDWAIT as i64,
-        libc::SA_SIGINFO as i64,
-        libc::SA_ONSTACK as i64,
-        libc::SA_RESTART as i64,
-        libc::SA_NODEFER as i64,
-        libc::SA_RESETHAND as i64,
-        libc::SS_ONSTACK as i64,
-        libc::SS_DISABLE as i64,
-        libc::MINSIGSTKSZ as i64,
-        libc::SIGSTKSZ as i64,
-        libc::EPERM as i64,
-        libc::ENOENT as i64,
-        libc::ESRCH as i64,
-        libc::EINTR as i64,
-        libc::EIO as i64,
-        libc::ENXIO as i64,
-        libc::E2BIG as i64,
-        libc::ENOEXEC as i64,
-        libc::EBADF as i64,
-        libc::ECHILD as i64,
-        libc::EAGAIN as i64,
-        libc::ENOMEM as i64,
-        libc::EACCES as i64,
-        libc::EFAULT as i64,
-        libc::EBUSY as i64,
-        libc::EEXIST as i64,
-        libc::EXDEV as i64,
-        libc::ENODEV as i64,
-        libc::ENOTDIR as i64,
-        libc::EISDIR as i64,
-        libc::EINVAL as i64,
-        libc::ENFILE as i64,
-        libc::EMFILE as i64,
-        libc::ENOTTY as i64,
-        libc::ETXTBSY as i64,
-        libc::EFBIG as i64,
-        libc::ENOSPC as i64,
-        libc::ESPIPE as i64,
-        libc::EROFS as i64,
-        libc::EMLINK as i64,
-        libc::EPIPE as i64,
-        libc::EDOM as i64,
-        libc::ERANGE as i64,
-        libc::EDEADLK as i64,
-        libc::ENAMETOOLONG as i64,
-        libc::ENOLCK as i64,
-        libc::ENOSYS as i64,
-        libc::ENOTEMPTY as i64,
-        libc::ELOOP as i64,
-        libc::EWOULDBLOCK as i64,
-        libc::ENOMSG as i64,
-        libc::EIDRM as i64,
-        libc::ENOSTR as i64,
-        libc::ENODATA as i64,
-        libc::ETIME as i64,
-        libc::ENOSR as i64,
-        libc::ENOLINK as i64,
-        libc::EPROTO as i64,
-        libc::EMULTIHOP as i64,
-        libc::EBADMSG as i64,
-        libc::EOVERFLOW as i64,
-        libc::EILSEQ as i64,
-        libc::ENOTSOCK as i64,
-        libc::EDESTADDRREQ as i64,
-        libc::EMSGSIZE as i64,
-        libc::EPROTOTYPE as i64,
-        libc::ENOPROTOOPT as i64,
-        libc::EPROTONOSUPPORT as i64,
-        libc::EAFNOSUPPORT as i64,
-        libc::EADDRINUSE as i64,
-        libc::EADDRNOTAVAIL as i64,
-        libc::ENETDOWN as i64,
-        libc::ENETUNREACH as i64,
-        libc::ECONNABORTED as i64,
-        libc::ECONNRESET as i64,
-        libc::ENOBUFS as i64,
-        libc::EISCONN as i64,
-        libc::ENOTCONN as i64,
-        libc::ESHUTDOWN as i64,
-        libc::ETIMEDOUT as i64,
-        libc::ECONNREFUSED as i64,
-        libc::EHOSTUNREACH as i64,
-        libc::EALREADY as i64,
-        libc::EINPROGRESS as i64,
-        libc::ESTALE as i64,
-        libc::EDQUOT as i64,
-        libc::ECANCELED as i64,
-        libc::EOWNERDEAD as i64,
-        libc::ENOTRECOVERABLE as i64,
-        libc::O_RDONLY as i64,
-        libc::O_WRONLY as i64,
-        libc::O_RDWR as i64,
-        libc::O_CREAT as i64,
-        libc::O_EXCL as i64,
-        libc::O_NOCTTY as i64,
-        libc::O_TRUNC as i64,
-        libc::O_APPEND as i64,
-        libc::O_NONBLOCK as i64,
-        libc::O_DSYNC as i64,
-        libc::O_DIRECT as i64,
-        libc::O_LARGEFILE as i64,
-        libc::O_DIRECTORY as i64,
-        libc::O_NOFOLLOW as i64,
-        libc::O_NOATIME as i64,
-        libc::O_CLOEXEC as i64,
-        libc::O_PATH as i64,
-        libc::O_TMPFILE as i64,
-        libc::O_SYNC as i64,
-        libc::O_RSYNC as i64,
-        libc::O_ASYNC as i64,
-        libc::MAP_SHARED as i64,
-        libc::MAP_PRIVATE as i64,
-        libc::MAP_ANONYMOUS as i64,
-        libc::MAP_FIXED as i64,
-        libc::MAP_NORESERVE as i64,
-        libc::MAP_POPULATE as i64,
-        libc::MAP_STACK as i64,
-        libc::MAP_HUGETLB as i64,
-        libc::MAP_LOCKED as i64,
-        libc::MAP_GROWSDOWN as i64,
-        libc::MAP_DENYWRITE as i64,
-        libc::MAP_EXECUTABLE as i64,
-        libc::MAP_NONBLOCK as i64,
-        libc::MAP_SHARED_VALIDATE as i64,
-        libc::MAP_SYNC as i64,
-        libc::PROT_NONE as i64,
-        libc::PROT_READ as i64,
-        libc::PROT_WRITE as i64,
-        libc::PROT_EXEC as i64,
-        libc::PROT_GROWSDOWN as i64,
-        libc::PROT_GROWSUP as i64,
-        libc::MADV_NORMAL as i64,
-        libc::MADV_RANDOM as i64,
-        libc::MADV_SEQUENTIAL as i64,
-        libc::MADV_WILLNEED as i64,
-        libc::MADV_DONTNEED as i64,
-        libc::MADV_FREE as i64,
-        libc::MADV_DONTFORK as i64,
-        libc::MS_ASYNC as i64,
-        libc::MS_INVALIDATE as i64,
-        libc::MS_SYNC as i64,
-        libc::MCL_CURRENT as i64,
-        libc::MCL_FUTURE as i64,
-        libc::TIOCGWINSZ as i64,
-        libc::TIOCSWINSZ as i64,
-        libc::FIONREAD as i64,
-        libc::FIONBIO as i64,
-        libc::TCGETS as i64,
-        libc::TCSETS as i64,
-        libc::TCSETSW as i64,
-        libc::TCSETSF as i64,
-        libc::TIOCGPGRP as i64,
-        libc::TIOCSPGRP as i64,
-        libc::TIOCSCTTY as i64,
-        libc::TIOCNOTTY as i64,
-        libc::NCCS as i64,
-        libc::VINTR as i64,
-        libc::VQUIT as i64,
-        libc::VERASE as i64,
-        libc::VKILL as i64,
-        libc::VEOF as i64,
-        libc::VTIME as i64,
-        libc::VMIN as i64,
-        libc::VSTART as i64,
-        libc::VSTOP as i64,
-        libc::VSUSP as i64,
-        libc::VEOL as i64,
-        libc::VREPRINT as i64,
-        libc::VDISCARD as i64,
-        libc::VWERASE as i64,
-        libc::VLNEXT as i64,
-        libc::IGNBRK as i64,
-        libc::BRKINT as i64,
-        libc::IGNPAR as i64,
-        libc::PARMRK as i64,
-        libc::INPCK as i64,
-        libc::ISTRIP as i64,
-        libc::INLCR as i64,
-        libc::IGNCR as i64,
-        libc::ICRNL as i64,
-        libc::IUCLC as i64,
-        libc::IXON as i64,
-        libc::IXANY as i64,
-        libc::IXOFF as i64,
-        libc::IMAXBEL as i64,
-        libc::OPOST as i64,
-        libc::ONLCR as i64,
-        libc::OCRNL as i64,
-        libc::ONOCR as i64,
-        libc::ONLRET as i64,
-        libc::OFILL as i64,
-        libc::OFDEL as i64,
-        libc::ISIG as i64,
-        libc::ICANON as i64,
-        libc::ECHO as i64,
-        libc::ECHOE as i64,
-        libc::ECHOK as i64,
-        libc::ECHONL as i64,
-        libc::NOFLSH as i64,
-        libc::TOSTOP as i64,
-        libc::IEXTEN as i64,
-        libc::ECHOCTL as i64,
-        libc::ECHOPRT as i64,
-        libc::ECHOKE as i64,
-        libc::FLUSHO as i64,
-        libc::PENDIN as i64,
-        libc::CSIZE as i64,
-        libc::CS5 as i64,
-        libc::CS6 as i64,
-        libc::CS7 as i64,
-        libc::CS8 as i64,
-        libc::CSTOPB as i64,
-        libc::CREAD as i64,
-        libc::PARENB as i64,
-        libc::PARODD as i64,
-        libc::HUPCL as i64,
-        libc::CLOCAL as i64,
-        libc::CBAUD as i64,
-        libc::B0 as i64,
-        libc::B50 as i64,
-        libc::B9600 as i64,
-        libc::B38400 as i64,
-        libc::B57600 as i64,
-        libc::B115200 as i64,
-        libc::B230400 as i64,
-        libc::TCSANOW as i64,
-        libc::TCSADRAIN as i64,
-        libc::TCSAFLUSH as i64,
-        libc::TCIFLUSH as i64,
-        libc::TCOFLUSH as i64,
-        libc::TCIOFLUSH as i64,
-        core::mem::size_of::<libc::stat>() as i64,
-        core::mem::size_of::<libc::stat64>() as i64,
-        core::mem::size_of::<libc::dirent>() as i64,
-        core::mem::size_of::<libc::dirent64>() as i64,
-        core::mem::size_of::<libc::sigaction>() as i64,
-        core::mem::size_of::<libc::sigset_t>() as i64,
-        core::mem::size_of::<libc::stack_t>() as i64,
-        core::mem::size_of::<libc::pthread_attr_t>() as i64,
-        core::mem::size_of::<libc::pthread_mutex_t>() as i64,
-        core::mem::size_of::<libc::pthread_cond_t>() as i64,
-        core::mem::size_of::<libc::pthread_rwlock_t>() as i64,
-        core::mem::size_of::<libc::pthread_barrier_t>() as i64,
-        core::mem::size_of::<libc::pthread_spinlock_t>() as i64,
-        core::mem::size_of::<libc::pthread_once_t>() as i64,
-        core::mem::size_of::<libc::epoll_event>() as i64,
-        core::mem::size_of::<libc::pollfd>() as i64,
-        core::mem::size_of::<libc::sockaddr_in>() as i64,
-        core::mem::size_of::<libc::sockaddr_in6>() as i64,
-        core::mem::size_of::<libc::sockaddr_un>() as i64,
-        core::mem::size_of::<libc::sockaddr_storage>() as i64,
-        core::mem::size_of::<libc::timespec>() as i64,
-        core::mem::size_of::<libc::timeval>() as i64,
-        core::mem::size_of::<libc::rusage>() as i64,
-        core::mem::size_of::<libc::rlimit>() as i64,
-        core::mem::size_of::<libc::utsname>() as i64,
-        core::mem::size_of::<libc::termios>() as i64,
-        core::mem::size_of::<libc::winsize>() as i64,
-        core::mem::size_of::<libc::iovec>() as i64,
-        core::mem::size_of::<libc::msghdr>() as i64,
-        core::mem::size_of::<libc::addrinfo>() as i64,
-        core::mem::size_of::<libc::flock>() as i64,
-        PLATFORM_VALUES[329][PLATFORM_COL],
-        core::mem::size_of::<libc::fd_set>() as i64,
-        core::mem::size_of::<libc::tm>() as i64,
-        core::mem::size_of::<libc::passwd>() as i64,
-        core::mem::size_of::<libc::group>() as i64,
-        core::mem::size_of::<libc::hostent>() as i64,
-        core::mem::size_of::<libc::ifreq>() as i64,
-        core::mem::size_of::<libc::sysinfo>() as i64,
-        core::mem::size_of::<libc::statvfs>() as i64,
-        core::mem::offset_of!(libc::stat, st_dev) as i64,
-        core::mem::offset_of!(libc::stat, st_ino) as i64,
-        core::mem::offset_of!(libc::stat, st_mode) as i64,
-        core::mem::offset_of!(libc::stat, st_nlink) as i64,
-        core::mem::offset_of!(libc::stat, st_uid) as i64,
-        core::mem::offset_of!(libc::stat, st_size) as i64,
-        core::mem::offset_of!(libc::stat, st_blksize) as i64,
-        core::mem::offset_of!(libc::stat, st_blocks) as i64,
-        core::mem::offset_of!(libc::stat, st_mtime) as i64,
-        core::mem::offset_of!(libc::dirent, d_ino) as i64,
-        core::mem::offset_of!(libc::dirent, d_off) as i64,
-        core::mem::offset_of!(libc::dirent, d_reclen) as i64,
-        core::mem::offset_of!(libc::dirent, d_type) as i64,
-        core::mem::offset_of!(libc::dirent, d_name) as i64,
-        core::mem::offset_of!(libc::sigaction, sa_sigaction) as i64,
-        core::mem::offset_of!(libc::sigaction, sa_mask) as i64,
-        core::mem::offset_of!(libc::sigaction, sa_flags) as i64,
-        core::mem::offset_of!(libc::sigaction, sa_restorer) as i64,
-        core::mem::offset_of!(libc::epoll_event, events) as i64,
-        core::mem::offset_of!(libc::epoll_event, data) as i64,
-        core::mem::offset_of!(libc::termios, c_iflag) as i64,
-        core::mem::offset_of!(libc::termios, c_oflag) as i64,
-        core::mem::offset_of!(libc::termios, c_cflag) as i64,
-        core::mem::offset_of!(libc::termios, c_lflag) as i64,
-        core::mem::offset_of!(libc::termios, c_line) as i64,
-        core::mem::offset_of!(libc::termios, c_cc) as i64,
-        if cfg!(target_env = "gnu") { core::mem::offset_of!(libc::termios, c_ispeed) as i64 } else { core::mem::offset_of!(libc::termios, __c_ispeed) as i64 },
-        if cfg!(target_env = "gnu") { core::mem::offset_of!(libc::termios, c_ospeed) as i64 } else { core::mem::offset_of!(libc::termios, __c_ospeed) as i64 },
-        core::mem::offset_of!(libc::utsname, sysname) as i64,
-        core::mem::offset_of!(libc::utsname, nodename) as i64,
-        core::mem::offset_of!(libc::utsname, release) as i64,
-        core::mem::offset_of!(libc::utsname, version) as i64,
-        core::mem::offset_of!(libc::utsname, machine) as i64,
-        core::mem::offset_of!(libc::addrinfo, ai_flags) as i64,
-        core::mem::offset_of!(libc::addrinfo, ai_family) as i64,
-        core::mem::offset_of!(libc::addrinfo, ai_socktype) as i64,
-        core::mem::offset_of!(libc::addrinfo, ai_protocol) as i64,
-        core::mem::offset_of!(libc::addrinfo, ai_addrlen) as i64,
-        core::mem::offset_of!(libc::addrinfo, ai_addr) as i64,
-        core::mem::offset_of!(libc::addrinfo, ai_canonname) as i64,
-        core::mem::offset_of!(libc::addrinfo, ai_next) as i64,
-        core::mem::offset_of!(libc::msghdr, msg_name) as i64,
-        core::mem::offset_of!(libc::msghdr, msg_namelen) as i64,
-        core::mem::offset_of!(libc::msghdr, msg_iov) as i64,
-        core::mem::offset_of!(libc::msghdr, msg_iovlen) as i64,
-        core::mem::offset_of!(libc::msghdr, msg_control) as i64,
-        core::mem::offset_of!(libc::msghdr, msg_controllen) as i64,
-        core::mem::offset_of!(libc::msghdr, msg_flags) as i64,
-        core::mem::offset_of!(libc::rusage, ru_utime) as i64,
-        core::mem::offset_of!(libc::rusage, ru_stime) as i64,
-        core::mem::offset_of!(libc::rusage, ru_maxrss) as i64,
-        core::mem::offset_of!(libc::flock, l_type) as i64,
-        core::mem::offset_of!(libc::flock, l_whence) as i64,
-        core::mem::offset_of!(libc::flock, l_start) as i64,
-        core::mem::offset_of!(libc::flock, l_len) as i64,
-        core::mem::offset_of!(libc::flock, l_pid) as i64,
-        core::mem::offset_of!(libc::sockaddr_in, sin_family) as i64,
-        core::mem::offset_of!(libc::sockaddr_in, sin_port) as i64,
-        core::mem::offset_of!(libc::sockaddr_in, sin_addr) as i64,
-        core::mem::offset_of!(libc::sockaddr_un, sun_family) as i64,
-        core::mem::offset_of!(libc::sockaddr_un, sun_path) as i64,
-        core::mem::offset_of!(libc::pollfd, fd) as i64,
-        core::mem::offset_of!(libc::pollfd, events) as i64,
-        core::mem::offset_of!(libc::pollfd, revents) as i64,
-        core::mem::offset_of!(libc::timespec, tv_sec) as i64,
-        core::mem::offset_of!(libc::timespec, tv_nsec) as i64,
-        core::mem::offset_of!(libc::rlimit, rlim_cur) as i64,
-        core::mem::offset_of!(libc::rlimit, rlim_max) as i64,
-        core::mem::offset_of!(libc::statvfs, f_bsize) as i64,
-        core::mem::offset_of!(libc::statvfs, f_blocks) as i64,
-        core::mem::offset_of!(libc::statvfs, f_bfree) as i64,
-        libc::PATH_MAX as i64,
-        libc::NAME_MAX as i64,
-        libc::PIPE_BUF as i64,
-        PLATFORM_VALUES[412][PLATFORM_COL],
-        libc::PTHREAD_STACK_MIN as i64,
-        libc::FD_SETSIZE as i64,
-        libc::SOMAXCONN as i64,
-        libc::NI_MAXHOST as i64,
-        PLATFORM_VALUES[417][PLATFORM_COL],
-        libc::HOST_NAME_MAX as i64,
-        PLATFORM_VALUES[419][PLATFORM_COL],
-        libc::AT_FDCWD as i64,
-        libc::SEEK_SET as i64,
-        libc::SEEK_CUR as i64,
-        libc::SEEK_END as i64,
-        libc::F_GETFD as i64,
-        libc::F_SETFD as i64,
-        libc::F_GETFL as i64,
-        libc::F_SETFL as i64,
-        libc::F_GETLK as i64,
-        libc::F_SETLK as i64,
-        libc::F_SETLKW as i64,
-        libc::FD_CLOEXEC as i64,
-        libc::LOCK_SH as i64,
-        libc::LOCK_EX as i64,
-        libc::LOCK_UN as i64,
-        libc::LOCK_NB as i64,
-        libc::POLLIN as i64,
-        libc::POLLPRI as i64,
-        libc::POLLOUT as i64,
-        libc::POLLERR as i64,
-        libc::POLLHUP as i64,
-        libc::POLLNVAL as i64,
-        libc::EPOLLIN as i64,
-        libc::EPOLLOUT as i64,
-        libc::EPOLLERR as i64,
-        libc::EPOLLHUP as i64,
-        libc::EPOLLET as i64,
-        libc::EPOLLONESHOT as i64,
-        libc::CLOCK_REALTIME as i64,
-        libc::CLOCK_MONOTONIC as i64,
-        libc::CLOCK_PROCESS_CPUTIME_ID as i64,
-        libc::CLOCK_THREAD_CPUTIME_ID as i64,
-        libc::CLOCK_BOOTTIME as i64,
-        libc::AF_UNSPEC as i64,
-        libc::AF_UNIX as i64,
-        libc::AF_INET as i64,
-        libc::AF_INET6 as i64,
-        libc::AF_NETLINK as i64,
-        libc::AF_PACKET as i64,
-        libc::SOCK_STREAM as i64,
-        libc::SOCK_DGRAM as i64,
-        libc::SOCK_RAW as i64,
-        libc::SOCK_SEQPACKET as i64,
-        libc::SOCK_NONBLOCK as i64,
-        libc::SOCK_CLOEXEC as i64,
-        libc::IPPROTO_TCP as i64,
-        libc::IPPROTO_UDP as i64,
-        libc::SO_REUSEADDR as i64,
-        libc::SO_KEEPALIVE as i64,
-        libc::SO_BROADCAST as i64,
-        libc::SO_LINGER as i64,
-        libc::SO_RCVBUF as i64,
-        libc::SO_SNDBUF as i64,
-        libc::TCP_NODELAY as i64,
-        libc::MSG_OOB as i64,
-        libc::MSG_PEEK as i64,
-        libc::MSG_DONTWAIT as i64,
-        libc::MSG_NOSIGNAL as i64,
-        libc::EAI_BADFLAGS as i64,
-        libc::EAI_NONAME as i64,
-        libc::EAI_AGAIN as i64,
-        libc::EAI_FAIL as i64,
-        libc::EAI_FAMILY as i64,
-        libc::EAI_SOCKTYPE as i64,
-        libc::EAI_SERVICE as i64,
-        libc::EAI_MEMORY as i64,
-        libc::EAI_SYSTEM as i64,
-        libc::EAI_OVERFLOW as i64,
-        libc::AI_PASSIVE as i64,
-        libc::AI_CANONNAME as i64,
-        libc::AI_NUMERICHOST as i64,
-        libc::AI_NUMERICSERV as i64,
-        libc::NI_NUMERICHOST as i64,
-        libc::NI_NUMERICSERV as i64,
-        libc::NI_NAMEREQD as i64,
-        libc::DT_UNKNOWN as i64,
-        libc::DT_FIFO as i64,
-        libc::DT_CHR as i64,
-        libc::DT_DIR as i64,
-        libc::DT_BLK as i64,
-        libc::DT_REG as i64,
-        libc::DT_LNK as i64,
-        libc::DT_SOCK as i64,
-        libc::S_IFMT as i64,
-        libc::S_IFSOCK as i64,
-        libc::S_IFLNK as i64,
-        libc::S_IFREG as i64,
-        libc::S_IFBLK as i64,
-        libc::S_IFDIR as i64,
-        libc::S_IFCHR as i64,
-        libc::S_IFIFO as i64,
-        libc::RLIMIT_CPU as i64,
-        libc::RLIMIT_FSIZE as i64,
-        libc::RLIMIT_DATA as i64,
-        libc::RLIMIT_STACK as i64,
-        libc::RLIMIT_CORE as i64,
-        libc::RLIMIT_NOFILE as i64,
-        libc::RLIMIT_AS as i64,
-        libc::RLIMIT_NPROC as i64,
-        libc::_SC_PAGESIZE as i64,
-        libc::_SC_CLK_TCK as i64,
-        libc::_SC_NPROCESSORS_ONLN as i64,
-        libc::_SC_OPEN_MAX as i64,
-        libc::F_OK as i64,
-        libc::R_OK as i64,
-        libc::W_OK as i64,
-        libc::X_OK as i64,
-        libc::WNOHANG as i64,
-        libc::WUNTRACED as i64,
-        libc::WCONTINUED as i64,
-        libc::AT_SYMLINK_NOFOLLOW as i64,
-        libc::AT_REMOVEDIR as i64,
-        libc::AT_EMPTY_PATH as i64,
-        libc::PR_GET_NAME as i64,
-        libc::PR_SET_NAME as i64,
-        libc::IN_ACCESS as i64,
-        libc::IN_MODIFY as i64,
-        libc::IN_ATTRIB as i64,
-        libc::IN_CLOSE_WRITE as i64,
-        libc::IN_OPEN as i64,
-        libc::IN_MOVED_FROM as i64,
-        libc::IN_CREATE as i64,
-        libc::IN_DELETE as i64,
-        libc::IN_ISDIR as i64,
-        libc::IN_ONESHOT as i64,
-    ]
+    let mut out: Vec<i64> = Vec::with_capacity(545);
+    out.push((libc::c_char::MIN < 0) as i64);
+    out.push((libc::wchar_t::MIN < 0) as i64);
+    out.push(core::mem::size_of::<libc::c_char>() as i64);
+    out.push(core::mem::size_of::<libc::c_short>() as i64);
+    out.push(core::mem::size_of::<libc::c_int>() as i64);
+    out.push(core::mem::size_of::<libc::c_long>() as i64);
+    out.push(core::mem::size_of::<libc::c_longlong>() as i64);
+    out.push(core::mem::size_of::<libc::size_t>() as i64);
+    out.push(core::mem::size_of::<libc::ssize_t>() as i64);
+    out.push(core::mem::size_of::<libc::off_t>() as i64);
+    out.push(core::mem::size_of::<libc::time_t>() as i64);
+    out.push(core::mem::size_of::<libc::clock_t>() as i64);
+    out.push(core::mem::size_of::<libc::pid_t>() as i64);
+    out.push(core::mem::size_of::<libc::uid_t>() as i64);
+    out.push(core::mem::size_of::<libc::gid_t>() as i64);
+    out.push(core::mem::size_of::<libc::mode_t>() as i64);
+    out.push(core::mem::size_of::<libc::socklen_t>() as i64);
+    out.push(core::mem::size_of::<libc::wchar_t>() as i64);
+    out.push(PLATFORM_VALUES[18][PLATFORM_COL]);
+    out.push(core::mem::size_of::<libc::dev_t>() as i64);
+    out.push(core::mem::size_of::<libc::ino_t>() as i64);
+    out.push(core::mem::size_of::<libc::nlink_t>() as i64);
+    out.push(core::mem::size_of::<libc::blksize_t>() as i64);
+    out.push(core::mem::size_of::<libc::blkcnt_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_key_t>() as i64);
+    out.push(core::mem::size_of::<libc::sem_t>() as i64);
+    out.push(PLATFORM_VALUES[27][PLATFORM_COL]);
+    out.push(PLATFORM_VALUES[28][PLATFORM_COL]);
+    out.push(libc::SIGHUP as i64);
+    out.push(libc::SIGINT as i64);
+    out.push(libc::SIGQUIT as i64);
+    out.push(libc::SIGILL as i64);
+    out.push(libc::SIGTRAP as i64);
+    out.push(libc::SIGABRT as i64);
+    out.push(libc::SIGBUS as i64);
+    out.push(libc::SIGFPE as i64);
+    out.push(libc::SIGKILL as i64);
+    out.push(libc::SIGUSR1 as i64);
+    out.push(libc::SIGSEGV as i64);
+    out.push(libc::SIGUSR2 as i64);
+    out.push(libc::SIGPIPE as i64);
+    out.push(libc::SIGALRM as i64);
+    out.push(libc::SIGTERM as i64);
+    out.push(libc::SIGSTKFLT as i64);
+    out.push(libc::SIGCHLD as i64);
+    out.push(libc::SIGCONT as i64);
+    out.push(libc::SIGSTOP as i64);
+    out.push(libc::SIGTSTP as i64);
+    out.push(libc::SIGTTIN as i64);
+    out.push(libc::SIGTTOU as i64);
+    out.push(libc::SIGURG as i64);
+    out.push(libc::SIGXCPU as i64);
+    out.push(libc::SIGXFSZ as i64);
+    out.push(libc::SIGVTALRM as i64);
+    out.push(libc::SIGPROF as i64);
+    out.push(libc::SIGWINCH as i64);
+    out.push(libc::SIGIO as i64);
+    out.push(libc::SIGPWR as i64);
+    out.push(libc::SIGSYS as i64);
+    out.push((libc::SIG_DFL as usize) as i64);
+    out.push((libc::SIG_IGN as usize) as i64);
+    out.push((libc::SIG_ERR as isize) as i64);
+    out.push(libc::SIG_BLOCK as i64);
+    out.push(libc::SIG_UNBLOCK as i64);
+    out.push(libc::SIG_SETMASK as i64);
+    out.push(libc::SA_NOCLDSTOP as i64);
+    out.push(libc::SA_NOCLDWAIT as i64);
+    out.push(libc::SA_SIGINFO as i64);
+    out.push(libc::SA_ONSTACK as i64);
+    out.push(libc::SA_RESTART as i64);
+    out.push(libc::SA_NODEFER as i64);
+    out.push(libc::SA_RESETHAND as i64);
+    out.push(libc::SS_ONSTACK as i64);
+    out.push(libc::SS_DISABLE as i64);
+    out.push(libc::MINSIGSTKSZ as i64);
+    out.push(libc::SIGSTKSZ as i64);
+    out.push(libc::EPERM as i64);
+    out.push(libc::ENOENT as i64);
+    out.push(libc::ESRCH as i64);
+    out.push(libc::EINTR as i64);
+    out.push(libc::EIO as i64);
+    out.push(libc::ENXIO as i64);
+    out.push(libc::E2BIG as i64);
+    out.push(libc::ENOEXEC as i64);
+    out.push(libc::EBADF as i64);
+    out.push(libc::ECHILD as i64);
+    out.push(libc::EAGAIN as i64);
+    out.push(libc::ENOMEM as i64);
+    out.push(libc::EACCES as i64);
+    out.push(libc::EFAULT as i64);
+    out.push(libc::EBUSY as i64);
+    out.push(libc::EEXIST as i64);
+    out.push(libc::EXDEV as i64);
+    out.push(libc::ENODEV as i64);
+    out.push(libc::ENOTDIR as i64);
+    out.push(libc::EISDIR as i64);
+    out.push(libc::EINVAL as i64);
+    out.push(libc::ENFILE as i64);
+    out.push(libc::EMFILE as i64);
+    out.push(libc::ENOTTY as i64);
+    out.push(libc::ETXTBSY as i64);
+    out.push(libc::EFBIG as i64);
+    out.push(libc::ENOSPC as i64);
+    out.push(libc::ESPIPE as i64);
+    out.push(libc::EROFS as i64);
+    out.push(libc::EMLINK as i64);
+    out.push(libc::EPIPE as i64);
+    out.push(libc::EDOM as i64);
+    out.push(libc::ERANGE as i64);
+    out.push(libc::EDEADLK as i64);
+    out.push(libc::ENAMETOOLONG as i64);
+    out.push(libc::ENOLCK as i64);
+    out.push(libc::ENOSYS as i64);
+    out.push(libc::ENOTEMPTY as i64);
+    out.push(libc::ELOOP as i64);
+    out.push(libc::EWOULDBLOCK as i64);
+    out.push(libc::ENOMSG as i64);
+    out.push(libc::EIDRM as i64);
+    out.push(libc::ENOSTR as i64);
+    out.push(libc::ENODATA as i64);
+    out.push(libc::ETIME as i64);
+    out.push(libc::ENOSR as i64);
+    out.push(libc::ENOLINK as i64);
+    out.push(libc::EPROTO as i64);
+    out.push(libc::EMULTIHOP as i64);
+    out.push(libc::EBADMSG as i64);
+    out.push(libc::EOVERFLOW as i64);
+    out.push(libc::EILSEQ as i64);
+    out.push(libc::ENOTSOCK as i64);
+    out.push(libc::EDESTADDRREQ as i64);
+    out.push(libc::EMSGSIZE as i64);
+    out.push(libc::EPROTOTYPE as i64);
+    out.push(libc::ENOPROTOOPT as i64);
+    out.push(libc::EPROTONOSUPPORT as i64);
+    out.push(libc::EAFNOSUPPORT as i64);
+    out.push(libc::EADDRINUSE as i64);
+    out.push(libc::EADDRNOTAVAIL as i64);
+    out.push(libc::ENETDOWN as i64);
+    out.push(libc::ENETUNREACH as i64);
+    out.push(libc::ECONNABORTED as i64);
+    out.push(libc::ECONNRESET as i64);
+    out.push(libc::ENOBUFS as i64);
+    out.push(libc::EISCONN as i64);
+    out.push(libc::ENOTCONN as i64);
+    out.push(libc::ESHUTDOWN as i64);
+    out.push(libc::ETIMEDOUT as i64);
+    out.push(libc::ECONNREFUSED as i64);
+    out.push(libc::EHOSTUNREACH as i64);
+    out.push(libc::EALREADY as i64);
+    out.push(libc::EINPROGRESS as i64);
+    out.push(libc::ESTALE as i64);
+    out.push(libc::EDQUOT as i64);
+    out.push(libc::ECANCELED as i64);
+    out.push(libc::EOWNERDEAD as i64);
+    out.push(libc::ENOTRECOVERABLE as i64);
+    out.push(libc::O_RDONLY as i64);
+    out.push(libc::O_WRONLY as i64);
+    out.push(libc::O_RDWR as i64);
+    out.push(libc::O_CREAT as i64);
+    out.push(libc::O_EXCL as i64);
+    out.push(libc::O_NOCTTY as i64);
+    out.push(libc::O_TRUNC as i64);
+    out.push(libc::O_APPEND as i64);
+    out.push(libc::O_NONBLOCK as i64);
+    out.push(libc::O_DSYNC as i64);
+    out.push(libc::O_DIRECT as i64);
+    out.push(libc::O_LARGEFILE as i64);
+    out.push(libc::O_DIRECTORY as i64);
+    out.push(libc::O_NOFOLLOW as i64);
+    out.push(libc::O_NOATIME as i64);
+    out.push(libc::O_CLOEXEC as i64);
+    out.push(libc::O_PATH as i64);
+    out.push(libc::O_TMPFILE as i64);
+    out.push(libc::O_SYNC as i64);
+    out.push(libc::O_RSYNC as i64);
+    out.push(libc::O_ASYNC as i64);
+    out.push(libc::MAP_SHARED as i64);
+    out.push(libc::MAP_PRIVATE as i64);
+    out.push(libc::MAP_ANONYMOUS as i64);
+    out.push(libc::MAP_FIXED as i64);
+    out.push(libc::MAP_NORESERVE as i64);
+    out.push(libc::MAP_POPULATE as i64);
+    out.push(libc::MAP_STACK as i64);
+    out.push(libc::MAP_HUGETLB as i64);
+    out.push(libc::MAP_LOCKED as i64);
+    out.push(libc::MAP_GROWSDOWN as i64);
+    out.push(libc::MAP_DENYWRITE as i64);
+    out.push(libc::MAP_EXECUTABLE as i64);
+    out.push(libc::MAP_NONBLOCK as i64);
+    out.push(libc::MAP_SHARED_VALIDATE as i64);
+    out.push(libc::MAP_SYNC as i64);
+    out.push(libc::PROT_NONE as i64);
+    out.push(libc::PROT_READ as i64);
+    out.push(libc::PROT_WRITE as i64);
+    out.push(libc::PROT_EXEC as i64);
+    out.push(libc::PROT_GROWSDOWN as i64);
+    out.push(libc::PROT_GROWSUP as i64);
+    out.push(libc::MADV_NORMAL as i64);
+    out.push(libc::MADV_RANDOM as i64);
+    out.push(libc::MADV_SEQUENTIAL as i64);
+    out.push(libc::MADV_WILLNEED as i64);
+    out.push(libc::MADV_DONTNEED as i64);
+    out.push(libc::MADV_FREE as i64);
+    out.push(libc::MADV_DONTFORK as i64);
+    out.push(libc::MS_ASYNC as i64);
+    out.push(libc::MS_INVALIDATE as i64);
+    out.push(libc::MS_SYNC as i64);
+    out.push(libc::MCL_CURRENT as i64);
+    out.push(libc::MCL_FUTURE as i64);
+    out.push(libc::TIOCGWINSZ as i64);
+    out.push(libc::TIOCSWINSZ as i64);
+    out.push(libc::FIONREAD as i64);
+    out.push(libc::FIONBIO as i64);
+    out.push(libc::TCGETS as i64);
+    out.push(libc::TCSETS as i64);
+    out.push(libc::TCSETSW as i64);
+    out.push(libc::TCSETSF as i64);
+    out.push(libc::TIOCGPGRP as i64);
+    out.push(libc::TIOCSPGRP as i64);
+    out.push(libc::TIOCSCTTY as i64);
+    out.push(libc::TIOCNOTTY as i64);
+    out.push(libc::NCCS as i64);
+    out.push(libc::VINTR as i64);
+    out.push(libc::VQUIT as i64);
+    out.push(libc::VERASE as i64);
+    out.push(libc::VKILL as i64);
+    out.push(libc::VEOF as i64);
+    out.push(libc::VTIME as i64);
+    out.push(libc::VMIN as i64);
+    out.push(libc::VSTART as i64);
+    out.push(libc::VSTOP as i64);
+    out.push(libc::VSUSP as i64);
+    out.push(libc::VEOL as i64);
+    out.push(libc::VREPRINT as i64);
+    out.push(libc::VDISCARD as i64);
+    out.push(libc::VWERASE as i64);
+    out.push(libc::VLNEXT as i64);
+    out.push(libc::IGNBRK as i64);
+    out.push(libc::BRKINT as i64);
+    out.push(libc::IGNPAR as i64);
+    out.push(libc::PARMRK as i64);
+    out.push(libc::INPCK as i64);
+    out.push(libc::ISTRIP as i64);
+    out.push(libc::INLCR as i64);
+    out.push(libc::IGNCR as i64);
+    out.push(libc::ICRNL as i64);
+    #[cfg(target_env = "gnu")]
+    out.push(PLATFORM_VALUES[247][PLATFORM_COL]);
+    #[cfg(target_env = "musl")]
+    out.push(libc::IUCLC as i64);
+    out.push(libc::IXON as i64);
+    out.push(libc::IXANY as i64);
+    out.push(libc::IXOFF as i64);
+    out.push(libc::IMAXBEL as i64);
+    out.push(libc::OPOST as i64);
+    out.push(libc::ONLCR as i64);
+    out.push(libc::OCRNL as i64);
+    out.push(libc::ONOCR as i64);
+    out.push(libc::ONLRET as i64);
+    out.push(libc::OFILL as i64);
+    out.push(libc::OFDEL as i64);
+    out.push(libc::ISIG as i64);
+    out.push(libc::ICANON as i64);
+    out.push(libc::ECHO as i64);
+    out.push(libc::ECHOE as i64);
+    out.push(libc::ECHOK as i64);
+    out.push(libc::ECHONL as i64);
+    out.push(libc::NOFLSH as i64);
+    out.push(libc::TOSTOP as i64);
+    out.push(libc::IEXTEN as i64);
+    out.push(libc::ECHOCTL as i64);
+    out.push(libc::ECHOPRT as i64);
+    out.push(libc::ECHOKE as i64);
+    out.push(libc::FLUSHO as i64);
+    out.push(libc::PENDIN as i64);
+    out.push(libc::CSIZE as i64);
+    out.push(libc::CS5 as i64);
+    out.push(libc::CS6 as i64);
+    out.push(libc::CS7 as i64);
+    out.push(libc::CS8 as i64);
+    out.push(libc::CSTOPB as i64);
+    out.push(libc::CREAD as i64);
+    out.push(libc::PARENB as i64);
+    out.push(libc::PARODD as i64);
+    out.push(libc::HUPCL as i64);
+    out.push(libc::CLOCAL as i64);
+    out.push(libc::CBAUD as i64);
+    out.push(libc::B0 as i64);
+    out.push(libc::B50 as i64);
+    out.push(libc::B9600 as i64);
+    out.push(libc::B38400 as i64);
+    out.push(libc::B57600 as i64);
+    out.push(libc::B115200 as i64);
+    out.push(libc::B230400 as i64);
+    out.push(libc::TCSANOW as i64);
+    out.push(libc::TCSADRAIN as i64);
+    out.push(libc::TCSAFLUSH as i64);
+    out.push(libc::TCIFLUSH as i64);
+    out.push(libc::TCOFLUSH as i64);
+    out.push(libc::TCIOFLUSH as i64);
+    out.push(core::mem::size_of::<libc::stat>() as i64);
+    out.push(core::mem::size_of::<libc::stat64>() as i64);
+    out.push(core::mem::size_of::<libc::dirent>() as i64);
+    out.push(core::mem::size_of::<libc::dirent64>() as i64);
+    out.push(core::mem::size_of::<libc::sigaction>() as i64);
+    out.push(core::mem::size_of::<libc::sigset_t>() as i64);
+    out.push(core::mem::size_of::<libc::stack_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_attr_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_mutex_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_cond_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_rwlock_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_barrier_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_spinlock_t>() as i64);
+    out.push(core::mem::size_of::<libc::pthread_once_t>() as i64);
+    out.push(core::mem::size_of::<libc::epoll_event>() as i64);
+    out.push(core::mem::size_of::<libc::pollfd>() as i64);
+    out.push(core::mem::size_of::<libc::sockaddr_in>() as i64);
+    out.push(core::mem::size_of::<libc::sockaddr_in6>() as i64);
+    out.push(core::mem::size_of::<libc::sockaddr_un>() as i64);
+    out.push(core::mem::size_of::<libc::sockaddr_storage>() as i64);
+    out.push(core::mem::size_of::<libc::timespec>() as i64);
+    out.push(core::mem::size_of::<libc::timeval>() as i64);
+    out.push(core::mem::size_of::<libc::rusage>() as i64);
+    out.push(core::mem::size_of::<libc::rlimit>() as i64);
+    out.push(core::mem::size_of::<libc::utsname>() as i64);
+    out.push(core::mem::size_of::<libc::termios>() as i64);
+    out.push(core::mem::size_of::<libc::winsize>() as i64);
+    out.push(core::mem::size_of::<libc::iovec>() as i64);
+    out.push(core::mem::size_of::<libc::msghdr>() as i64);
+    out.push(core::mem::size_of::<libc::addrinfo>() as i64);
+    out.push(core::mem::size_of::<libc::flock>() as i64);
+    out.push(PLATFORM_VALUES[329][PLATFORM_COL]);
+    out.push(core::mem::size_of::<libc::fd_set>() as i64);
+    out.push(core::mem::size_of::<libc::tm>() as i64);
+    out.push(core::mem::size_of::<libc::passwd>() as i64);
+    out.push(core::mem::size_of::<libc::group>() as i64);
+    out.push(core::mem::size_of::<libc::hostent>() as i64);
+    out.push(core::mem::size_of::<libc::ifreq>() as i64);
+    out.push(core::mem::size_of::<libc::sysinfo>() as i64);
+    out.push(core::mem::size_of::<libc::statvfs>() as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_dev) as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_ino) as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_mode) as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_nlink) as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_uid) as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_size) as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_blksize) as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_blocks) as i64);
+    out.push(core::mem::offset_of!(libc::stat, st_mtime) as i64);
+    out.push(core::mem::offset_of!(libc::dirent, d_ino) as i64);
+    out.push(core::mem::offset_of!(libc::dirent, d_off) as i64);
+    out.push(core::mem::offset_of!(libc::dirent, d_reclen) as i64);
+    out.push(core::mem::offset_of!(libc::dirent, d_type) as i64);
+    out.push(core::mem::offset_of!(libc::dirent, d_name) as i64);
+    out.push(core::mem::offset_of!(libc::sigaction, sa_sigaction) as i64);
+    out.push(core::mem::offset_of!(libc::sigaction, sa_mask) as i64);
+    out.push(core::mem::offset_of!(libc::sigaction, sa_flags) as i64);
+    out.push(core::mem::offset_of!(libc::sigaction, sa_restorer) as i64);
+    out.push(core::mem::offset_of!(libc::epoll_event, events) as i64);
+    out.push(core::mem::offset_of!(libc::epoll_event, u64) as i64);
+    out.push(core::mem::offset_of!(libc::termios, c_iflag) as i64);
+    out.push(core::mem::offset_of!(libc::termios, c_oflag) as i64);
+    out.push(core::mem::offset_of!(libc::termios, c_cflag) as i64);
+    out.push(core::mem::offset_of!(libc::termios, c_lflag) as i64);
+    out.push(core::mem::offset_of!(libc::termios, c_line) as i64);
+    out.push(core::mem::offset_of!(libc::termios, c_cc) as i64);
+    #[cfg(target_env = "gnu")]
+    out.push(core::mem::offset_of!(libc::termios, c_ispeed) as i64);
+    #[cfg(target_env = "musl")]
+    out.push(core::mem::offset_of!(libc::termios, __c_ispeed) as i64);
+    #[cfg(target_env = "gnu")]
+    out.push(core::mem::offset_of!(libc::termios, c_ospeed) as i64);
+    #[cfg(target_env = "musl")]
+    out.push(core::mem::offset_of!(libc::termios, __c_ospeed) as i64);
+    out.push(core::mem::offset_of!(libc::utsname, sysname) as i64);
+    out.push(core::mem::offset_of!(libc::utsname, nodename) as i64);
+    out.push(core::mem::offset_of!(libc::utsname, release) as i64);
+    out.push(core::mem::offset_of!(libc::utsname, version) as i64);
+    out.push(core::mem::offset_of!(libc::utsname, machine) as i64);
+    out.push(core::mem::offset_of!(libc::addrinfo, ai_flags) as i64);
+    out.push(core::mem::offset_of!(libc::addrinfo, ai_family) as i64);
+    out.push(core::mem::offset_of!(libc::addrinfo, ai_socktype) as i64);
+    out.push(core::mem::offset_of!(libc::addrinfo, ai_protocol) as i64);
+    out.push(core::mem::offset_of!(libc::addrinfo, ai_addrlen) as i64);
+    out.push(core::mem::offset_of!(libc::addrinfo, ai_addr) as i64);
+    out.push(core::mem::offset_of!(libc::addrinfo, ai_canonname) as i64);
+    out.push(core::mem::offset_of!(libc::addrinfo, ai_next) as i64);
+    out.push(core::mem::offset_of!(libc::msghdr, msg_name) as i64);
+    out.push(core::mem::offset_of!(libc::msghdr, msg_namelen) as i64);
+    out.push(core::mem::offset_of!(libc::msghdr, msg_iov) as i64);
+    out.push(core::mem::offset_of!(libc::msghdr, msg_iovlen) as i64);
+    out.push(core::mem::offset_of!(libc::msghdr, msg_control) as i64);
+    out.push(core::mem::offset_of!(libc::msghdr, msg_controllen) as i64);
+    out.push(core::mem::offset_of!(libc::msghdr, msg_flags) as i64);
+    out.push(core::mem::offset_of!(libc::rusage, ru_utime) as i64);
+    out.push(core::mem::offset_of!(libc::rusage, ru_stime) as i64);
+    out.push(core::mem::offset_of!(libc::rusage, ru_maxrss) as i64);
+    out.push(core::mem::offset_of!(libc::flock, l_type) as i64);
+    out.push(core::mem::offset_of!(libc::flock, l_whence) as i64);
+    out.push(core::mem::offset_of!(libc::flock, l_start) as i64);
+    out.push(core::mem::offset_of!(libc::flock, l_len) as i64);
+    out.push(core::mem::offset_of!(libc::flock, l_pid) as i64);
+    out.push(core::mem::offset_of!(libc::sockaddr_in, sin_family) as i64);
+    out.push(core::mem::offset_of!(libc::sockaddr_in, sin_port) as i64);
+    out.push(core::mem::offset_of!(libc::sockaddr_in, sin_addr) as i64);
+    out.push(core::mem::offset_of!(libc::sockaddr_un, sun_family) as i64);
+    out.push(core::mem::offset_of!(libc::sockaddr_un, sun_path) as i64);
+    out.push(core::mem::offset_of!(libc::pollfd, fd) as i64);
+    out.push(core::mem::offset_of!(libc::pollfd, events) as i64);
+    out.push(core::mem::offset_of!(libc::pollfd, revents) as i64);
+    out.push(core::mem::offset_of!(libc::timespec, tv_sec) as i64);
+    out.push(core::mem::offset_of!(libc::timespec, tv_nsec) as i64);
+    out.push(core::mem::offset_of!(libc::rlimit, rlim_cur) as i64);
+    out.push(core::mem::offset_of!(libc::rlimit, rlim_max) as i64);
+    out.push(core::mem::offset_of!(libc::statvfs, f_bsize) as i64);
+    out.push(core::mem::offset_of!(libc::statvfs, f_blocks) as i64);
+    out.push(core::mem::offset_of!(libc::statvfs, f_bfree) as i64);
+    out.push(libc::PATH_MAX as i64);
+    #[cfg(target_env = "gnu")]
+    out.push(PLATFORM_VALUES[410][PLATFORM_COL]);
+    #[cfg(target_env = "musl")]
+    out.push(libc::NAME_MAX as i64);
+    out.push(libc::PIPE_BUF as i64);
+    out.push(PLATFORM_VALUES[412][PLATFORM_COL]);
+    out.push(libc::PTHREAD_STACK_MIN as i64);
+    out.push(libc::FD_SETSIZE as i64);
+    out.push(libc::SOMAXCONN as i64);
+    out.push(libc::NI_MAXHOST as i64);
+    out.push(PLATFORM_VALUES[417][PLATFORM_COL]);
+    #[cfg(target_env = "gnu")]
+    out.push(PLATFORM_VALUES[418][PLATFORM_COL]);
+    #[cfg(target_env = "musl")]
+    out.push(libc::HOST_NAME_MAX as i64);
+    out.push(PLATFORM_VALUES[419][PLATFORM_COL]);
+    out.push(libc::AT_FDCWD as i64);
+    out.push(libc::SEEK_SET as i64);
+    out.push(libc::SEEK_CUR as i64);
+    out.push(libc::SEEK_END as i64);
+    out.push(libc::F_GETFD as i64);
+    out.push(libc::F_SETFD as i64);
+    out.push(libc::F_GETFL as i64);
+    out.push(libc::F_SETFL as i64);
+    out.push(libc::F_GETLK as i64);
+    out.push(libc::F_SETLK as i64);
+    out.push(libc::F_SETLKW as i64);
+    out.push(libc::FD_CLOEXEC as i64);
+    out.push(libc::LOCK_SH as i64);
+    out.push(libc::LOCK_EX as i64);
+    out.push(libc::LOCK_UN as i64);
+    out.push(libc::LOCK_NB as i64);
+    out.push(libc::POLLIN as i64);
+    out.push(libc::POLLPRI as i64);
+    out.push(libc::POLLOUT as i64);
+    out.push(libc::POLLERR as i64);
+    out.push(libc::POLLHUP as i64);
+    out.push(libc::POLLNVAL as i64);
+    out.push(libc::EPOLLIN as i64);
+    out.push(libc::EPOLLOUT as i64);
+    out.push(libc::EPOLLERR as i64);
+    out.push(libc::EPOLLHUP as i64);
+    out.push(libc::EPOLLET as i64);
+    out.push(libc::EPOLLONESHOT as i64);
+    out.push(libc::CLOCK_REALTIME as i64);
+    out.push(libc::CLOCK_MONOTONIC as i64);
+    out.push(libc::CLOCK_PROCESS_CPUTIME_ID as i64);
+    out.push(libc::CLOCK_THREAD_CPUTIME_ID as i64);
+    out.push(libc::CLOCK_BOOTTIME as i64);
+    out.push(libc::AF_UNSPEC as i64);
+    out.push(libc::AF_UNIX as i64);
+    out.push(libc::AF_INET as i64);
+    out.push(libc::AF_INET6 as i64);
+    out.push(libc::AF_NETLINK as i64);
+    out.push(libc::AF_PACKET as i64);
+    out.push(libc::SOCK_STREAM as i64);
+    out.push(libc::SOCK_DGRAM as i64);
+    out.push(libc::SOCK_RAW as i64);
+    out.push(libc::SOCK_SEQPACKET as i64);
+    out.push(libc::SOCK_NONBLOCK as i64);
+    out.push(libc::SOCK_CLOEXEC as i64);
+    out.push(libc::IPPROTO_TCP as i64);
+    out.push(libc::IPPROTO_UDP as i64);
+    out.push(libc::SO_REUSEADDR as i64);
+    out.push(libc::SO_KEEPALIVE as i64);
+    out.push(libc::SO_BROADCAST as i64);
+    out.push(libc::SO_LINGER as i64);
+    out.push(libc::SO_RCVBUF as i64);
+    out.push(libc::SO_SNDBUF as i64);
+    out.push(libc::TCP_NODELAY as i64);
+    out.push(libc::MSG_OOB as i64);
+    out.push(libc::MSG_PEEK as i64);
+    out.push(libc::MSG_DONTWAIT as i64);
+    out.push(libc::MSG_NOSIGNAL as i64);
+    out.push(libc::EAI_BADFLAGS as i64);
+    out.push(libc::EAI_NONAME as i64);
+    out.push(libc::EAI_AGAIN as i64);
+    out.push(libc::EAI_FAIL as i64);
+    out.push(libc::EAI_FAMILY as i64);
+    out.push(libc::EAI_SOCKTYPE as i64);
+    out.push(libc::EAI_SERVICE as i64);
+    out.push(libc::EAI_MEMORY as i64);
+    out.push(libc::EAI_SYSTEM as i64);
+    out.push(libc::EAI_OVERFLOW as i64);
+    out.push(libc::AI_PASSIVE as i64);
+    out.push(libc::AI_CANONNAME as i64);
+    out.push(libc::AI_NUMERICHOST as i64);
+    out.push(libc::AI_NUMERICSERV as i64);
+    out.push(libc::NI_NUMERICHOST as i64);
+    out.push(libc::NI_NUMERICSERV as i64);
+    out.push(libc::NI_NAMEREQD as i64);
+    out.push(libc::DT_UNKNOWN as i64);
+    out.push(libc::DT_FIFO as i64);
+    out.push(libc::DT_CHR as i64);
+    out.push(libc::DT_DIR as i64);
+    out.push(libc::DT_BLK as i64);
+    out.push(libc::DT_REG as i64);
+    out.push(libc::DT_LNK as i64);
+    out.push(libc::DT_SOCK as i64);
+    out.push(libc::S_IFMT as i64);
+    out.push(libc::S_IFSOCK as i64);
+    out.push(libc::S_IFLNK as i64);
+    out.push(libc::S_IFREG as i64);
+    out.push(libc::S_IFBLK as i64);
+    out.push(libc::S_IFDIR as i64);
+    out.push(libc::S_IFCHR as i64);
+    out.push(libc::S_IFIFO as i64);
+    out.push(libc::RLIMIT_CPU as i64);
+    out.push(libc::RLIMIT_FSIZE as i64);
+    out.push(libc::RLIMIT_DATA as i64);
+    out.push(libc::RLIMIT_STACK as i64);
+    out.push(libc::RLIMIT_CORE as i64);
+    out.push(libc::RLIMIT_NOFILE as i64);
+    out.push(libc::RLIMIT_AS as i64);
+    out.push(libc::RLIMIT_NPROC as i64);
+    out.push(libc::_SC_PAGESIZE as i64);
+    out.push(libc::_SC_CLK_TCK as i64);
+    out.push(libc::_SC_NPROCESSORS_ONLN as i64);
+    out.push(libc::_SC_OPEN_MAX as i64);
+    out.push(libc::F_OK as i64);
+    out.push(libc::R_OK as i64);
+    out.push(libc::W_OK as i64);
+    out.push(libc::X_OK as i64);
+    out.push(libc::WNOHANG as i64);
+    out.push(libc::WUNTRACED as i64);
+    out.push(libc::WCONTINUED as i64);
+    out.push(libc::AT_SYMLINK_NOFOLLOW as i64);
+    out.push(libc::AT_REMOVEDIR as i64);
+    out.push(libc::AT_EMPTY_PATH as i64);
+    out.push(libc::PR_GET_NAME as i64);
+    out.push(libc::PR_SET_NAME as i64);
+    out.push(libc::IN_ACCESS as i64);
+    out.push(libc::IN_MODIFY as i64);
+    out.push(libc::IN_ATTRIB as i64);
+    out.push(libc::IN_CLOSE_WRITE as i64);
+    out.push(libc::IN_OPEN as i64);
+    out.push(libc::IN_MOVED_FROM as i64);
+    out.push(libc::IN_CREATE as i64);
+    out.push(libc::IN_DELETE as i64);
+    out.push(libc::IN_ISDIR as i64);
+    out.push(libc::IN_ONESHOT as i64);
+    out
 }
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
 const _: () = assert!((libc::c_char::MIN < 0) as i64 == 1);
@@ -3572,10 +3587,6 @@ const _: () = assert!(libc::ICRNL as i64 == 256);
 const _: () = assert!(libc::ICRNL as i64 == 256);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(libc::ICRNL as i64 == 256);
-#[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
-const _: () = assert!(libc::IUCLC as i64 == 512);
-#[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
-const _: () = assert!(libc::IUCLC as i64 == 512);
 #[cfg(all(target_arch = "aarch64", target_env = "musl"))]
 const _: () = assert!(libc::IUCLC as i64 == 512);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
@@ -4445,13 +4456,13 @@ const _: () = assert!(core::mem::offset_of!(libc::epoll_event, events) as i64 ==
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(core::mem::offset_of!(libc::epoll_event, events) as i64 == 0);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
-const _: () = assert!(core::mem::offset_of!(libc::epoll_event, data) as i64 == 4);
+const _: () = assert!(core::mem::offset_of!(libc::epoll_event, u64) as i64 == 4);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
-const _: () = assert!(core::mem::offset_of!(libc::epoll_event, data) as i64 == 8);
+const _: () = assert!(core::mem::offset_of!(libc::epoll_event, u64) as i64 == 8);
 #[cfg(all(target_arch = "aarch64", target_env = "musl"))]
-const _: () = assert!(core::mem::offset_of!(libc::epoll_event, data) as i64 == 8);
+const _: () = assert!(core::mem::offset_of!(libc::epoll_event, u64) as i64 == 8);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
-const _: () = assert!(core::mem::offset_of!(libc::epoll_event, data) as i64 == 4);
+const _: () = assert!(core::mem::offset_of!(libc::epoll_event, u64) as i64 == 4);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
 const _: () = assert!(core::mem::offset_of!(libc::termios, c_iflag) as i64 == 0);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
@@ -4868,10 +4879,6 @@ const _: () = assert!(libc::PATH_MAX as i64 == 4096);
 const _: () = assert!(libc::PATH_MAX as i64 == 4096);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(libc::PATH_MAX as i64 == 4096);
-#[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
-const _: () = assert!(libc::NAME_MAX as i64 == 255);
-#[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
-const _: () = assert!(libc::NAME_MAX as i64 == 255);
 #[cfg(all(target_arch = "aarch64", target_env = "musl"))]
 const _: () = assert!(libc::NAME_MAX as i64 == 255);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
@@ -4916,10 +4923,6 @@ const _: () = assert!(libc::NI_MAXHOST as i64 == 1025);
 const _: () = assert!(libc::NI_MAXHOST as i64 == 255);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(libc::NI_MAXHOST as i64 == 255);
-#[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
-const _: () = assert!(libc::HOST_NAME_MAX as i64 == 64);
-#[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
-const _: () = assert!(libc::HOST_NAME_MAX as i64 == 64);
 #[cfg(all(target_arch = "aarch64", target_env = "musl"))]
 const _: () = assert!(libc::HOST_NAME_MAX as i64 == 255);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
@@ -5133,13 +5136,13 @@ const _: () = assert!(libc::EPOLLHUP as i64 == 16);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(libc::EPOLLHUP as i64 == 16);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
-const _: () = assert!(libc::EPOLLET as i64 == 2147483648);
+const _: () = assert!(libc::EPOLLET as i64 == -2147483648);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
-const _: () = assert!(libc::EPOLLET as i64 == 2147483648);
+const _: () = assert!(libc::EPOLLET as i64 == -2147483648);
 #[cfg(all(target_arch = "aarch64", target_env = "musl"))]
-const _: () = assert!(libc::EPOLLET as i64 == 2147483648);
+const _: () = assert!(libc::EPOLLET as i64 == -2147483648);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
-const _: () = assert!(libc::EPOLLET as i64 == 2147483648);
+const _: () = assert!(libc::EPOLLET as i64 == -2147483648);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
 const _: () = assert!(libc::EPOLLONESHOT as i64 == 1073741824);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]

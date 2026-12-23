@@ -245,7 +245,7 @@ ISTRIP	32	32	32	32	@
 INLCR	64	64	64	64	@
 IGNCR	128	128	128	128	@
 ICRNL	256	256	256	256	@
-IUCLC	512	512	512	512	@
+IUCLC	512	512	512	512	gnu:-|musl:@
 IXON	1024	1024	1024	1024	@
 IXANY	2048	2048	2048	2048	@
 IXOFF	4096	4096	4096	4096	@
@@ -355,7 +355,7 @@ off_sigaction.sa_mask	8	8	8	8	@off:sigaction.sa_mask
 off_sigaction.sa_flags	136	136	136	136	@off:sigaction.sa_flags
 off_sigaction.sa_restorer	144	144	144	144	@off:sigaction.sa_restorer
 off_epoll_event.events	0	0	0	0	@off:epoll_event.events
-off_epoll_event.data	4	8	8	4	@off:epoll_event.data
+off_epoll_event.data	4	8	8	4	@off:epoll_event.u64
 off_termios.c_iflag	0	0	0	0	@off:termios.c_iflag
 off_termios.c_oflag	4	4	4	4	@off:termios.c_oflag
 off_termios.c_cflag	8	8	8	8	@off:termios.c_cflag
@@ -408,7 +408,7 @@ off_statvfs.f_bsize	0	0	0	0	@off:statvfs.f_bsize
 off_statvfs.f_blocks	16	16	16	16	@off:statvfs.f_blocks
 off_statvfs.f_bfree	24	24	24	24	@off:statvfs.f_bfree
 PATH_MAX	4096	4096	4096	4096	@
-NAME_MAX	255	255	255	255	@
+NAME_MAX	255	255	255	255	gnu:-|musl:@
 PIPE_BUF	4096	4096	4096	4096	@
 SEM_VALUE_MAX	2147483647	2147483647	2147483647	2147483647	-
 PTHREAD_STACK_MIN	16384	131072	2048	2048	@
@@ -416,7 +416,7 @@ FD_SETSIZE	1024	1024	1024	1024	@
 SOMAXCONN	4096	4096	128	128	@
 NI_MAXHOST	1025	1025	255	255	@
 NI_MAXSERV	32	32	32	32	-
-HOST_NAME_MAX	64	64	255	255	@
+HOST_NAME_MAX	64	64	255	255	gnu:-|musl:@
 LOGIN_NAME_MAX	256	256	256	256	-
 AT_FDCWD	-100	-100	-100	-100	@
 SEEK_SET	0	0	0	0	@
@@ -444,7 +444,7 @@ EPOLLIN	1	1	1	1	@
 EPOLLOUT	4	4	4	4	@
 EPOLLERR	8	8	8	8	@
 EPOLLHUP	16	16	16	16	@
-EPOLLET	2147483648	2147483648	2147483648	2147483648	@
+EPOLLET	-2147483648	-2147483648	-2147483648	-2147483648	@
 EPOLLONESHOT	1073741824	1073741824	1073741824	1073741824	@
 CLOCK_REALTIME	0	0	0	0	@
 CLOCK_MONOTONIC	1	1	1	1	@

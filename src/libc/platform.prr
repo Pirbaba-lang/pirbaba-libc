@@ -891,7 +891,7 @@ kaj platform_value_chunk6(platform: songkhya, index: songkhya) -> songkhya {
   jodi index == 443 { jodi platform == 0 { ferot 4; } jodi platform == 1 { ferot 4; } jodi platform == 2 { ferot 4; } jodi platform == 3 { ferot 4; } }
   jodi index == 444 { jodi platform == 0 { ferot 8; } jodi platform == 1 { ferot 8; } jodi platform == 2 { ferot 8; } jodi platform == 3 { ferot 8; } }
   jodi index == 445 { jodi platform == 0 { ferot 16; } jodi platform == 1 { ferot 16; } jodi platform == 2 { ferot 16; } jodi platform == 3 { ferot 16; } }
-  jodi index == 446 { jodi platform == 0 { ferot 2147483648; } jodi platform == 1 { ferot 2147483648; } jodi platform == 2 { ferot 2147483648; } jodi platform == 3 { ferot 2147483648; } }
+  jodi index == 446 { jodi platform == 0 { ferot 0 - 2147483648; } jodi platform == 1 { ferot 0 - 2147483648; } jodi platform == 2 { ferot 0 - 2147483648; } jodi platform == 3 { ferot 0 - 2147483648; } }
   jodi index == 447 { jodi platform == 0 { ferot 1073741824; } jodi platform == 1 { ferot 1073741824; } jodi platform == 2 { ferot 1073741824; } jodi platform == 3 { ferot 1073741824; } }
   ferot 0 - 1;
 }

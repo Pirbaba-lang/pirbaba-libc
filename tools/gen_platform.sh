@@ -179,39 +179,46 @@ awk -F '\t' -v out="$OUT" '
       print "    [" v[i,0] ", " v[i,1] ", " v[i,2] ", " v[i,3] "]," > g
     print "];" > g
     print "pub fn oracle_values() -> Vec<i64> {" > g
-    print "    vec![" > g
+    print "    let mut out: Vec<i64> = Vec::with_capacity(" n ");" > g
     for (i = 1; i <= n; i++) {
       e = expr[i]
       if (e == "-") {
-        print "        PLATFORM_VALUES[" (i - 1) "][PLATFORM_COL]," > g
+        print "    out.push(PLATFORM_VALUES[" (i - 1) "][PLATFORM_COL]);" > g
       } else if (substr(e, 1, 1) == "~") {
-        print "        " expand(substr(e, 2), name[i]) "," > g
+        print "    out.push(" expand(substr(e, 2), name[i]) ");" > g
       } else if (substr(e, 1, 4) == "gnu:") {
         split(e, parts, "|")
-        ge = expand(substr(parts[1], 5), name[i])
-        me = expand(substr(parts[2], 6), name[i])
-        print "        if cfg!(target_env = \"gnu\") { " ge " } else { " me " }," > g
+        gp = substr(parts[1], 5); mp = substr(parts[2], 6)
+        ge = (gp == "-") ? ("PLATFORM_VALUES[" (i - 1) "][PLATFORM_COL]") : expand(gp, name[i])
+        me = (mp == "-") ? ("PLATFORM_VALUES[" (i - 1) "][PLATFORM_COL]") : expand(mp, name[i])
+        print "    #[cfg(target_env = \"gnu\")]" > g
+        print "    out.push(" ge ");" > g
+        print "    #[cfg(target_env = \"musl\")]" > g
+        print "    out.push(" me ");" > g
       } else {
-        print "        " expand(e, name[i]) "," > g
+        print "    out.push(" expand(e, name[i]) ");" > g
       }
     }
-    print "    ]" > g
+    print "    out" > g
     print "}" > g
     split("all(target_arch = \"x86_64\", target_env = \"gnu\")|all(target_arch = \"aarch64\", target_env = \"gnu\")|all(target_arch = \"aarch64\", target_env = \"musl\")|all(target_arch = \"x86_64\", target_env = \"musl\")", cfgs, "|")
-    asserts = 0
+    asserts_gnu = 0; asserts_musl = 0
     for (i = 1; i <= n; i++) {
       e = expr[i]
       if (e == "-" || substr(e, 1, 1) == "~") continue
-      asserts++
       for (p = 0; p < 4; p++) {
         if (substr(e, 1, 4) == "gnu:") {
           split(e, parts, "|")
-          ee = (p == 0 || p == 1) ? expand(substr(parts[1], 5), name[i]) : expand(substr(parts[2], 6), name[i])
+          raw = (p == 0 || p == 1) ? substr(parts[1], 5) : substr(parts[2], 6)
+          if (raw == "-") continue
+          ee = expand(raw, name[i])
         } else ee = expand(e, name[i])
+        if (p == 0) asserts_gnu++
+        if (p == 2) asserts_musl++
         print "#[cfg(" cfgs[p + 1] ")]" > g
         print "const _: () = assert!(" ee " == " v[i,p] ");" > g
       }
     }
-    print "gen_platform: " n " values x 4 platforms, " asserts " const-assert rows per target"
+    print "gen_platform: " n " values x 4 platforms, " asserts_gnu " gnu / " asserts_musl " musl const-assert rows per target"
   }
 ' "$MAP"

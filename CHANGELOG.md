@@ -36,7 +36,7 @@ it does not claim platform execution.
 - CI proof (new `cross-platform` job): Rust
   platform-oracle cross-compiled for
   aarch64-glibc, aarch64-musl, x86_64-musl with
-  535 const asserts per target against the real
+  532 (gnu) / 535 (musl) const asserts per target against the real
   libc crate =0.2.169; oracle executed natively
   (x86_64-musl static) and under qemu-aarch64
   (both aarch64 flavours), output diffed exact

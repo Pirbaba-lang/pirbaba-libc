@@ -99,7 +99,7 @@ jobs:
   cross-platform:
     # Step 6: platform DATA proof per target. The Rust
     # platform-oracle carries a const assert per table
-    # row (535/target), so cross-compiling it proves
+    # row (532 gnu / 535 musl per target), so cross-compiling it proves
     # the table against the real libc crate for that
     # target at compile time; running it (native
     # x86_64-musl, qemu-aarch64 for both aarch64
@@ -131,8 +131,8 @@ jobs:
         run: |
           rustup target add aarch64-unknown-linux-gnu aarch64-unknown-linux-musl x86_64-unknown-linux-musl
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user-static gcc-aarch64-linux-gnu
-          qemu-aarch64-static --version | head -n 1
+          sudo apt-get install -y -qq qemu-user gcc-aarch64-linux-gnu
+          qemu-aarch64 --version | head -n 1
       - name: x86_64-glibc oracle (const-asserts + native run)
         env:
           PLATFORM_ID: "0"
@@ -156,7 +156,7 @@ jobs:
         run: |
           cargo build --release --manifest-path tools/oracle/Cargo.toml --bin platform-oracle --target aarch64-unknown-linux-gnu
           file tools/oracle/target/aarch64-unknown-linux-gnu/release/platform-oracle
-          sh scripts/platform_compare.sh aarch64-glibc qemu-aarch64-static -L /usr/aarch64-linux-gnu tools/oracle/target/aarch64-unknown-linux-gnu/release/platform-oracle
+          sh scripts/platform_compare.sh aarch64-glibc qemu-aarch64 -L /usr/aarch64-linux-gnu tools/oracle/target/aarch64-unknown-linux-gnu/release/platform-oracle
       - name: aarch64-musl oracle (const-asserts + qemu run)
         env:
           PLATFORM_ID: "2"
@@ -164,4 +164,4 @@ jobs:
         run: |
           cargo build --release --manifest-path tools/oracle/Cargo.toml --bin platform-oracle --target aarch64-unknown-linux-musl
           file tools/oracle/target/aarch64-unknown-linux-musl/release/platform-oracle
-          sh scripts/platform_compare.sh aarch64-musl qemu-aarch64-static tools/oracle/target/aarch64-unknown-linux-musl/release/platform-oracle
+          sh scripts/platform_compare.sh aarch64-musl qemu-aarch64 tools/oracle/target/aarch64-unknown-linux-musl/release/platform-oracle

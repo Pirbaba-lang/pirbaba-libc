@@ -156,7 +156,7 @@ and diffs both.
 Proof per target, labelled exactly:
 
 - **Compile-time:** the platform-oracle carries
-  **535 const asserts per target** comparing every
+  **532 (gnu) / 535 (musl) const asserts per target** comparing every
   oracle-verifiable table value against the real
   libc crate (=0.2.169) compiled for that target.
   Cross-compiling it in CI is the proof.
@@ -172,8 +172,11 @@ Proof per target, labelled exactly:
   `SEM_VALUE_MAX`, `NI_MAXSERV`, `LOGIN_NAME_MAX`
   — the libc crate does not bind these on Linux;
   values are stated ABI/header values, marked as
-  such. `SIG_DFL`/`SIG_IGN`/`SIG_ERR` are
-  runtime-checked only (pointer values).
+  such. Three more rows (`IUCLC`, `NAME_MAX`,
+  `HOST_NAME_MAX`) are absent from the crate's gnu
+  bindings in =0.2.169, so they are asserted on
+  musl targets only. `SIG_DFL`/`SIG_IGN`/`SIG_ERR`
+  are runtime-checked only (pointer values).
 - Pirbaba code itself still only executes on
   x86_64-glibc. Nothing in this step changes that.
 
