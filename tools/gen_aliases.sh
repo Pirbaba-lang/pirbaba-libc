@@ -35,7 +35,7 @@ grep -rhE '^(onirapod )?kaj (libc_[a-z0-9_]+|লিবসি_[^ (]+)' \
   src/libc/breadth_externs.prr src/libc/breadth_wrappers.prr \
   src/libc/breadth_wrappers2.prr src/libc/breadth_handles.prr \
   src/libc/breadth_handles2.prr src/libc/pthread.prr \
-  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr \
+  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr \
   | sed -E 's/^(onirapod )?kaj ([^ (]+).*/\2/' | sort -u > "$OUT/.existing_names"
 awk -F '\t' -v names="$OUT/.existing_names" '
   BEGIN { while ((getline n < names) > 0) exist[n]=1 }
@@ -131,14 +131,6 @@ awk -F '\t' -v out="$OUT" '
       print "    acc = acc + (fn_addr(libc_" bl[t] ") % 97); cnt = cnt + 1;" > check
       print "    acc = acc + (fn_addr(লিবসি_" bn[t] ") % 97); cnt = cnt + 1;" > check
     }
-    print "    dhoro a: songkhya = chhapao(\"alias_check: \");" > check
-    print "    dhoro b: songkhya = songkhya_chhapao(cnt);" > check
-    print "    dhoro c: songkhya = chhapao(\" acc=\");" > check
-    print "    dhoro d: songkhya = songkhya_chhapao(acc % 1000);" > check
-    print "    dhoro e: songkhya = chhapao_line(\"\");" > check
-    print "  }" > check
-    print "  ferot 0;" > check
-    print "}" > check
     print "gen_aliases: " n " targets, " (2 * n) " aliases, 8 modules"
   }
 ' "$MAP" \
@@ -147,4 +139,103 @@ awk -F '\t' -v out="$OUT" '
   src/libc/breadth_externs.prr src/libc/breadth_wrappers.prr \
   src/libc/breadth_wrappers2.prr src/libc/breadth_handles.prr \
   src/libc/breadth_handles2.prr src/libc/pthread.prr \
-  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr
+  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr
+
+# --- Step 8 const aliases ---
+# tools/const_alias_map.tsv (existing const-fns + core
+# sthir subset) + tools/const_alias_map_step8.tsv (new
+# Step 8 const-fns): zero-arg Banglish/Bangla alias
+# functions returning the constant value. Generated
+# into const_aliases.prr; alias_check references every
+# one. Suffixes must not collide with alias_map.tsv
+# suffixes or existing function names.
+CMAPS="tools/const_alias_map.tsv tools/const_alias_map_step8.tsv"
+# shellcheck disable=SC2086
+awk -F '\t' '
+  FNR == NR { wb[$2] = 1; wn[$3] = 1; next }
+  NF != 3 { print "const_alias_map: bad line " FILENAME ":" FNR ": " $0 > "/dev/stderr"; bad=1 }
+  $2 !~ /^[a-z][a-z0-9_]*$/ { print "const_alias_map: bad banglish " $2 > "/dev/stderr"; bad=1 }
+  seen_t[$1]++ { print "const_alias_map: dup target " $1 > "/dev/stderr"; bad=1 }
+  seen_b[$2]++ { print "const_alias_map: dup banglish " $2 > "/dev/stderr"; bad=1 }
+  seen_n[$3]++ { print "const_alias_map: dup bangla " $3 > "/dev/stderr"; bad=1 }
+  $2 in wb { print "const_alias_map: banglish collides with alias_map " $2 > "/dev/stderr"; bad=1 }
+  $3 in wn { print "const_alias_map: bangla collides with alias_map " $3 > "/dev/stderr"; bad=1 }
+  END { if (bad) exit 1 }
+' "$MAP" $CMAPS
+grep -rhE '^(onirapod )?kaj (libc_[a-z0-9_]+|লিবসি_[^ (]+)' \
+  src/libc/core.prr src/libc/wrappers.prr src/libc/handles.prr \
+  src/libc/breadth.prr src/libc/breadth_consts.prr \
+  src/libc/breadth_externs.prr src/libc/breadth_wrappers.prr \
+  src/libc/breadth_wrappers2.prr src/libc/breadth_handles.prr \
+  src/libc/breadth_handles2.prr src/libc/pthread.prr \
+  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr \
+  | sed -E 's/^(onirapod )?kaj ([^ (]+).*/\2/' | sort -u > "$OUT/.existing_names"
+# shellcheck disable=SC2086
+awk -F '\t' -v names="$OUT/.existing_names" '
+  BEGIN { while ((getline n < names) > 0) exist[n]=1 }
+  ("libc_" $2) in exist { print "const_alias_map: banglish collides with existing " $2 > "/dev/stderr"; bad=1 }
+  ("লিবসি_" $3) in exist { print "const_alias_map: bangla collides with existing " $3 > "/dev/stderr"; bad=1 }
+  END { if (bad) exit 1 }
+' $CMAPS
+rm -f "$OUT/.existing_names"
+# Resolve targets: const-fn (kaj NAME() -> TYPE) calls
+# NAME(); sthir constant returns NAME. Float const-fns
+# bind a local first (RT5/LC21 shape).
+# shellcheck disable=SC2086
+awk -F '\t' -v out="$OUT" '
+  FILENAME ~ /const_alias_map/ { bl[$1] = $2; bn[$1] = $3; order[++n] = $1; next }
+  /^kaj [A-Z][A-Z0-9_]*\(\) -> [a-z0-9]+/ {
+    line = $0; sub(/^kaj /, "", line)
+    name = line; sub(/\(.*/, "", name)
+    if (name in bl) { tail = line; sub(/^[^>]*-> /, "", tail); sub(/ \{.*/, "", tail); rett[name] = tail; kind[name] = "fn" }
+    next
+  }
+  /^sthir [A-Z][A-Z0-9_]*:/ {
+    line = $0; sub(/^sthir /, "", line); sub(/:.*/, "", line)
+    if (line in bl) { rett[line] = "songkhya"; kind[line] = "sthir" }
+  }
+  END {
+    missing = 0
+    for (k = 1; k <= n; k++) if (!(order[k] in kind)) {
+      print "gen_aliases: const target not found " order[k] > "/dev/stderr"; missing++
+    }
+    if (missing) exit 1
+    file = out "/const_aliases.prr"
+    print "// Step 8 const aliases (generated by" > file
+    print "// tools/gen_aliases.sh from" > file
+    print "// tools/const_alias_map.tsv +" > file
+    print "// tools/const_alias_map_step8.tsv; do not edit" > file
+    print "// by hand — CI diffs regeneration). Zero-arg" > file
+    print "// Banglish/Bangla functions returning the" > file
+    print "// constant value; not compile-time constants" > file
+    print "// (LC14). Float returns bind a local first." > file
+    check = out "/alias_check_main.prr"
+    for (k = 1; k <= n; k++) {
+      t = order[k]
+      expr = (kind[t] == "fn") ? t "()" : t
+      if (rett[t] == "doshomik64" || rett[t] == "doshomik32") {
+        body = "{ onirapod { dhoro r: " rett[t] " = " expr "; ferot r; } }"
+      } else {
+        body = "{ onirapod { ferot " expr "; } }"
+      }
+      print "onirapod kaj libc_" bl[t] "() -> " rett[t] " " body > file
+      print "onirapod kaj লিবসি_" bn[t] "() -> " rett[t] " " body > file
+      print "    acc = acc + (fn_addr(libc_" bl[t] ") % 97); cnt = cnt + 1;" >> check
+      print "    acc = acc + (fn_addr(লিবসি_" bn[t] ") % 97); cnt = cnt + 1;" >> check
+    }
+    print "gen_aliases: " n " const targets, " (2 * n) " const aliases"
+  }
+' $CMAPS \
+  src/libc/core.prr src/libc/breadth.prr src/libc/breadth_consts.prr \
+  src/libc/pthread.prr src/libc/libm.prr src/libc/sigaction.prr \
+  src/libc/rt.prr src/libc/callbacks.prr
+cat >> "$OUT/alias_check_main.prr" <<'EOF'
+    dhoro a: songkhya = chhapao("alias_check: ");
+    dhoro b: songkhya = songkhya_chhapao(cnt);
+    dhoro c: songkhya = chhapao(" acc=");
+    dhoro d: songkhya = songkhya_chhapao(acc % 1000);
+    dhoro e: songkhya = chhapao_line("");
+  }
+  ferot 0;
+}
+EOF

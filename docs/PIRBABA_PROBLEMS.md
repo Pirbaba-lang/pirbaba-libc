@@ -10,7 +10,7 @@ plus sharpened LC5/LC14 evidence, pthread/sem),
 Step 4 (LC17-LC21 plus sharpened LC5/LC14/LC15
 evidence, libm + sigaction), Step 5 (no new LC,
 alias widening) and Step 6 (LC22-LC23 plus sharpened
-LC7 evidence, aarch64/musl platform data).
+LC7 evidence, aarch64/musl platform data), Step 7 (LC24-LC25, rt) and Step 8 (LC26 plus sharpened LC6/LC14/LC15, const aliases + callbacks).
 Only limitations actually faced while writing this
 copy are logged.
 
@@ -760,3 +760,33 @@ Extracting the block into its own function
 per-function locals/statements cap exists, the
 diagnostic names the cap, the count, and the
 function (same ask as CL52/LC14 cap diagnostics).
+
+## LC26 — No address-of for extern "C" functions
+
+Severity: low. Repro: Step 8 scandir needs the
+address of glibc `alphasort`/`versionsort` to pass
+as comparators. `fn_addr(alphasort)` on a raw
+extern declaration is unproven/undocumented on
+0.13.1 (fn_addr is documented for Pirbaba fns;
+the trampoline mechanism LC5 relies on it), so
+callbacks.prr ships Pirbaba shim fns
+(`libc_alphasort_cmp`) that call the extern, and
+`libc_alphasort_addr()` returns the shim address.
+Same shape would hit any C API taking a libc
+function pointer directly (signal(SIG_DFL) aside).
+Expected: documented `fn_addr` semantics for
+extern imports (address of the PLT/import slot
+that C can call), or a link_name/address-of
+spelling. Workaround shipped as above; semantics
+identical, one extra call layer.
+Sharpened LC6: div_t (8 B) return packs into rax
+and is now bound via packed-word unpack;
+ldiv_t/lldiv_t (16 B, rax:rdx) and ENTRY
+by-value argument (rdi:rsi unpack trick in
+hsearch) show the boundary precisely — a
+two-word struct return type would close it.
+Sharpened LC14: const alias layer proves 614
+more zero-arg fns compile fine, but they are
+functions with parentheses, not constants —
+385 sthir names remain C-only partly for this
+ergonomic reason, not a cap.

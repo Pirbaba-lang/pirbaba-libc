@@ -215,6 +215,26 @@ kaj sg_info_handler(info: songkhya) -> songkhya {
   }
   ferot 0;
 }
+// ---- Step 8 callback workers / shared state ----
+sthayi bodlano S8_UC_FLAG: songkhya = 0;
+sthayi bodlano S8_AF_PREPARE: songkhya = 0;
+sthayi bodlano S8_AF_PARENT: songkhya = 0;
+sthayi bodlano S8_AF_PIPE_W: songkhya = 0;
+sthayi bodlano S8_AF_BYTE: songkhya = 0;
+kaj s8_uc_worker() -> songkhya {
+  onirapod { S8_UC_FLAG = 42; }
+  ferot 0;
+}
+// Raw comparator for lfind/lsearch/tsearch (fn_addr).
+kaj s8_cmp_word(a: songkhya, b: songkhya) -> songkhya {
+  onirapod {
+    dhoro va: songkhya = libc_word(a, 0);
+    dhoro vb: songkhya = libc_word(b, 0);
+    jodi va < vb { ferot 0 - 1; }
+    jodi va > vb { ferot 1; }
+    ferot 0;
+  }
+}
 // Step 7 cases in their own function: mul's locals
 // outgrew the parser (syntax error at the mq block
 // when inline, CI 51273705144). Returns
@@ -480,6 +500,506 @@ kaj step7_cases() -> songkhya {
     jodi rt7_perffd >= 0 { dhoro rt7_perfclose: songkhya = libc_close(rt7_perffd); }
   }
   ferot t7total * 10000 + t7pass;
+}
+// Step 8 cases, split in two functions (LC25 parser
+// cap, same reason as step7_cases). Each returns
+// total * 10000 + pass. NOTE: REG_EXTENDED, REG_ICASE,
+// FNM_PATHNAME, LC_CTYPE and LC_ALL already exist as
+// bare `sthir` constants (breadth_consts.prr), so they
+// are used bare here; every other Step 8 constant is a
+// zero-arg const-fn per the callbacks contract.
+kaj step8_cases() -> songkhya {
+  dhoro bodlano t8total: songkhya = 0;
+  dhoro bodlano t8pass: songkhya = 0;
+  onirapod {
+    // sizes (glibc x86_64 ABI, callbacks contract)
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-sizes-a", libc_spawn_attr_size() == 336 && libc_spawn_file_actions_size() == 80 && libc_glob_buf_size() == 72 && libc_wordexp_buf_size() == 24);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-sizes-b", libc_regex_buf_size() == 64 && libc_regmatch_size() == 8 && libc_option_buf_size() == 32 && libc_ucontext_buf_size() == 968 && libc_entry_buf_size() == 16 && libc_mntent_size() == 40);
+    // const-fn spot values
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-const-spawn", POSIX_SPAWN_RESETIDS() == 1 && POSIX_SPAWN_SETPGROUP() == 2 && POSIX_SPAWN_USEVFORK() == 64 && POSIX_SPAWN_SETSID() == 128);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-const-glob-wrde", GLOB_ERR() == 1 && GLOB_MARK() == 2 && GLOB_NOSORT() == 4 && GLOB_NOCHECK() == 16 && GLOB_APPEND() == 32 && GLOB_NOESCAPE() == 64 && GLOB_PERIOD() == 128 && GLOB_TILDE() == 4096 && GLOB_ONLYDIR() == 8192 && WRDE_NOCMD() == 4 && WRDE_UNDEF() == 32);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-const-misc", FTW_F() == 0 && FTW_D() == 1 && FTW_SLN() == 6 && FTW_DEPTH() == 8 && FTW_ACTIONRETVAL() == 16 && REG_EXTENDED == 1 && REG_NOSUB() == 8 && REG_NEWLINE() == 4 && REG_NOTBOL() == 1 && REG_NOTEOL() == 2 && FNM_PATHNAME == 1 && FNM_NOESCAPE() == 2 && FNM_PERIOD() == 4 && LC_CTYPE == 0 && LC_NUMERIC() == 1 && LC_MESSAGES() == 5 && LC_ALL == 6 && HSEARCH_FIND() == 0 && HSEARCH_ENTER() == 1 && VISIT_POSTORDER() == 1 && VISIT_LEAF() == 3 && NO_ARGUMENT() == 0 && REQUIRED_ARGUMENT() == 1 && OPTIONAL_ARGUMENT() == 2);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-const-alias", libc_bhul_jukti() == EINVAL && লিবসি_ভুল_যুক্তি() == EINVAL && libc_suta_toiri_alada() == PTHREAD_CREATE_DETACHED() && লিবসি_সুতা_তৈরি_আলাদা() == 1 && libc_sanket_mere_felo() == SIGKILL && libc_khola_toiri_koro() == O_CREAT && libc_ghori_shudhu_bare() == CLOCK_MONOTONIC);
+    // qsort_fn: capturing closure, direction word in a
+    // heap cell proves the env reaches the comparator
+    dhoro s8_arr: songkhya = libc_zeroed(40);
+    dhoro s8_a0: songkhya = libc_set_word(s8_arr, 0, 42);
+    dhoro s8_a1: songkhya = libc_set_word(s8_arr, 8, 7);
+    dhoro s8_a2: songkhya = libc_set_word(s8_arr, 16, 19);
+    dhoro s8_a3: songkhya = libc_set_word(s8_arr, 24, 73);
+    dhoro s8_a4: songkhya = libc_set_word(s8_arr, 32, 5);
+    dhoro s8_dir: songkhya = libc_zeroed(8);
+    dhoro s8_d0: songkhya = libc_set_word(s8_dir, 0, 1);
+    dhoro s8_cmp: kaj(songkhya, songkhya) -> songkhya = |a: songkhya, b: songkhya| -> songkhya {
+      onirapod {
+        dhoro va: songkhya = libc_word(a, 0);
+        dhoro vb: songkhya = libc_word(b, 0);
+        dhoro dd: songkhya = libc_word(s8_dir, 0);
+        jodi va < vb { ferot 0 - dd; }
+        jodi va > vb { ferot dd; }
+        ferot 0;
+      }
+    };
+    dhoro s8_q1: songkhya = libc_qsort_fn(s8_arr, 5, 8, s8_cmp);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-qsort-asc", libc_word(s8_arr, 0) == 5 && libc_word(s8_arr, 8) == 7 && libc_word(s8_arr, 16) == 19 && libc_word(s8_arr, 24) == 42 && libc_word(s8_arr, 32) == 73);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-qsort-sum", libc_word(s8_arr, 0) + libc_word(s8_arr, 8) + libc_word(s8_arr, 16) + libc_word(s8_arr, 24) + libc_word(s8_arr, 32), 146);
+    dhoro s8_d1: songkhya = libc_set_word(s8_dir, 0, 0 - 1);
+    dhoro s8_q2: songkhya = libc_qsort_fn(s8_arr, 5, 8, s8_cmp);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-qsort-desc-capture", libc_word(s8_arr, 0) == 73 && libc_word(s8_arr, 32) == 5);
+    dhoro s8_d2: songkhya = libc_set_word(s8_dir, 0, 1);
+    dhoro s8_q3: songkhya = libc_qsort_fn(s8_arr, 5, 8, s8_cmp);
+    // bsearch_fn on the ascending array
+    dhoro s8_key: songkhya = libc_zeroed(8);
+    dhoro s8_k0: songkhya = libc_set_word(s8_key, 0, 19);
+    dhoro s8_found: songkhya = libc_bsearch_fn(s8_key, s8_arr, 5, 8, s8_cmp);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-bsearch-found", s8_found != 0 && libc_word(s8_found, 0) == 19);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-bsearch-index", (s8_found - s8_arr) / 8, 2);
+    dhoro s8_k1: songkhya = libc_set_word(s8_key, 0, 20);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-bsearch-missing", libc_bsearch_fn(s8_key, s8_arr, 5, 8, s8_cmp), 0);
+    // div quot/rem, incl. negative (C truncation)
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-div-quot", libc_div_quot(17, 5), 3);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-div-rem", libc_div_rem(17, 5), 2);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-div-quot-neg", libc_div_quot(0 - 17, 5), 0 - 3);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-div-rem-neg", libc_div_rem(0 - 17, 5), 0 - 2);
+    // basename/dirname may modify their argument: use
+    // writable buffers
+    dhoro s8_bnbuf: songkhya = libc_zeroed(64);
+    dhoro s8_bncp: songkhya = libc_strcpy(s8_bnbuf, libc_cstr("/tmp/x/file.txt"));
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-basename", libc_strcmp(libc_basename(s8_bnbuf), libc_cstr("file.txt")), 0);
+    dhoro s8_dnbuf: songkhya = libc_zeroed(64);
+    dhoro s8_dncp: songkhya = libc_strcpy(s8_dnbuf, libc_cstr("/tmp/x/file.txt"));
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-dirname", libc_strcmp(libc_dirname(s8_dnbuf), libc_cstr("/tmp/x")), 0);
+    // temp dir fixture: a.txt b.txt c.log (idempotent)
+    dhoro s8_dirpath: songkhya = libc_cstr("/tmp/pirbaba-libc-step8");
+    dhoro s8_mkdir: songkhya = libc_mkdir(s8_dirpath, 493);
+    dhoro s8_fa: songkhya = libc_open(libc_cstr("/tmp/pirbaba-libc-step8/a.txt"), O_WRONLY | O_CREAT | O_TRUNC, 420);
+    dhoro s8_wa: songkhya = libc_write(s8_fa, libc_cstr("a"), 1);
+    dhoro s8_ca: songkhya = libc_close(s8_fa);
+    dhoro s8_fb: songkhya = libc_open(libc_cstr("/tmp/pirbaba-libc-step8/b.txt"), O_WRONLY | O_CREAT | O_TRUNC, 420);
+    dhoro s8_wb: songkhya = libc_write(s8_fb, libc_cstr("b"), 1);
+    dhoro s8_cb: songkhya = libc_close(s8_fb);
+    dhoro s8_fc: songkhya = libc_open(libc_cstr("/tmp/pirbaba-libc-step8/c.log"), O_WRONLY | O_CREAT | O_TRUNC, 420);
+    dhoro s8_wc: songkhya = libc_write(s8_fc, libc_cstr("c"), 1);
+    dhoro s8_cc: songkhya = libc_close(s8_fc);
+    // glob *.txt
+    dhoro bodlano s8_glob: glob_buf = libc_glob_buf_new();
+    dhoro s8_globp: songkhya = libc_glob_buf_ptr(&s8_glob);
+    dhoro s8_grc: songkhya = libc_glob(libc_cstr("/tmp/pirbaba-libc-step8/*.txt"), 0, 0, s8_globp);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-glob-count", s8_grc == 0 && libc_glob_pathc(s8_globp) == 2);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-glob-paths", libc_strstr(libc_glob_path(s8_globp, 0), libc_cstr("a.txt")) != 0 && libc_strstr(libc_glob_path(s8_globp, 1), libc_cstr("b.txt")) != 0);
+    dhoro s8_gfree: songkhya = libc_globfree(s8_globp);
+    dhoro s8_gbuf_free: songkhya = libc_glob_buf_free(&s8_glob);
+    // scandir_fn: filter keeps only *.txt (d_name at
+    // dirent+19), compar orders by name
+    dhoro s8_namelist: songkhya = libc_zeroed(8);
+    dhoro s8_filter: kaj(songkhya) -> songkhya = |ent: songkhya| -> songkhya {
+      onirapod {
+        jodi libc_strstr(ent + 19, libc_cstr(".txt")) != 0 { ferot 1; }
+        ferot 0;
+      }
+    };
+    dhoro s8_scmp: kaj(songkhya, songkhya) -> songkhya = |a: songkhya, b: songkhya| -> songkhya {
+      onirapod { ferot libc_strcmp(libc_word(a, 0) + 19, libc_word(b, 0) + 19); }
+    };
+    dhoro s8_scount: songkhya = libc_scandir_fn(s8_dirpath, s8_namelist, s8_filter, s8_scmp);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-scandir-fn-count", s8_scount, 2);
+    dhoro s8_entries: songkhya = libc_word(s8_namelist, 0);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-scandir-fn-names", libc_strcmp(libc_word(s8_entries, 0) + 19, libc_cstr("a.txt")) == 0 && libc_strcmp(libc_word(s8_entries, 8) + 19, libc_cstr("b.txt")) == 0);
+    // raw scandir + alphasort_addr: . .. + 3 files
+    dhoro s8_namelist2: songkhya = libc_zeroed(8);
+    dhoro s8_scount2: songkhya = libc_scandir(s8_dirpath, s8_namelist2, 0, libc_alphasort_addr());
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-scandir-alphasort-count", s8_scount2, 5);
+    // ftw_fn / nftw_fn: dir itself + 3 files
+    dhoro s8_ftwcount: songkhya = libc_zeroed(8);
+    dhoro s8_ftwcb: kaj(songkhya, songkhya, songkhya) -> songkhya = |path: songkhya, st: songkhya, ty: songkhya| -> songkhya {
+      onirapod {
+        dhoro sw: songkhya = libc_set_word(s8_ftwcount, 0, libc_word(s8_ftwcount, 0) + 1);
+        ferot 0;
+      }
+    };
+    dhoro s8_ftwrc: songkhya = libc_ftw_fn(s8_dirpath, s8_ftwcb, 8);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-ftw-count", s8_ftwrc == 0 && libc_word(s8_ftwcount, 0) == 4);
+    dhoro s8_nftwcount: songkhya = libc_zeroed(8);
+    dhoro s8_nftwcb: kaj(songkhya, songkhya, songkhya, songkhya) -> songkhya = |path: songkhya, st: songkhya, ty: songkhya, ftwbuf: songkhya| -> songkhya {
+      onirapod {
+        dhoro sw: songkhya = libc_set_word(s8_nftwcount, 0, libc_word(s8_nftwcount, 0) + 1);
+        ferot 0;
+      }
+    };
+    dhoro s8_nftwrc: songkhya = libc_nftw_fn(s8_dirpath, s8_nftwcb, 8, FTW_PHYS());
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-nftw-count", s8_nftwrc == 0 && libc_word(s8_nftwcount, 0) == 4);
+    // cleanup fixture
+    dhoro s8_ua: songkhya = libc_unlink(libc_cstr("/tmp/pirbaba-libc-step8/a.txt"));
+    dhoro s8_ub: songkhya = libc_unlink(libc_cstr("/tmp/pirbaba-libc-step8/b.txt"));
+    dhoro s8_uc: songkhya = libc_unlink(libc_cstr("/tmp/pirbaba-libc-step8/c.log"));
+    dhoro s8_rd: songkhya = libc_rmdir(s8_dirpath);
+    // regex compile/match offsets via regmatch accessors
+    dhoro bodlano s8_re: regex_buf = libc_regex_buf_new();
+    dhoro s8_rep: songkhya = libc_regex_buf_ptr(&s8_re);
+    dhoro s8_recomp: songkhya = libc_regcomp(s8_rep, libc_cstr("pir(baba)+"), REG_EXTENDED);
+    dhoro s8_pmatch: songkhya = libc_zeroed(16);
+    dhoro s8_reexec: songkhya = libc_regexec(s8_rep, libc_cstr("xxpirbabayy"), 2, s8_pmatch, 0);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-regex-match", s8_recomp == 0 && s8_reexec == 0);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-regex-so", libc_regmatch_so(s8_pmatch), 2);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-regex-eo", libc_regmatch_eo(s8_pmatch), 10);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-regex-group", libc_regmatch_so(s8_pmatch + 8) == 5 && libc_regmatch_eo(s8_pmatch + 8) == 10);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-regex-nomatch", libc_regexec(s8_rep, libc_cstr("xxpirxyz"), 0, 0, 0) != 0);
+    dhoro s8_refree: songkhya = libc_regfree(s8_rep);
+    dhoro s8_rebuf_free: songkhya = libc_regex_buf_free(&s8_re);
+    // fnmatch FNM_PATHNAME shape
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-fnmatch-pathname", libc_fnmatch(libc_cstr("*.txt"), libc_cstr("a/b.txt"), 0) == 0 && libc_fnmatch(libc_cstr("*.txt"), libc_cstr("a/b.txt"), FNM_PATHNAME) != 0);
+    // iconv UTF-8 -> UTF-16LE shape (not covered before)
+    dhoro s8_ic: songkhya = libc_iconv_open(libc_cstr("UTF-16LE"), libc_cstr("UTF-8"));
+    dhoro s8_ic_in: songkhya = libc_zeroed(16);
+    dhoro s8_ic_cp: songkhya = libc_strcpy(s8_ic_in, libc_cstr("ab"));
+    dhoro s8_ic_out: songkhya = libc_zeroed(16);
+    dhoro s8_ic_inp: songkhya = libc_zeroed(8);
+    dhoro s8_ic_outp: songkhya = libc_zeroed(8);
+    dhoro s8_ic_inleft: songkhya = libc_zeroed(8);
+    dhoro s8_ic_outleft: songkhya = libc_zeroed(8);
+    dhoro s8_ic_s0: songkhya = libc_set_word(s8_ic_inp, 0, s8_ic_in);
+    dhoro s8_ic_s1: songkhya = libc_set_word(s8_ic_outp, 0, s8_ic_out);
+    dhoro s8_ic_s2: songkhya = libc_set_word(s8_ic_inleft, 0, 2);
+    dhoro s8_ic_s3: songkhya = libc_set_word(s8_ic_outleft, 0, 16);
+    dhoro s8_ic_rc: songkhya = libc_iconv(s8_ic, s8_ic_inp, s8_ic_inleft, s8_ic_outp, s8_ic_outleft);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-iconv-utf16le", s8_ic != 0 - 1 && s8_ic_rc == 0 && libc_byte(s8_ic_out, 0) == 97 && libc_byte(s8_ic_out, 1) == 0 && libc_byte(s8_ic_out, 2) == 98 && libc_byte(s8_ic_out, 3) == 0 && libc_word(s8_ic_outleft, 0) == 12);
+    dhoro s8_ic_close: songkhya = libc_iconv_close(s8_ic);
+    // getopt_long in a fork child (global optind state
+    // isolated; parent's earlier getopt cases left
+    // optind=3, so every argv slot past prog is the
+    // same long option and any inherited optind in
+    // 1..4 parses --verbose; child exits with the
+    // parsed val 'v'=118 only if longindex is also 0)
+    dhoro s8_longopts: songkhya = libc_zeroed(64);
+    dhoro s8_lo0: songkhya = libc_option_set_name(s8_longopts, libc_cstr("verbose"));
+    dhoro s8_lo1: songkhya = libc_option_set_has_arg(s8_longopts, NO_ARGUMENT());
+    dhoro s8_lo2: songkhya = libc_option_set_flag(s8_longopts, 0);
+    dhoro s8_lo3: songkhya = libc_option_set_val(s8_longopts, 118);
+    dhoro s8_optargv: songkhya = libc_zeroed(48);
+    dhoro s8_oa0: songkhya = libc_set_word(s8_optargv, 0, libc_cstr("prog"));
+    dhoro s8_oa1: songkhya = libc_set_word(s8_optargv, 8, libc_cstr("--verbose"));
+    dhoro s8_oa2: songkhya = libc_set_word(s8_optargv, 16, libc_cstr("--verbose"));
+    dhoro s8_oa3: songkhya = libc_set_word(s8_optargv, 24, libc_cstr("--verbose"));
+    dhoro s8_oa4: songkhya = libc_set_word(s8_optargv, 32, libc_cstr("--verbose"));
+    dhoro s8_oa5: songkhya = libc_set_word(s8_optargv, 40, 0);
+    dhoro s8_longindex: songkhya = libc_zeroed(8);
+    dhoro s8_status: songkhya = libc_zeroed(8);
+    dhoro s8_gopid: songkhya = libc_fork();
+    jodi s8_gopid == 0 {
+      dhoro s8_gorc: songkhya = libc_getopt_long(5, s8_optargv, libc_cstr("v"), s8_longopts, s8_longindex);
+      jodi s8_gorc == 118 && libc_load_i32(s8_longindex, 0) == 0 {
+        dhoro s8_goexit: songkhya = libc__exit(118);
+      }
+      dhoro s8_goexit2: songkhya = libc__exit(4);
+    }
+    dhoro s8_gowp: songkhya = libc_waitpid(s8_gopid, s8_status, 0);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-getopt-long-exit", libc_wexitstatus(libc_load_i32(s8_status, 0)), 118);
+    // option_buf accessors round-trip on the same array
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-option-accessors", libc_strcmp(libc_option_name(s8_longopts), libc_cstr("verbose")) == 0 && libc_option_has_arg(s8_longopts) == 0 && libc_option_flag(s8_longopts) == 0 && libc_option_val(s8_longopts) == 118);
+    // posix_spawn /bin/true
+    dhoro s8_pidbuf: songkhya = libc_zeroed(8);
+    dhoro s8_trueargv: songkhya = libc_zeroed(16);
+    dhoro s8_ta0: songkhya = libc_set_word(s8_trueargv, 0, libc_cstr("/bin/true"));
+    dhoro s8_ta1: songkhya = libc_set_word(s8_trueargv, 8, 0);
+    dhoro s8_envp: songkhya = libc_zeroed(16);
+    dhoro s8_ev0: songkhya = libc_set_word(s8_envp, 0, libc_cstr("PATH=/usr/bin:/bin"));
+    dhoro s8_ev1: songkhya = libc_set_word(s8_envp, 8, 0);
+    dhoro s8_spawnrc: songkhya = libc_posix_spawn(s8_pidbuf, libc_cstr("/bin/true"), 0, 0, s8_trueargv, s8_envp);
+    dhoro s8_spawnwp: songkhya = libc_waitpid(libc_load_i32(s8_pidbuf, 0), s8_status, 0);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-spawn-true", s8_spawnrc == 0 && libc_wexitstatus(libc_load_i32(s8_status, 0)) == 0);
+    // posix_spawnp PATH search
+    dhoro s8_trueargv2: songkhya = libc_zeroed(16);
+    dhoro s8_tb0: songkhya = libc_set_word(s8_trueargv2, 0, libc_cstr("true"));
+    dhoro s8_tb1: songkhya = libc_set_word(s8_trueargv2, 8, 0);
+    dhoro s8_spawnprc: songkhya = libc_posix_spawnp(s8_pidbuf, libc_cstr("true"), 0, 0, s8_trueargv2, s8_envp);
+    dhoro s8_spawnpwp: songkhya = libc_waitpid(libc_load_i32(s8_pidbuf, 0), s8_status, 0);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-spawnp-true", s8_spawnprc == 0 && libc_wexitstatus(libc_load_i32(s8_status, 0)) == 0);
+    // spawnattr set/get round-trips
+    dhoro bodlano s8_attr: spawn_attr = libc_spawn_attr_new();
+    dhoro s8_attrp: songkhya = libc_spawn_attr_ptr(&s8_attr);
+    dhoro s8_atinit: songkhya = libc_posix_spawnattr_init(s8_attrp);
+    dhoro s8_atset: songkhya = libc_posix_spawnattr_setflags(s8_attrp, POSIX_SPAWN_SETPGROUP());
+    dhoro s8_atout: songkhya = libc_zeroed(8);
+    dhoro s8_atget: songkhya = libc_posix_spawnattr_getflags(s8_attrp, s8_atout);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-spawnattr-flags", s8_atinit == 0 && s8_atset == 0 && s8_atget == 0 && libc_load_i32(s8_atout, 0) == POSIX_SPAWN_SETPGROUP());
+    dhoro s8_atsetpg: songkhya = libc_posix_spawnattr_setpgroup(s8_attrp, 0);
+    dhoro s8_atgetpg: songkhya = libc_posix_spawnattr_getpgroup(s8_attrp, s8_atout);
+    dhoro s8_atdestroy: songkhya = libc_posix_spawnattr_destroy(s8_attrp);
+    dhoro s8_attr_free: songkhya = libc_spawn_attr_free(&s8_attr);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-spawnattr-pgroup", s8_atsetpg == 0 && s8_atgetpg == 0 && libc_load_i32(s8_atout, 0) == 0 && s8_atdestroy == 0);
+    // spawn echo with file_actions adddup2 to a pipe
+    dhoro s8_fds: songkhya = libc_zeroed(8);
+    dhoro s8_pipe: songkhya = libc_pipe(s8_fds);
+    dhoro s8_rfd: songkhya = libc_load_i32(s8_fds, 0);
+    dhoro s8_wfd: songkhya = libc_load_i32(s8_fds, 4);
+    dhoro bodlano s8_actions: spawn_file_actions = libc_spawn_file_actions_new();
+    dhoro s8_actp: songkhya = libc_spawn_file_actions_ptr(&s8_actions);
+    dhoro s8_fainit: songkhya = libc_posix_spawn_file_actions_init(s8_actp);
+    dhoro s8_fadup: songkhya = libc_posix_spawn_file_actions_adddup2(s8_actp, s8_wfd, 1);
+    dhoro s8_faclose_r: songkhya = libc_posix_spawn_file_actions_addclose(s8_actp, s8_rfd);
+    dhoro s8_faclose_w: songkhya = libc_posix_spawn_file_actions_addclose(s8_actp, s8_wfd);
+    dhoro s8_echoargv: songkhya = libc_zeroed(24);
+    dhoro s8_ea0: songkhya = libc_set_word(s8_echoargv, 0, libc_cstr("/bin/echo"));
+    dhoro s8_ea1: songkhya = libc_set_word(s8_echoargv, 8, libc_cstr("pirbaba-spawn"));
+    dhoro s8_ea2: songkhya = libc_set_word(s8_echoargv, 16, 0);
+    dhoro s8_echrc: songkhya = libc_posix_spawn(s8_pidbuf, libc_cstr("/bin/echo"), s8_actp, 0, s8_echoargv, s8_envp);
+    dhoro s8_wclose: songkhya = libc_close(s8_wfd);
+    dhoro s8_ebuf: songkhya = libc_zeroed(64);
+    dhoro bodlano s8_egot: songkhya = 0;
+    dhoro bodlano s8_edone: songkhya = 0;
+    jotokkhon s8_edone == 0 {
+      dhoro s8_en: songkhya = libc_read(s8_rfd, s8_ebuf + s8_egot, 63 - s8_egot);
+      jodi s8_en <= 0 { s8_edone = 1; } nahole { s8_egot = s8_egot + s8_en; }
+    }
+    dhoro s8_rclose: songkhya = libc_close(s8_rfd);
+    dhoro s8_echwp: songkhya = libc_waitpid(libc_load_i32(s8_pidbuf, 0), s8_status, 0);
+    dhoro s8_fadestroy: songkhya = libc_posix_spawn_file_actions_destroy(s8_actp);
+    dhoro s8_actions_free: songkhya = libc_spawn_file_actions_free(&s8_actions);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-spawn-echo-len", s8_egot, 14);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-spawn-echo-text", s8_echrc == 0 && libc_strncmp(s8_ebuf, libc_cstr("pirbaba-spawn"), 13) == 0 && libc_byte(s8_ebuf, 13) == 10);
+    t8total = t8total + 1; t8pass = t8pass + eq("s8-spawn-echo-exit", libc_wexitstatus(libc_load_i32(s8_status, 0)), 0);
+    // spawn echo with file_actions addopen to a file
+    dhoro bodlano s8_actions2: spawn_file_actions = libc_spawn_file_actions_new();
+    dhoro s8_act2p: songkhya = libc_spawn_file_actions_ptr(&s8_actions2);
+    dhoro s8_fa2init: songkhya = libc_posix_spawn_file_actions_init(s8_act2p);
+    dhoro s8_outpath: songkhya = libc_cstr("/tmp/pirbaba-libc-step8-spawn.txt");
+    dhoro s8_faopen: songkhya = libc_posix_spawn_file_actions_addopen(s8_act2p, 1, s8_outpath, O_WRONLY | O_CREAT | O_TRUNC, 420);
+    dhoro s8_echrc2: songkhya = libc_posix_spawn(s8_pidbuf, libc_cstr("/bin/echo"), s8_act2p, 0, s8_echoargv, s8_envp);
+    dhoro s8_echwp2: songkhya = libc_waitpid(libc_load_i32(s8_pidbuf, 0), s8_status, 0);
+    dhoro s8_fa2destroy: songkhya = libc_posix_spawn_file_actions_destroy(s8_act2p);
+    dhoro s8_actions2_free: songkhya = libc_spawn_file_actions_free(&s8_actions2);
+    dhoro s8_outfd: songkhya = libc_open(s8_outpath, O_RDONLY, 0);
+    dhoro s8_outbuf: songkhya = libc_zeroed(64);
+    dhoro s8_outn: songkhya = libc_read(s8_outfd, s8_outbuf, 63);
+    dhoro s8_outclose: songkhya = libc_close(s8_outfd);
+    dhoro s8_outunlink: songkhya = libc_unlink(s8_outpath);
+    t8total = t8total + 1; t8pass = t8pass + eqb("s8-spawn-addopen", s8_faopen == 0 && s8_echrc2 == 0 && libc_wexitstatus(libc_load_i32(s8_status, 0)) == 0 && s8_outn == 14 && libc_strncmp(s8_outbuf, libc_cstr("pirbaba-spawn"), 13) == 0);
+  }
+  ferot t8total * 10000 + t8pass;
+}
+kaj step8_cases_b() -> songkhya {
+  dhoro bodlano t8btotal: songkhya = 0;
+  dhoro bodlano t8bpass: songkhya = 0;
+  onirapod {
+    dhoro s8b_status: songkhya = libc_zeroed(8);
+    // ucontext: makecontext_fn + swapcontext, uc_link
+    // back to the main context, 64KiB malloc stack
+    dhoro bodlano s8b_mainctx: ucontext_buf = libc_ucontext_buf_new();
+    dhoro s8b_mainp: songkhya = libc_ucontext_buf_ptr(&s8b_mainctx);
+    dhoro bodlano s8b_uc: ucontext_buf = libc_ucontext_buf_new();
+    dhoro s8b_ucp: songkhya = libc_ucontext_buf_ptr(&s8b_uc);
+    dhoro s8b_stack: songkhya = libc_malloc(65536);
+    dhoro s8b_getctx: songkhya = libc_getcontext(s8b_ucp);
+    dhoro s8b_ssp: songkhya = libc_ucontext_set_stack_sp(s8b_ucp, s8b_stack);
+    dhoro s8b_ssz: songkhya = libc_ucontext_set_stack_size(s8b_ucp, 65536);
+    dhoro s8b_sfl: songkhya = libc_ucontext_set_stack_flags(s8b_ucp, 0);
+    dhoro s8b_slink: songkhya = libc_ucontext_set_link(s8b_ucp, s8b_mainp);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-ucontext-accessors", s8b_getctx == 0 && libc_ucontext_stack_sp(s8b_ucp) == s8b_stack && libc_ucontext_stack_size(s8b_ucp) == 65536 && libc_ucontext_stack_flags(s8b_ucp) == 0 && libc_ucontext_link(s8b_ucp) == s8b_mainp);
+    dhoro s8b_mkctx: songkhya = libc_makecontext_fn(s8b_ucp, s8_uc_worker);
+    dhoro s8b_swap: songkhya = libc_swapcontext(s8b_mainp, s8b_ucp);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-ucontext-flag", S8_UC_FLAG, 42);
+    dhoro s8b_uc_free: songkhya = libc_ucontext_buf_free(&s8b_uc);
+    dhoro s8b_main_free: songkhya = libc_ucontext_buf_free(&s8b_mainctx);
+    // pthread_atfork_fn: prepare+parent count in the
+    // parent, child handler writes a pipe byte. Runs
+    // before the atexit fork; the pipe global is zeroed
+    // after, so later forks stay inert.
+    dhoro s8b_afds: songkhya = libc_zeroed(8);
+    dhoro s8b_apipe: songkhya = libc_pipe(s8b_afds);
+    dhoro s8b_arfd: songkhya = libc_load_i32(s8b_afds, 0);
+    dhoro s8b_awfd: songkhya = libc_load_i32(s8b_afds, 4);
+    S8_AF_PIPE_W = s8b_awfd;
+    S8_AF_BYTE = libc_cstr("C");
+    dhoro s8b_prepare: kaj() -> songkhya = || -> songkhya {
+      onirapod { S8_AF_PREPARE = S8_AF_PREPARE + 1; }
+      ferot 0;
+    };
+    dhoro s8b_parent_h: kaj() -> songkhya = || -> songkhya {
+      onirapod { S8_AF_PARENT = S8_AF_PARENT + 1; }
+      ferot 0;
+    };
+    dhoro s8b_child_h: kaj() -> songkhya = || -> songkhya {
+      onirapod {
+        jodi S8_AF_PIPE_W > 0 {
+          dhoro w: songkhya = libc_write(S8_AF_PIPE_W, S8_AF_BYTE, 1);
+        }
+      }
+      ferot 0;
+    };
+    dhoro s8b_afrc: songkhya = libc_pthread_atfork_fn(s8b_prepare, s8b_parent_h, s8b_child_h);
+    dhoro s8b_afpid: songkhya = libc_fork();
+    jodi s8b_afpid == 0 {
+      dhoro s8b_afexit: songkhya = libc__exit(5);
+    }
+    dhoro s8b_awclose: songkhya = libc_close(s8b_awfd);
+    S8_AF_PIPE_W = 0;
+    dhoro s8b_abuf: songkhya = libc_zeroed(8);
+    dhoro s8b_an: songkhya = libc_read(s8b_arfd, s8b_abuf, 1);
+    dhoro s8b_arclose: songkhya = libc_close(s8b_arfd);
+    dhoro s8b_afwp: songkhya = libc_waitpid(s8b_afpid, s8b_status, 0);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-atfork-counters", s8b_afrc == 0 && S8_AF_PREPARE == 1 && S8_AF_PARENT == 1);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-atfork-child-byte", s8b_an == 1 && libc_byte(s8b_abuf, 0) == 67);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-atfork-exit", libc_wexitstatus(libc_load_i32(s8b_status, 0)), 5);
+    // atexit_fn + on_exit_fn in a fork child calling
+    // libc_exit(9): handlers write 'A' and 'O' (the
+    // latter only if status==9 and arg==77) to a pipe
+    dhoro s8b_efds: songkhya = libc_zeroed(8);
+    dhoro s8b_epipe: songkhya = libc_pipe(s8b_efds);
+    dhoro s8b_erfd: songkhya = libc_load_i32(s8b_efds, 0);
+    dhoro s8b_ewfd: songkhya = libc_load_i32(s8b_efds, 4);
+    dhoro s8b_epid: songkhya = libc_fork();
+    jodi s8b_epid == 0 {
+      dhoro s8b_ae: kaj() -> songkhya = || -> songkhya {
+        onirapod {
+          dhoro w: songkhya = libc_write(s8b_ewfd, libc_cstr("A"), 1);
+        }
+        ferot 0;
+      };
+      dhoro s8b_oe: kaj(songkhya, songkhya) -> songkhya = |st: songkhya, arg: songkhya| -> songkhya {
+        onirapod {
+          jodi st == 9 && arg == 77 {
+            dhoro w: songkhya = libc_write(s8b_ewfd, libc_cstr("O"), 1);
+          } nahole {
+            dhoro w2: songkhya = libc_write(s8b_ewfd, libc_cstr("X"), 1);
+          }
+        }
+        ferot 0;
+      };
+      dhoro s8b_aerc: songkhya = libc_atexit_fn(s8b_ae);
+      dhoro s8b_oerc: songkhya = libc_on_exit_fn(s8b_oe, 77);
+      dhoro s8b_eexit: songkhya = libc_exit(9);
+      dhoro s8b_eexit2: songkhya = libc__exit(3);
+    }
+    dhoro s8b_ewclose: songkhya = libc_close(s8b_ewfd);
+    dhoro s8b_ebuf: songkhya = libc_zeroed(8);
+    dhoro bodlano s8b_egot: songkhya = 0;
+    dhoro bodlano s8b_edone: songkhya = 0;
+    jotokkhon s8b_edone == 0 {
+      dhoro s8b_en: songkhya = libc_read(s8b_erfd, s8b_ebuf + s8b_egot, 7 - s8b_egot);
+      jodi s8b_en <= 0 { s8b_edone = 1; } nahole { s8b_egot = s8b_egot + s8b_en; }
+    }
+    dhoro s8b_erclose: songkhya = libc_close(s8b_erfd);
+    dhoro s8b_ewp: songkhya = libc_waitpid(s8b_epid, s8b_status, 0);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-atexit-on-exit-bytes", s8b_egot == 2 && libc_byte(s8b_ebuf, 0) + libc_byte(s8b_ebuf, 1) == 65 + 79);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-atexit-exit", libc_wexitstatus(libc_load_i32(s8b_status, 0)), 9);
+    // hcreate/hsearch enter+find+missing
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-hcreate", libc_hcreate(16) != 0);
+    dhoro bodlano s8b_entry: entry_buf = libc_entry_buf_new();
+    dhoro s8b_entryp: songkhya = libc_entry_buf_ptr(&s8b_entry);
+    dhoro s8b_ek0: songkhya = libc_entry_set_key(s8b_entryp, libc_cstr("pirbaba"));
+    dhoro s8b_ed0: songkhya = libc_entry_set_data(s8b_entryp, 4242);
+    dhoro s8b_hentered: songkhya = libc_hsearch(s8b_entryp, HSEARCH_ENTER());
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-hsearch-enter", s8b_hentered != 0 && libc_entry_data(s8b_hentered) == 4242);
+    dhoro s8b_ed1: songkhya = libc_entry_set_data(s8b_entryp, 0);
+    dhoro s8b_hfound: songkhya = libc_hsearch(s8b_entryp, HSEARCH_FIND());
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-hsearch-find", s8b_hfound != 0 && libc_entry_data(s8b_hfound) == 4242 && libc_strcmp(libc_entry_key(s8b_hfound), libc_cstr("pirbaba")) == 0);
+    dhoro s8b_ek1: songkhya = libc_entry_set_key(s8b_entryp, libc_cstr("no-such-key-xyz"));
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-hsearch-missing", libc_hsearch(s8b_entryp, HSEARCH_FIND()), 0);
+    dhoro s8b_hdestroy: songkhya = libc_hdestroy();
+    dhoro s8b_entry_free: songkhya = libc_entry_buf_free(&s8b_entry);
+    // tsearch/tfind/twalk_fn/tdelete (raw compar via
+    // fn_addr of a plain kaj fn)
+    dhoro s8b_tvals: songkhya = libc_zeroed(32);
+    dhoro s8b_tv0: songkhya = libc_set_word(s8b_tvals, 0, 30);
+    dhoro s8b_tv1: songkhya = libc_set_word(s8b_tvals, 8, 10);
+    dhoro s8b_tv2: songkhya = libc_set_word(s8b_tvals, 16, 20);
+    dhoro s8b_tv3: songkhya = libc_set_word(s8b_tvals, 24, 99);
+    dhoro s8b_rootp: songkhya = libc_zeroed(8);
+    dhoro s8b_ts0: songkhya = libc_tsearch(s8b_tvals, s8b_rootp, fn_addr(s8_cmp_word));
+    dhoro s8b_ts1: songkhya = libc_tsearch(s8b_tvals + 8, s8b_rootp, fn_addr(s8_cmp_word));
+    dhoro s8b_ts2: songkhya = libc_tsearch(s8b_tvals + 16, s8b_rootp, fn_addr(s8_cmp_word));
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-tsearch-insert", s8b_ts0 != 0 && s8b_ts1 != 0 && s8b_ts2 != 0);
+    dhoro s8b_tfound: songkhya = libc_tfind(s8b_tvals + 8, s8b_rootp, fn_addr(s8_cmp_word));
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-tfind", s8b_tfound != 0 && libc_word(libc_word(s8b_tfound, 0), 0) == 10);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-tfind-missing", libc_tfind(s8b_tvals + 24, s8b_rootp, fn_addr(s8_cmp_word)), 0);
+    dhoro s8b_twalkcount: songkhya = libc_zeroed(8);
+    dhoro s8b_twalkcb: kaj(songkhya, songkhya) -> songkhya = |nodep: songkhya, visit: songkhya| -> songkhya {
+      onirapod {
+        jodi visit == VISIT_POSTORDER() || visit == VISIT_LEAF() {
+          dhoro sw: songkhya = libc_set_word(s8b_twalkcount, 0, libc_word(s8b_twalkcount, 0) + 1);
+        }
+        ferot 0;
+      }
+    };
+    dhoro s8b_twalkrc: songkhya = libc_twalk_fn(libc_word(s8b_rootp, 0), s8b_twalkcb);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-twalk-count", libc_word(s8b_twalkcount, 0), 3);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-tdelete", libc_tdelete(s8b_tvals + 8, s8b_rootp, fn_addr(s8_cmp_word)) != 0);
+    // lfind/lsearch (raw compar via fn_addr)
+    dhoro s8b_larr: songkhya = libc_zeroed(32);
+    dhoro s8b_lv0: songkhya = libc_set_word(s8b_larr, 0, 5);
+    dhoro s8b_lv1: songkhya = libc_set_word(s8b_larr, 8, 9);
+    dhoro s8b_lkey: songkhya = libc_zeroed(8);
+    dhoro s8b_lk0: songkhya = libc_set_word(s8b_lkey, 0, 9);
+    dhoro s8b_lnmemb: songkhya = libc_zeroed(8);
+    dhoro s8b_ln0: songkhya = libc_set_word(s8b_lnmemb, 0, 2);
+    dhoro s8b_lfound: songkhya = libc_lfind(s8b_lkey, s8b_larr, s8b_lnmemb, 8, fn_addr(s8_cmp_word));
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-lfind", s8b_lfound != 0 && libc_word(s8b_lfound, 0) == 9);
+    dhoro s8b_lk1: songkhya = libc_set_word(s8b_lkey, 0, 7);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-lfind-missing", libc_lfind(s8b_lkey, s8b_larr, s8b_lnmemb, 8, fn_addr(s8_cmp_word)), 0);
+    dhoro s8b_ladded: songkhya = libc_lsearch(s8b_lkey, s8b_larr, s8b_lnmemb, 8, fn_addr(s8_cmp_word));
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-lsearch-append", s8b_ladded != 0 && libc_word(s8b_ladded, 0) == 7 && libc_word(s8b_lnmemb, 0) == 3 && libc_word(s8b_larr, 16) == 7);
+    // newlocale C locale + _l functions
+    dhoro s8b_loc: songkhya = libc_newlocale(LC_ALL, libc_cstr("C"), 0);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-newlocale", s8b_loc != 0);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-locale-case", libc_tolower_l(65, s8b_loc) == 97 && libc_toupper_l(97, s8b_loc) == 65);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-locale-class", libc_isalpha_l(65, s8b_loc) != 0 && libc_isdigit_l(53, s8b_loc) != 0 && libc_isalpha_l(53, s8b_loc) == 0);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + gt("s8-nl-langinfo-l-len", libc_strlen(libc_nl_langinfo_l(14, s8b_loc)), 0);
+    dhoro s8b_xfrm: songkhya = libc_zeroed(64);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-locale-collate", libc_strcoll_l(libc_cstr("abc"), libc_cstr("abd"), s8b_loc) < 0 && libc_strxfrm_l(s8b_xfrm, libc_cstr("abc"), 64, s8b_loc) > 0);
+    dhoro s8b_loc2: songkhya = libc_duplocale(s8b_loc);
+    dhoro s8b_oldloc: songkhya = libc_uselocale(s8b_loc2);
+    dhoro s8b_restored: songkhya = libc_uselocale(s8b_oldloc);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-locale-dup-use", s8b_loc2 != 0 && s8b_restored == s8b_loc2);
+    dhoro s8b_freeloc2: songkhya = libc_freelocale(s8b_loc2);
+    dhoro s8b_freeloc: songkhya = libc_freelocale(s8b_loc);
+    // setmntent/getmntent on a temp mtab we write
+    dhoro s8b_mtabpath: songkhya = libc_cstr("/tmp/pirbaba-libc-step8-mtab");
+    dhoro s8b_mtabfd: songkhya = libc_open(s8b_mtabpath, O_WRONLY | O_CREAT | O_TRUNC, 420);
+    dhoro s8b_mtabw: songkhya = libc_write(s8b_mtabfd, libc_cstr("/dev/sda1 / ext4 rw,relatime 0 1\ntmpfs /run tmpfs rw 0 0\n"), 57);
+    dhoro s8b_mtabclose: songkhya = libc_close(s8b_mtabfd);
+    dhoro s8b_mnt: songkhya = libc_setmntent(s8b_mtabpath, libc_cstr("r"));
+    dhoro s8b_mnt1: songkhya = libc_getmntent(s8b_mnt);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-mntent-first", s8b_mnt != 0 && s8b_mnt1 != 0 && libc_strcmp(libc_mntent_fsname(s8b_mnt1), libc_cstr("/dev/sda1")) == 0 && libc_strcmp(libc_mntent_dir(s8b_mnt1), libc_cstr("/")) == 0 && libc_strcmp(libc_mntent_type(s8b_mnt1), libc_cstr("ext4")) == 0);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-mntent-freq-passno", libc_mntent_freq(s8b_mnt1) == 0 && libc_mntent_passno(s8b_mnt1) == 1);
+    dhoro s8b_mnt2: songkhya = libc_getmntent(s8b_mnt);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-mntent-second", s8b_mnt2 != 0 && libc_strcmp(libc_mntent_fsname(s8b_mnt2), libc_cstr("tmpfs")) == 0 && libc_mntent_passno(s8b_mnt2) == 0);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-mntent-end", libc_endmntent(s8b_mnt), 1);
+    dhoro s8b_mtabunlink: songkhya = libc_unlink(s8b_mtabpath);
+    // strverscmp sign, memfrob twice = identity
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-strverscmp", libc_strverscmp(libc_cstr("file9"), libc_cstr("file10")) < 0 && libc_strverscmp(libc_cstr("file10"), libc_cstr("file9")) > 0 && libc_strverscmp(libc_cstr("file9"), libc_cstr("file9")) == 0);
+    dhoro s8b_frob: songkhya = libc_zeroed(16);
+    dhoro s8b_frobcp: songkhya = libc_strcpy(s8b_frob, libc_cstr("abc"));
+    dhoro s8b_frob1: songkhya = libc_memfrob(s8b_frob, 3);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-memfrob-byte", libc_byte(s8b_frob, 0), 75);
+    dhoro s8b_frob2: songkhya = libc_memfrob(s8b_frob, 3);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-memfrob-identity", libc_strcmp(s8b_frob, libc_cstr("abc")), 0);
+    // wordexp "a b c"
+    dhoro bodlano s8b_we: wordexp_buf = libc_wordexp_buf_new();
+    dhoro s8b_wep: songkhya = libc_wordexp_buf_ptr(&s8b_we);
+    dhoro s8b_werc: songkhya = libc_wordexp(libc_cstr("a b c"), s8b_wep, WRDE_NOCMD());
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-wordexp-wordc", s8b_werc == 0 && libc_wordexp_wordc(s8b_wep) == 3);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-wordexp-words", libc_strcmp(libc_wordexp_word(s8b_wep, 0), libc_cstr("a")) == 0 && libc_strcmp(libc_wordexp_word(s8b_wep, 1), libc_cstr("b")) == 0 && libc_strcmp(libc_wordexp_word(s8b_wep, 2), libc_cstr("c")) == 0);
+    dhoro s8b_wefree: songkhya = libc_wordfree(s8b_wep);
+    dhoro s8b_webuf_free: songkhya = libc_wordexp_buf_free(&s8b_we);
+    // getsubopt parse "rw,size=10"
+    dhoro s8b_tokens: songkhya = libc_zeroed(32);
+    dhoro s8b_tk0: songkhya = libc_set_word(s8b_tokens, 0, libc_cstr("ro"));
+    dhoro s8b_tk1: songkhya = libc_set_word(s8b_tokens, 8, libc_cstr("rw"));
+    dhoro s8b_tk2: songkhya = libc_set_word(s8b_tokens, 16, libc_cstr("size"));
+    dhoro s8b_tk3: songkhya = libc_set_word(s8b_tokens, 24, 0);
+    dhoro s8b_subbuf: songkhya = libc_zeroed(32);
+    dhoro s8b_subcp: songkhya = libc_strcpy(s8b_subbuf, libc_cstr("rw,size=10"));
+    dhoro s8b_optionp: songkhya = libc_zeroed(8);
+    dhoro s8b_op0: songkhya = libc_set_word(s8b_optionp, 0, s8b_subbuf);
+    dhoro s8b_valuep: songkhya = libc_zeroed(8);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-getsubopt-first", libc_getsubopt(s8b_optionp, s8b_tokens, s8b_valuep), 1);
+    dhoro s8b_sub2: songkhya = libc_getsubopt(s8b_optionp, s8b_tokens, s8b_valuep);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-getsubopt-second", s8b_sub2 == 2 && libc_strcmp(libc_word(s8b_valuep, 0), libc_cstr("10")) == 0);
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eq("s8-getsubopt-end", libc_getsubopt(s8b_optionp, s8b_tokens, s8b_valuep), 0 - 1);
+    // rpmatch in the C locale (set earlier in mul)
+    t8btotal = t8btotal + 1; t8bpass = t8bpass + eqb("s8-rpmatch", libc_rpmatch(libc_cstr("yes")) == 1 && libc_rpmatch(libc_cstr("no")) == 0 && libc_rpmatch(libc_cstr("maybe")) == 0 - 1);
+  }
+  ferot t8btotal * 10000 + t8bpass;
 }
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
@@ -2493,6 +3013,12 @@ kaj mul() -> songkhya {
     dhoro s7: songkhya = step7_cases();
     total = total + s7 / 10000;
     pass = pass + s7 % 10000;
+    dhoro s8: songkhya = step8_cases();
+    total = total + s8 / 10000;
+    pass = pass + s8 % 10000;
+    dhoro s8b: songkhya = step8_cases_b();
+    total = total + s8b / 10000;
+    pass = pass + s8b % 10000;
   }
   dhoro a: songkhya = chhapao("PASS ");
   dhoro b: songkhya = songkhya_chhapao(pass);

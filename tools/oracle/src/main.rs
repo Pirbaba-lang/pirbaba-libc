@@ -1364,5 +1364,299 @@ fn main() {
             let mb = libc::syscall(libc::SYS_membarrier, 0, 0, 0) as libc::c_int;
             println!("membarrier_query_shape={}", (mb >= 0 || *libc::__errno_location() == libc::ENOSYS) as i64);
         }
+        step8();
     }
+}
+
+// Step 8 differential block (mirrors step8_dump in
+// tools/dump, same order/names). libc crate bindings
+// where they exist; stated glibc ABI values with a
+// comment where =0.2.169 does not bind the name.
+static mut DZ8_UC_FLAG: i64 = 0;
+static mut DZ8_FTW_COUNT: i64 = 0;
+
+extern "C" fn dz8_cmp(a: *const libc::c_void, b: *const libc::c_void) -> libc::c_int {
+    unsafe {
+        let va = *(a as *const i64);
+        let vb = *(b as *const i64);
+        if va < vb {
+            -1
+        } else if va > vb {
+            1
+        } else {
+            0
+        }
+    }
+}
+
+extern "C" fn dz8_filter(ent: *const libc::dirent) -> libc::c_int {
+    unsafe {
+        let name = (*ent).d_name.as_ptr();
+        if libc::strstr(name, b".txt\0".as_ptr() as *const libc::c_char).is_null() {
+            0
+        } else {
+            1
+        }
+    }
+}
+
+extern "C" fn dz8_ftw(
+    _path: *const libc::c_char,
+    _st: *const libc::stat,
+    _ty: libc::c_int,
+) -> libc::c_int {
+    unsafe {
+        DZ8_FTW_COUNT += 1;
+    }
+    0
+}
+
+extern "C" fn dz8_uc_worker() {
+    unsafe {
+        DZ8_UC_FLAG = 42;
+    }
+}
+
+unsafe fn step8() {
+    println!("sizeof_spawn_attr={}", size_of::<libc::posix_spawnattr_t>());
+    println!(
+        "sizeof_spawn_file_actions={}",
+        size_of::<libc::posix_spawn_file_actions_t>()
+    );
+    println!("sizeof_glob_buf={}", size_of::<libc::glob_t>());
+    println!("sizeof_wordexp_buf={}", size_of::<libc::wordexp_t>());
+    println!("sizeof_regex_buf={}", size_of::<libc::regex_t>());
+    println!("sizeof_regmatch={}", size_of::<libc::regmatch_t>());
+    println!("sizeof_option_buf={}", size_of::<libc::option>());
+    println!("sizeof_ucontext_buf={}", size_of::<libc::ucontext_t>());
+    println!("sizeof_entry_buf={}", size_of::<libc::ENTRY>());
+    println!("sizeof_mntent={}", size_of::<libc::mntent>());
+    println!("POSIX_SPAWN_RESETIDS={}", libc::POSIX_SPAWN_RESETIDS);
+    println!("POSIX_SPAWN_SETPGROUP={}", libc::POSIX_SPAWN_SETPGROUP);
+    println!("POSIX_SPAWN_SETSIGDEF={}", libc::POSIX_SPAWN_SETSIGDEF);
+    println!("POSIX_SPAWN_SETSIGMASK={}", libc::POSIX_SPAWN_SETSIGMASK);
+    println!(
+        "POSIX_SPAWN_SETSCHEDPARAM={}",
+        libc::POSIX_SPAWN_SETSCHEDPARAM
+    );
+    println!(
+        "POSIX_SPAWN_SETSCHEDULER={}",
+        libc::POSIX_SPAWN_SETSCHEDULER
+    );
+    println!("POSIX_SPAWN_USEVFORK={}", libc::POSIX_SPAWN_USEVFORK);
+    println!("POSIX_SPAWN_SETSID={}", libc::POSIX_SPAWN_SETSID);
+    println!("GLOB_ERR={}", libc::GLOB_ERR);
+    println!("GLOB_MARK={}", libc::GLOB_MARK);
+    println!("GLOB_NOSORT={}", libc::GLOB_NOSORT);
+    // glibc has no GLOB_DOOFFS; the Pirbaba contract
+    // name is taken as GLOB_DOOFFS (1 << 3) = 8.
+    println!("GLOB_DOOFFS={}", libc::GLOB_DOOFFS);
+    println!("GLOB_NOESCAPE={}", libc::GLOB_NOESCAPE);
+    println!("GLOB_PERIOD={}", libc::GLOB_PERIOD);
+    println!("GLOB_APPEND={}", libc::GLOB_APPEND);
+    println!("GLOB_NOCHECK={}", libc::GLOB_NOCHECK);
+    println!("GLOB_TILDE={}", libc::GLOB_TILDE);
+    println!("GLOB_ONLYDIR={}", libc::GLOB_ONLYDIR);
+    println!("WRDE_DOOFFS={}", libc::WRDE_DOOFFS);
+    println!("WRDE_APPEND={}", libc::WRDE_APPEND);
+    println!("WRDE_NOCMD={}", libc::WRDE_NOCMD);
+    println!("WRDE_REUSE={}", libc::WRDE_REUSE);
+    println!("WRDE_SHOWERR={}", libc::WRDE_SHOWERR);
+    println!("WRDE_UNDEF={}", libc::WRDE_UNDEF);
+    println!("FTW_F={}", libc::FTW_F);
+    println!("FTW_D={}", libc::FTW_D);
+    println!("FTW_DNR={}", libc::FTW_DNR);
+    println!("FTW_NS={}", libc::FTW_NS);
+    println!("FTW_SL={}", libc::FTW_SL);
+    println!("FTW_SLN={}", libc::FTW_SLN);
+    println!("FTW_PHYS={}", libc::FTW_PHYS);
+    println!("FTW_MOUNT={}", libc::FTW_MOUNT);
+    println!("FTW_CHDIR={}", libc::FTW_CHDIR);
+    println!("FTW_DEPTH={}", libc::FTW_DEPTH);
+    println!("FTW_ACTIONRETVAL={}", libc::FTW_ACTIONRETVAL);
+    println!("REG_EXTENDED={}", libc::REG_EXTENDED);
+    println!("REG_ICASE={}", libc::REG_ICASE);
+    println!("REG_NOSUB={}", libc::REG_NOSUB);
+    println!("REG_NEWLINE={}", libc::REG_NEWLINE);
+    println!("REG_NOTBOL={}", libc::REG_NOTBOL);
+    println!("REG_NOTEOL={}", libc::REG_NOTEOL);
+    println!("FNM_PATHNAME={}", libc::FNM_PATHNAME);
+    println!("FNM_NOESCAPE={}", libc::FNM_NOESCAPE);
+    println!("FNM_PERIOD={}", libc::FNM_PERIOD);
+    println!("LC_CTYPE={}", libc::LC_CTYPE);
+    println!("LC_NUMERIC={}", libc::LC_NUMERIC);
+    println!("LC_TIME={}", libc::LC_TIME);
+    println!("LC_COLLATE={}", libc::LC_COLLATE);
+    println!("LC_MONETARY={}", libc::LC_MONETARY);
+    println!("LC_MESSAGES={}", libc::LC_MESSAGES);
+    println!("LC_ALL={}", libc::LC_ALL);
+    // FIND/ENTER, VISIT_* and the getopt_long argument
+    // kinds are not bound as plain constants in
+    // libc =0.2.169; stated glibc ABI values.
+    println!("HSEARCH_FIND={}", 0);
+    println!("HSEARCH_ENTER={}", 1);
+    println!("VISIT_PREORDER={}", 0);
+    println!("VISIT_POSTORDER={}", 1);
+    println!("VISIT_ENDORDER={}", 2);
+    println!("VISIT_LEAF={}", 3);
+    println!("NO_ARGUMENT={}", 0);
+    println!("REQUIRED_ARGUMENT={}", 1);
+    println!("OPTIONAL_ARGUMENT={}", 2);
+    // behaviour
+    let d1 = libc::div(17, 5);
+    println!("div_quot_17_5={}", d1.quot);
+    println!("div_rem_17_5={}", d1.rem);
+    let d2 = libc::div(-17, 5);
+    println!("div_quot_neg={}", d2.quot);
+    println!("div_rem_neg={}", d2.rem);
+    let mut arr: [i64; 5] = [42, 7, 19, 73, 5];
+    libc::qsort(
+        arr.as_mut_ptr() as *mut libc::c_void,
+        5,
+        8,
+        Some(dz8_cmp),
+    );
+    println!("qsort_first={}", arr[0]);
+    println!("qsort_last={}", arr[4]);
+    println!("qsort_sum={}", arr.iter().sum::<i64>());
+    let key19: i64 = 19;
+    let found = libc::bsearch(
+        &key19 as *const i64 as *const libc::c_void,
+        arr.as_ptr() as *const libc::c_void,
+        5,
+        8,
+        Some(dz8_cmp),
+    );
+    println!("bsearch_found_shape={}", (!found.is_null()) as i64);
+    let key20: i64 = 20;
+    let missing = libc::bsearch(
+        &key20 as *const i64 as *const libc::c_void,
+        arr.as_ptr() as *const libc::c_void,
+        5,
+        8,
+        Some(dz8_cmp),
+    );
+    println!("bsearch_missing_shape={}", missing.is_null() as i64);
+    let mut bnbuf = *b"/tmp/x/file.txt\0";
+    let bn = libc::basename(bnbuf.as_mut_ptr() as *mut libc::c_char);
+    println!(
+        "basename_match={}",
+        (libc::strcmp(bn, b"file.txt\0".as_ptr() as *const libc::c_char) == 0) as i64
+    );
+    let mut dnbuf = *b"/tmp/x/file.txt\0";
+    let dn = libc::dirname(dnbuf.as_mut_ptr() as *mut libc::c_char);
+    println!(
+        "dirname_match={}",
+        (libc::strcmp(dn, b"/tmp/x\0".as_ptr() as *const libc::c_char) == 0) as i64
+    );
+    // temp dir fixture (identical on the dump side):
+    // /tmp/pirbaba-libc-step8-diff with a.txt b.txt c.log
+    let dirpath = CString::new("/tmp/pirbaba-libc-step8-diff").unwrap();
+    libc::mkdir(dirpath.as_ptr(), 0o755);
+    for name in ["a.txt", "b.txt", "c.log"] {
+        let p = CString::new(format!("/tmp/pirbaba-libc-step8-diff/{}", name)).unwrap();
+        let fd = libc::open(
+            p.as_ptr(),
+            libc::O_WRONLY | libc::O_CREAT | libc::O_TRUNC,
+            0o644,
+        );
+        libc::write(fd, b"x".as_ptr() as *const libc::c_void, 1);
+        libc::close(fd);
+    }
+    let mut globbuf: libc::glob_t = std::mem::zeroed();
+    let pattern = CString::new("/tmp/pirbaba-libc-step8-diff/*.txt").unwrap();
+    libc::glob(pattern.as_ptr(), 0, None, &mut globbuf);
+    println!("glob_count={}", globbuf.gl_pathc);
+    libc::globfree(&mut globbuf);
+    let mut namelist: *mut *mut libc::dirent = ptr::null_mut();
+    let scount = libc::scandir(
+        dirpath.as_ptr(),
+        &mut namelist,
+        Some(dz8_filter),
+        Some(libc::alphasort),
+    );
+    println!("scandir_count={}", scount);
+    DZ8_FTW_COUNT = 0;
+    libc::ftw(dirpath.as_ptr(), Some(dz8_ftw), 8);
+    println!("ftw_count={}", DZ8_FTW_COUNT);
+    for name in ["a.txt", "b.txt", "c.log"] {
+        let p = CString::new(format!("/tmp/pirbaba-libc-step8-diff/{}", name)).unwrap();
+        libc::unlink(p.as_ptr());
+    }
+    libc::rmdir(dirpath.as_ptr());
+    // regex offsets
+    let mut re: libc::regex_t = std::mem::zeroed();
+    let repat = CString::new("pir(baba)+").unwrap();
+    libc::regcomp(&mut re, repat.as_ptr(), libc::REG_EXTENDED);
+    let mut pmatch: [libc::regmatch_t; 2] = std::mem::zeroed();
+    let restr = CString::new("xxpirbabayy").unwrap();
+    libc::regexec(&re, restr.as_ptr(), 2, pmatch.as_mut_ptr(), 0);
+    println!("regex_so={}", pmatch[0].rm_so);
+    println!("regex_eo={}", pmatch[0].rm_eo);
+    println!("regex_group_so={}", pmatch[1].rm_so);
+    libc::regfree(&mut re);
+    // strverscmp normalized sign
+    let svc = libc::strverscmp(
+        b"file9\0".as_ptr() as *const libc::c_char,
+        b"file10\0".as_ptr() as *const libc::c_char,
+    );
+    println!("strverscmp_sign={}", svc.signum());
+    // posix_spawn /bin/true exit code
+    let mut pid: libc::pid_t = 0;
+    let truepath = CString::new("/bin/true").unwrap();
+    let argv: [*mut libc::c_char; 2] = [truepath.as_ptr() as *mut libc::c_char, ptr::null_mut()];
+    let pathenv = CString::new("PATH=/usr/bin:/bin").unwrap();
+    let envp: [*mut libc::c_char; 2] = [pathenv.as_ptr() as *mut libc::c_char, ptr::null_mut()];
+    libc::posix_spawn(
+        &mut pid,
+        truepath.as_ptr(),
+        ptr::null(),
+        ptr::null(),
+        argv.as_ptr(),
+        envp.as_ptr(),
+    );
+    let mut status: libc::c_int = 0;
+    libc::waitpid(pid, &mut status, 0);
+    println!("spawn_true_exit={}", libc::WEXITSTATUS(status));
+    // ucontext makecontext + swapcontext flag
+    let mut mainctx: libc::ucontext_t = std::mem::zeroed();
+    let mut uc: libc::ucontext_t = std::mem::zeroed();
+    let stack = libc::malloc(65536);
+    libc::getcontext(&mut uc);
+    uc.uc_stack.ss_sp = stack;
+    uc.uc_stack.ss_size = 65536;
+    uc.uc_stack.ss_flags = 0;
+    uc.uc_link = &mut mainctx;
+    libc::makecontext(&mut uc, dz8_uc_worker, 0);
+    libc::swapcontext(&mut mainctx, &uc);
+    println!("ucontext_flag={}", DZ8_UC_FLAG);
+    // wordexp
+    let mut we: libc::wordexp_t = std::mem::zeroed();
+    let wewords = CString::new("a b c").unwrap();
+    libc::wordexp(wewords.as_ptr(), &mut we, libc::WRDE_NOCMD);
+    println!("wordexp_wordc={}", we.we_wordc);
+    let word1 = *we.we_wordv.add(1);
+    println!(
+        "wordexp_word1_match={}",
+        (libc::strcmp(word1, b"b\0".as_ptr() as *const libc::c_char) == 0) as i64
+    );
+    libc::wordfree(&mut we);
+    // hsearch found shape
+    libc::hcreate(16);
+    let hkey = CString::new("pirbaba").unwrap();
+    let entry = libc::ENTRY {
+        key: hkey.as_ptr() as *mut libc::c_char,
+        data: 4242 as *mut libc::c_void,
+    };
+    libc::hsearch(entry, libc::ENTER);
+    let probe = libc::ENTRY {
+        key: hkey.as_ptr() as *mut libc::c_char,
+        data: ptr::null_mut(),
+    };
+    let hfound = libc::hsearch(probe, libc::FIND);
+    println!(
+        "hsearch_found={}",
+        (!hfound.is_null() && (*hfound).data as i64 == 4242) as i64
+    );
+    libc::hdestroy();
 }

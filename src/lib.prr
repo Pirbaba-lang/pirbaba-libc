@@ -1,5 +1,5 @@
 // pirbaba-libc — a Pirbaba copy of rust-lang/libc (raw
-// bindings to platform APIs), Steps 1-7 (0.7.0):
+// bindings to platform APIs), Steps 1-8 (0.8.0):
 // Linux x86_64 glibc core + breadth + pthread/sem +
 // libm/fenv + sigaction + full Banglish/Bangla
 // descriptive aliases over every wrapper +
@@ -51,6 +51,7 @@ byabohar libc::libm;
 byabohar libc::sigaction;
 byabohar libc::platform;
 byabohar libc::rt;
+byabohar libc::callbacks;
 byabohar libc::aliases_1;
 byabohar libc::aliases_2;
 byabohar libc::aliases_3;
@@ -59,3 +60,4 @@ byabohar libc::aliases_5;
 byabohar libc::aliases_6;
 byabohar libc::aliases_7;
 byabohar libc::aliases_8;
+byabohar libc::const_aliases;

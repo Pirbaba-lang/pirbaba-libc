@@ -8,7 +8,7 @@ byabohar libc;
 // library manifest (LC18, CI-proven Step 4: without
 // it the consumer link fails on libm symbols).
 // Expected output:
-// consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5 platform=0 cchar=1 rt=ok
+// consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5 platform=0 cchar=1 rt=ok div=3r2 einval=22
 kaj consumer_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
 kaj mul() -> songkhya {
   onirapod {
@@ -68,6 +68,13 @@ kaj mul() -> songkhya {
     } nahole {
       dhoro h12: songkhya = chhapao("bad");
     }
+    // Step 8: div packed-return + Bangla const alias.
+    dhoro h13: songkhya = chhapao(" div=");
+    dhoro h14: songkhya = songkhya_chhapao(libc_div_quot(17, 5));
+    dhoro h15: songkhya = chhapao("r");
+    dhoro h16: songkhya = songkhya_chhapao(libc_div_rem(17, 5));
+    dhoro h17: songkhya = chhapao(" einval=");
+    dhoro h18: songkhya = songkhya_chhapao(লিবসি_ভুল_যুক্তি());
     dhoro h: songkhya = chhapao_line("");
   }
   ferot 0;

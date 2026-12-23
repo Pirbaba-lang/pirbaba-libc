@@ -1,4 +1,54 @@
 # Changelog
+## 0.8.0 — Step 8 (2026-12-23)
+
+Const-fn alias layer + callback breadth audit on
+released Pirbaba 0.13.1 (LC1-LC25 workarounds stay).
+Self-launched under main-brain order; freeze/publish
+remains a main-chat gate.
+
+- Const aliases: Banglish + Bangla zero-arg alias
+  functions for 307 constant targets — all 192
+  const-fns (136 existing + 56 new) plus a 115-name
+  core `sthir` subset (errno/O_*/signals/...).
+  Generated `src/libc/const_aliases.prr` from
+  `tools/const_alias_map.tsv` +
+  `tools/const_alias_map_step8.tsv`, CI
+  regeneration-diffed, alias_check references all
+  3480 generated aliases. Wrapper + const-fn layers
+  are now 1:1:1; remaining 385 `sthir` constants
+  and 783 externs keep C names (ABI + LC14 budget,
+  still 500/512). Alias fns are not compile-time
+  constants (LC14 sharpened).
+- New module `src/libc/callbacks.prr`: 69 externs
+  (783 total), 192 wrappers (1500 total, each
+  aliased), 56 const-fns (192 total), 9 handles
+  (spawn_attr 336 B, spawn_file_actions 80 B,
+  glob_buf 72 B, wordexp_buf 24 B, regex_buf 64 B,
+  regmatch 8 B, option_buf 32 B, ucontext_buf
+  968 B, entry_buf 16 B).
+- Closure callbacks live-proven: qsort/bsearch
+  capturing comparator, scandir filter+compar,
+  ftw/nftw, pthread_atfork, atexit/on_exit,
+  twalk, makecontext+swapcontext (single global
+  dispatch slot per form, LC15).
+- posix_spawn/posix_spawnp + attr/file-actions
+  (live /bin/true, echo via adddup2 pipe, addopen
+  file), glob/wordexp, getopt_long (fork-isolated
+  cases; optarg/optind unreachable LC9), regex
+  handles, hsearch/tsearch/lsearch, locale
+  objects, mntent, getsubopt, strverscmp, memfrob,
+  basename/dirname, div quot/rem (packed rax;
+  ldiv/lldiv still missing LC6).
+- Differential 842 -> 935 lines exact (10 sizes,
+  60 const values, 23 behaviour); cases +80.
+- New problem LC26 (no address-of extern fn;
+  alphasort/versionsort need Pirbaba shim fns).
+  Remaining missing, honestly: printf-family
+  (LC1), long double (LC17), io_uring ring
+  protocol, mcontext fields, argp, execl*,
+  environ/optind/stdin globals (LC9), 385 sthir
+  constants unaliased, non-x86_64-glibc execution
+  (LC22/LC23).
 ## 0.7.0 — Step 7 (2026-12-23)
 
 POSIX AIO / mqueue / timers / rt breadth on released

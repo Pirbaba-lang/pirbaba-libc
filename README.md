@@ -9,35 +9,35 @@ API-surface copy with attribution, no Rust source
 copied, not affiliated with rust-lang. Every
 compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md)
-(LC1-LC25) and forwarded to the Pirbaba creator chat.
+(LC1-LC26) and forwarded to the Pirbaba creator chat.
 
-**Status: Step 7 (package 0.7.0, requires Pirbaba
+**Status: Step 8 (package 0.8.0, requires Pirbaba
 >= 0.13.1) — Linux x86_64 glibc core + breadth +
 pthread/semaphore + libm/fenv + sigaction + full
 Banglish/Bangla aliases over every wrapper +
 aarch64/musl platform data layer + POSIX
-AIO/mqueue/timers/rt breadth.** Pirbaba programs
+AIO/mqueue/timers/rt + callback breadth (closure qsort/scandir/ftw, posix_spawn, ucontext, glob/wordexp) + const-fn alias layer.** Pirbaba programs
 still only compile/run on x86_64-glibc (LC22/LC23);
 Step 6-7 prove the per-platform values (562 x 4
 platforms) by cross-oracle const-asserts + qemu/
 musl oracle execution in CI, not Pirbaba execution
 on those platforms.
-500 `sthir` constants + 136
+500 `sthir` constants + 192
 const-fns (LC14 cap: Steps 3-4 add zero new `sthir`,
 `PTHREAD_CREATE_DETACHED()`/`M_PI()` with
-parentheses), 718
+parentheses), 783
 real `bahir "C"` glibc bindings (Step 2 surface +
 pthread create/join/detach/attr/mutex/cond/rwlock/
 barrier/spin/once/key, POSIX semaphores incl. named,
 libm f64/f32 + fenv, sigaction family, sched
 priorities, POSIX AIO/mqueue/timers, fanotify/
-handle/io_uring declared), 1308 `libc_*` word
-wrappers/helpers/accessors, 1308 Banglish + 1308
+handle/io_uring declared), 1500 `libc_*` word
+wrappers/helpers/accessors, 1500 Banglish + 1500
 Bangla descriptive aliases (one of each per wrapper —
 wrapper layer 1:1:1, generated from
 `tools/alias_map.tsv`, CI regeneration-checked;
-constants/externs keep C names), 51 C type aliases,
-61 structs
+constants/externs keep C names; plus 307 const targets with Banglish+Bangla zero-arg alias fns — all 192 const-fns + 115 core sthir), 51 C type aliases,
+70 structs
 (word-field real structs + byte-buffer handles at
 exact C offsets). Thread entry runs a Pirbaba fn
 (plain or capturing closure) through a library
@@ -45,9 +45,9 @@ trampoline + dispatch block (`libc_pthread_create_fn`);
 signal handlers likewise (`libc_sigaction_set_handler_fn`,
 plain + SA_SIGINFO forms);
 see docs/API.md for the mechanism and its limits.
-Demo + consumer + 836+~60 in-binary cases + alias_check
-(all 2482 generated aliases referenced by address) +
-842-line differential oracle vs the real libc crate
+Demo + consumer + ~975 in-binary cases + alias_check
+(all 3480 generated aliases referenced by address) +
+935-line differential oracle vs the real libc crate
 (=0.2.169) + cross-platform oracle (549 const
 asserts/target, 562/562 lines exact per platform)
 in CI. This

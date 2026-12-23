@@ -1,11 +1,11 @@
 # Parity — pirbaba-libc vs rust-lang/libc
 
-Current state (Step 7, package 0.7.0, requires Pirbaba
+Current state (Step 8, package 0.8.0, requires Pirbaba
 >= 0.13.1): Linux x86_64 glibc core + breadth +
 pthread/semaphore + libm/fenv + sigaction + full
 Banglish/Bangla descriptive aliases over every
 wrapper + aarch64/musl platform DATA layer +
-POSIX AIO/mqueue/timers/rt breadth (below).
+POSIX AIO/mqueue/timers/rt + callback breadth + const-fn alias layer (below).
 This is
 not full libc parity —
 upstream is ~130k LOC across 468 files and dozens of
@@ -31,28 +31,28 @@ Step 3 adds 58 lines (29 const-fns, 13 sizes, 16
 behaviour); Step 4 adds 183 lines (80 const-fns,
 4 sizes, 13 offsets, 69 libm bit patterns, 17
 behaviour/text); Step 7 adds 68 lines (28 const-fns,
-7 sizes, 21 offsets, 12 behaviour); earlier lines
+7 sizes, 21 offsets, 12 behaviour); Step 8 adds 93 lines (10 sizes, 60 const values, 23 behaviour); earlier lines
 unchanged exact.
 
 DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1-7 surface (src/lib.prr + src/libc/*.prr)
+## Counted Step 1-8 surface (src/lib.prr + src/libc/*.prr)
 
-| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 | Step 7 |
-|---|---|---|---|---|---|---|---|
-| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 | 500 | 500 |
-| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 | 136 |
-| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 | 684 | 714 |
-| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 | 1308 |
-| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 |
-| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 |
-| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 | 51 |
-| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 | 55 | 61 |
-| Platform table values (x 4 platforms) | 0 | 0 | 0 | 0 | 0 | 545 | 562 |
-| In-binary test cases | 126 | 513 | 655 | 764 | 804 | 836 | 836+~60 |
-| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 | 774 | 842 |
+| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 | Step 7 | Step 8 |
+|---|---|---|---|---|---|---|---|---|
+| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 | 500 | 500 | 500 |
+| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 | 136 | 192 |
+| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 | 684 | 714 | 783 |
+| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 | 1308 | 1500 |
+| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 | 1500+307 const |
+| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 | 1500+307 const |
+| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 | 51 | 51 |
+| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 | 55 | 61 | 70 |
+| Platform table values (x 4 platforms) | 0 | 0 | 0 | 0 | 0 | 545 | 562 | 562 |
+| In-binary test cases | 126 | 513 | 655 | 764 | 804 | 836 | 836+~60 | +80 Step 8 |
+| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 | 774 | 842 | 935 |
 
 \* Step 5 grep recount: 1164 public `libc_*` wrapper
 functions (the Step 4 hand count 1125 undercounted by
@@ -60,19 +60,19 @@ functions (the Step 4 hand count 1125 undercounted by
 accounts for every one: 1097 new + 67 existing).
 
 Trilingual verdict, plainly: the **wrapper layer is
-1:1:1** — every one of the 1308 `libc_*` wrappers has
+1:1:1** — every one of the 1500 `libc_*` wrappers has
 a Banglish alias (`libc_kholo`, `libc_suta_tala_shuru_koro`,
 `libc_sain`, ...) and a Bangla alias (`লিবসি_খোলো`,
 `লিবসি_সুতা_তালা_শুরু_করো`, `লিবসি_সাইন`, ...), generated
 from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
 (shell+awk, no Python; CI regenerates and diffs, and
-`tests/alias_check` references all 2482 generated
+`tests/alias_check` references all 3480 generated
 aliases by address). Coverage by area (aliased/total
 wrappers, both languages): core 143/143, breadth
 638/638, pthread 181/181, libm 144/144, sigaction
-58/58, platform 32/32, rt 112/112.
+58/58, platform 32/32, rt 112/112, callbacks 192/192. Step 8 adds const aliases: all 192 const-fns + 115 core sthir = 307 targets x2 languages (generated const_aliases.prr), so wrapper + const-fn layers are 1:1:1.
 The **whole surface is not 1:1:1**: 500 `sthir`
-constants + 136 const-fns + 714 extern declarations
+constants (385 of 500 unaliased) + 783 extern declarations
 keep their C names only (they are the ABI; constant
 aliases would also consume the LC14 const budget).
 Sampled live equivalence is in the cases (40 new
@@ -97,21 +97,21 @@ compiled in every consumer build via the splice.
 |---|---|---|
 | C primitive types | DONE | 46 aliases, x86_64 widths, oracle size-proven; c_char=i8 collapse (LC7) |
 | errno | DONE | ~110 errno values; `__errno_location`, `strerror`, `strerror_r`, `strsignal`, `sigabbrev_np`/`sigdescr_np` |
-| stat/dir/path | DONE | stat/fstat/lstat/fstatat/statx (buffer handles, oracle size/offset-proven, live), S_IS* + major/minor/makedev, opendir/readdir/closedir/rewinddir/dirfd/fdopendir/seekdir/telldir/getdents64, mkdir/mkdirat/rmdir/chdir/fchdir (LC10 std collision for `byabohar std;` consumers), getcwd/realpath/canonicalize_file_name, access/faccessat, unlink/at, rename/at/at2, link/at, symlink/at, readlink/at, truncate, chmod/fchmod/at, chown family, utimensat/futimens/utime(s)/lutimes, mkstemp/mkostemp/mkdtemp, openat/creat/remove/tmpfile/mknod/at/mkfifo/at, umask, statvfs/fstatvfs; basename/dirname MISSING (libgen mutating semantics) |
+| stat/dir/path | DONE | stat/fstat/lstat/fstatat/statx (buffer handles, oracle size/offset-proven, live), S_IS* + major/minor/makedev, opendir/readdir/closedir/rewinddir/dirfd/fdopendir/seekdir/telldir/getdents64, mkdir/mkdirat/rmdir/chdir/fchdir (LC10 std collision for `byabohar std;` consumers), getcwd/realpath/canonicalize_file_name, access/faccessat, unlink/at, rename/at/at2, link/at, symlink/at, readlink/at, truncate, chmod/fchmod/at, chown family, utimensat/futimens/utime(s)/lutimes, mkstemp/mkostemp/mkdtemp, openat/creat/remove/tmpfile/mknod/at/mkfifo/at, umask, statvfs/fstatvfs; basename (GNU non-mutating) + dirname (may mutate arg) Step 8, glob/wordexp + scandir/ftw/nftw closure forms Step 8 |
 | File/fd IO | DONE | Step 1 surface + syncfs/sync/sync_file_range, posix_fadvise/fallocate, fallocate, copy_file_range, sendfile, splice/tee, readahead, flock/lockf + flock_buf for F_SETLK, ioctl fixed-arity + TIOCGWINSZ/FIONREAD (LC1), memfd_create, shm_open/shm_unlink |
-| Process | DONE | fork/vfork, execve/execv/execvp/execvpe/fexecve (execl* MISSING, varargs LC1), wait/waitpid/waitid/wait3/wait4 + W* decode, getpgid/setpgid/getpgrp/setpgrp/getsid/setsid, nice/getpriority/setpriority, alarm/ualarm/pause, system/popen/pclose, gettid, sched_yield, killpg, uid/gid setters + getresuid/gid, getgroups/setgroups/initgroups, chroot, daemon, unshare/setns, pidfd_*, close_range, getcpu, personality, ptrace (declared, untested); posix_spawn MISSING (opaque attr/file-actions layout, LC4) |
+| Process | DONE | fork/vfork, execve/execv/execvp/execvpe/fexecve (execl* MISSING, varargs LC1), wait/waitpid/waitid/wait3/wait4 + W* decode, getpgid/setpgid/getpgrp/setpgrp/getsid/setsid, nice/getpriority/setpriority, alarm/ualarm/pause, system/popen/pclose, gettid, sched_yield, killpg, uid/gid setters + getresuid/gid, getgroups/setgroups/initgroups, chroot, daemon, unshare/setns, pidfd_*, close_range, getcpu, personality, ptrace (declared, untested); posix_spawn/posix_spawnp + attr (336 B) / file-actions (80 B) handles Step 8, live echo-to-pipe |
 | getaddrinfo/net | DONE | getaddrinfo/freeaddrinfo/gai_strerror (numeric + localhost live), addrinfo handle, getnameinfo, inet_pton/ntop/aton/addr/network (inet_ntoa/inet_makeaddr MISSING, struct by value LC6), gethostbyname/addr, getservbyname/port, getprotobyname/number, accept4, sendmsg/recvmsg + msghdr, sockaddr_un/storage/in6 + in6_addr + linger handles, if_nametoindex/indextoname, getifaddrs/freeifaddrs, gethostname/sethostname, getdomainname/setdomainname, gethostid/sethostid |
 | Event IO | DONE | select/pselect + fd_set FD_ZERO/SET/CLR/ISSET, epoll_create/1/ctl/wait/pwait + packed epoll_event (LC13), eventfd, timerfd_create/settime/gettime, inotify_init/1/add_watch/rm_watch, signalfd + sigemptyset/fillset/addset/delset/ismember/procmask/pending/suspend/wait |
 | termios/pty | DONE | tcgetattr/tcsetattr/cfmakeraw/cfsetispeed/ospeed/cfgetispeed/ospeed/tcdrain/tcflush/tcflow/tcsendbreak/tcgetpgrp/tcsetpgrp, ttyname_r, posix_openpt/grantpt/unlockpt/ptsname_r, winsize handle; live pty raw-mode round-trip |
 | System info | DONE | uname/utsname, getpwuid/getpwnam/getgrgid/getgrnam + _r forms, sysinfo, getrlimit/setrlimit/prlimit + rlimit, prctl, getauxval + AT_* const-fns, dladdr/dladdr1 + Dl_info, backtrace/backtrace_symbols(_fd) |
 | String/memory | PARTIAL | Step 1 + strndup/strnlen/strcasestr/strtok_r/strsep/memccpy/rawmemchr/stpcpy/stpncpy/explicit_bzero; memcpy is the Pirbaba builtin, not the glibc symbol (LC3) |
 | Allocation/memory | DONE | malloc family + posix_memalign/aligned_alloc/reallocarray/malloc_usable_size/mallopt/malloc_trim/valloc/pvalloc/memalign, sbrk/brk, mlock/munlock/mlockall/munlockall, madvise/msync/mincore/mremap, mmap family |
-| Conversion/rand | PARTIAL | atoi/atol/strtol/strtoll/strtoul/strtoull/strtod/strtof/atof/abs/labs, rand/srand/random/srandom/drand48/lrand48/srand48; div/ldiv MISSING (LC6) |
+| Conversion/rand | PARTIAL | atoi/atol/strtol/strtoll/strtoul/strtoull/strtod/strtof/atof/abs/labs, rand/srand/random/srandom/drand48/lrand48/srand48; div quot/rem via packed-rax unpack Step 8; ldiv/lldiv MISSING (16 B rax:rdx return, LC6) |
 | Time | DONE | Step 1 + clock/times/tms, gmtime_r/localtime_r/mktime/strftime/strptime/asctime_r/ctime_r/difftime/tzset, clock_nanosleep/settime/getcpuclockid, settimeofday, getitimer/setitimer + itimerspec/itimerval, tm handle |
 | stdio | PARTIAL | Step 1 + fdopen/freopen/fgets/fputs/fputc/fgetc/getc/getchar/ungetc/feof/ferror/clearerr/rewind/fseeko/ftello/getline/getdelim/setvbuf/setbuf; printf/scanf MISSING (varargs, LC1); stdin/stdout/stderr globals MISSING (LC9) |
-| Env/locale/misc | PARTIAL | getenv/setenv/unsetenv/secure_getenv/clearenv/putenv, sysconf/getpagesize, setlocale/nl_langinfo, iconv_open/iconv/iconv_close, fnmatch, regcomp/regexec/regfree/regerror + regex_t, getrandom/getentropy, getopt (optind/optarg MISSING, LC9), bsearch/qsort/qsort_r raw comparator words (LC5) |
-| Signals (full) | DONE | sigaction + sigaction_buf (152 B, oracle size/offset-proven, glibc restorer live), handler trampolines plain + SA_SIGINFO (closure proven, single global slot each, LC15), sigwaitinfo/sigtimedwait/sigqueue/pthread_sigqueue, sigaltstack + stack_t + SA_ONSTACK live, psiginfo, siginterrupt, sighold/sigrelse/sigignore/sigpause, blocked/pending/unblock, sigsuspend EINTR, SIGCHLD SA_NOCLDWAIT auto-reap, ualarm + sigtimedwait, strsignal texts; ucontext_t/mcontext_t MISSING |
-| pthread | DONE | create/join/detach/self/equal/exit/kill/sigmask/getcpuclockid, attr (detach/stack/guardsize/policy/inherit/scope/schedparam/stack), mutex+mutexattr (type/pshared/robust/protocol/prioceiling, timed/clocklock, consistent), cond+condattr (clock/pshared, timed/clockwait), rwlock+attr, barrier+attr, spin, once, key/setspecific/getspecific — all live-proven deterministic (counter/cond-sequence/barrier-serial/once/TLS/detach-flag); thread entry = trampoline+dispatch block, closures work, env lifetime unchecked (LC15); static-initializer zeroed handles proven; cancel bound but live cancellation NOT proven (forced-unwind through Pirbaba frames), atfork/affinity MISSING |
+| Env/locale/misc | PARTIAL | getenv/setenv/unsetenv/secure_getenv/clearenv/putenv, sysconf/getpagesize, setlocale/nl_langinfo, iconv_open/iconv/iconv_close, fnmatch, regcomp/regexec/regfree/regerror + regex_t, getrandom/getentropy, getopt + getopt_long/long_only (optind/optarg MISSING, LC9), qsort/bsearch closure comparators + hsearch/tsearch/lsearch + locale objects + mntent + getsubopt Step 8 |
+| Signals (full) | DONE | sigaction + sigaction_buf (152 B, oracle size/offset-proven, glibc restorer live), handler trampolines plain + SA_SIGINFO (closure proven, single global slot each, LC15), sigwaitinfo/sigtimedwait/sigqueue/pthread_sigqueue, sigaltstack + stack_t + SA_ONSTACK live, psiginfo, siginterrupt, sighold/sigrelse/sigignore/sigpause, blocked/pending/unblock, sigsuspend EINTR, SIGCHLD SA_NOCLDWAIT auto-reap, ualarm + sigtimedwait, strsignal texts; ucontext get/set/swap/makecontext + closure form Step 8 (968 B handle, live swap); mcontext field access MISSING |
+| pthread | DONE | create/join/detach/self/equal/exit/kill/sigmask/getcpuclockid, attr (detach/stack/guardsize/policy/inherit/scope/schedparam/stack), mutex+mutexattr (type/pshared/robust/protocol/prioceiling, timed/clocklock, consistent), cond+condattr (clock/pshared, timed/clockwait), rwlock+attr, barrier+attr, spin, once, key/setspecific/getspecific — all live-proven deterministic (counter/cond-sequence/barrier-serial/once/TLS/detach-flag); thread entry = trampoline+dispatch block, closures work, env lifetime unchecked (LC15); static-initializer zeroed handles proven; cancel bound but live cancellation NOT proven (forced-unwind through Pirbaba frames), pthread_atfork closure form Step 8; affinity MISSING |
 | semaphore | DONE | sem_init/destroy/wait/trywait/timedwait/clockwait/post/getvalue + named sem_open/close/unlink (fixed-arity, LC1), live producer/consumer + named round-trip |
 | libm | DONE | f64 surface (trig/hyperbolic/exp/log/pow/sqrt/rounding/erf/tgamma/lgamma/Bessel j0/j1/jn/y0/y1/yn/frexp/modf/remquo/nan/finite) + f32 twins + fenv (rounding modes, exception flags, env save/restore, feenableexcept) — differential bit-exact vs glibc libm for a fixed table incl. 0/-0/inf/nan/overflow, errno + FE flags on domain/pole errors (sqrt(-1) sets FE_INVALID but not errno on 0.13.1 — intrinsic path, differential uses log(-1) EDOM); classification macros from bit patterns; M_* const-fns exact bits; *l long-double family MISSING (LC17) |
 | POSIX AIO | DONE | aio_read/write/error/return/cancel/suspend/fsync + lio_listio, aiocb handle (168 B, oracle size/offset-proven), sigevent handle; live write/suspend/read-back/lio batch/fsync/bad-fd shape. glibc AIO is thread-pool emulation, stated |

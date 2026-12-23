@@ -1,9 +1,9 @@
-# API — pirbaba-libc Step 7 (0.7.0)
+# API — pirbaba-libc Step 8 (0.8.0)
 
 Linux x86_64 glibc core + breadth + pthread/sem +
 libm/fenv + sigaction + full Banglish/Bangla aliases +
 aarch64/musl platform data layer + POSIX
-AIO/mqueue/timers/rt breadth.
+AIO/mqueue/timers/rt + callback breadth + const-fn aliases.
 Import as a path
 dependency:
 
@@ -31,11 +31,11 @@ kaj mul() -> songkhya {
 
 1. **Extern declarations** — the C names themselves
    (`stat`, `fork`, `getaddrinfo`, `pthread_create`,
-   `sin`, `sigaction`, `aio_write`, `mq_open`, ... 714 of them) are
+   `sin`, `sigaction`, `aio_write`, `mq_open`, ... 783 of them) are
    `bahir "C"` imports with C-typed signatures.
    Calling them is `onirapod`, exactly like upstream
    `unsafe`.
-2. **Word wrappers** — `libc_*` (1308 wrappers, helpers
+2. **Word wrappers** — `libc_*` (1500 wrappers, helpers
    and accessors; Step 5 grep recount, Step 4's hand
    count said 1125) take/return plain `songkhya` words:
    pointers are addresses, `c_int` results
@@ -44,20 +44,20 @@ kaj mul() -> songkhya {
    wrappers (`libc_strtod`, `libc_atof`,
    `libc_difftime`, `libc_drand48`) return `doshomik64`,
    `libc_strtof` returns `doshomik32`.
-3. **Descriptive aliases** — 1308 Banglish (`libc_kholo`,
+3. **Descriptive aliases** — 1500 Banglish (`libc_kholo`,
    `libc_prokriya_bhago`, `libc_thikana_khojo`,
    `libc_suta_tala_shuru_koro`, `libc_sain`, ...) and
-   1308 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
+   1500 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
    `লিবসি_ঠিকানা_খোঁজো`, `লিবসি_সুতা_তালা_শুরু_করো`,
    `লিবসি_সাইন`, ...) — one of each for **every** wrapper
-   (wrapper layer 1:1:1; constants/externs keep C
+   (wrapper + const-fn layer 1:1:1; sthir constants/externs keep C
    names, see docs/PARITY.md). Identical signature and
    semantics; float returns bind a local first
    (RT5/LC21 shape). The Step 5 aliases are generated
    from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
    into `src/libc/aliases_1.prr`..`aliases_8.prr`
    (shell+awk, no Python); CI regenerates and diffs,
-   and `tests/alias_check` references all 2482 generated
+   and `tests/alias_check` references all 3480 generated
    aliases by address. Naming glossary below; the full
    per-function map is `tools/alias_map.tsv`.
 
@@ -233,7 +233,7 @@ with different fns races); raw forms
 `libc_pthread_create(thread, attr, addr, arg)` take
 any C address word, e.g. `fn_addr(my_plain_fn)`.
 
-## Functions by area (714 externs)
+## Functions by area (783 externs)
 
 - String/memory: Step 1 + strndup strnlen strcasestr
   strtok_r strsep memccpy rawmemchr stpcpy stpncpy
@@ -510,3 +510,48 @@ folds librt into libc; explicit anyway, LC18).
   `io_uring_params` accessors (120 B, layout-proven;
   ring protocol not bound), `libc_perf_event_open`
   (declared + shape only).
+
+## Const aliases + callback breadth (Step 8)
+
+`src/libc/const_aliases.prr` (generated from
+`tools/const_alias_map.tsv` +
+`tools/const_alias_map_step8.tsv` by
+`tools/gen_aliases.sh`, CI regeneration-diffed):
+zero-arg Banglish + Bangla alias functions for
+**307 constant targets** — all 192 const-fns
+(PTHREAD_*/SCHED_*/SEM_*/M_*/FE_*/SA_*/AT_*/
+SIGEV_*/LIO_*/FAN_*/POSIX_SPAWN_*/GLOB_*/WRDE_*/
+FTW_*/REG_*/FNM_*/LC_*...) plus a 115-name core
+`sthir` subset (errno/O_*/SEEK_*/signals/PROT_*/
+MAP_*/AF_*/SOCK_*/POLL*/CLOCK_*...), e.g.
+`libc_bhul_jukti()` / `লিবসি_ভুল_যুক্তি()` = EINVAL,
+`libc_gonit_pai()` / `লিবসি_গণিত_পাই()` = M_PI().
+They are functions, not compile-time constants
+(LC14); the remaining 385 `sthir` constants and
+783 externs keep C names only (ABI + const
+budget), so the whole surface is still not 1:1:1 —
+wrapper + const-fn layers are.
+
+`src/libc/callbacks.prr`: 69 new externs, 192 new
+wrappers (each aliased), 56 const-fns, 9 handles
+(spawn_attr 336 B, spawn_file_actions 80 B,
+glob_buf 72 B, wordexp_buf 24 B, regex_buf 64 B,
+regmatch 8 B, option_buf 32 B, ucontext_buf
+968 B, entry_buf 16 B; mntent raw accessors).
+Closure callback forms (single global dispatch
+slot each, LC15): `libc_qsort_fn`, `libc_bsearch_fn`,
+`libc_scandir_fn`, `libc_ftw_fn`, `libc_nftw_fn`,
+`libc_pthread_atfork_fn`, `libc_atexit_fn`,
+`libc_at_quick_exit_fn`, `libc_on_exit_fn`,
+`libc_twalk_fn`, `libc_makecontext_fn` — capturing
+closures proven live in cases (qsort direction
+cell, atfork/atexit pipe bytes, ucontext flag).
+Also: posix_spawn/posix_spawnp + attr/file-actions
+(live /bin/true + echo-to-pipe), glob/wordexp,
+getopt_long (optarg/optind unreachable, LC9),
+regex/regmatch accessors, hsearch/tsearch/lsearch,
+locale objects (`newlocale`/`tolower_l`/...),
+mntent, getsubopt, strverscmp, memfrob, basename
+(GNU non-mutating)/dirname (may mutate),
+`libc_div_quot`/`libc_div_rem` (div_t packs into
+rax; ldiv/lldiv still missing, LC6).

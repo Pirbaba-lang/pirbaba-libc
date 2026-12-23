@@ -72,6 +72,247 @@ kaj dz_sig_handler(sig: songkhya) -> songkhya {
   onirapod { DZ_SIG_COUNT = DZ_SIG_COUNT + 1; }
   ferot 0;
 }
+// Step 8 differential block, own function (LC25
+// parser cap); called last from mul so its lines
+// append at the end of the dump. NOTE: REG_EXTENDED,
+// REG_ICASE, FNM_PATHNAME, LC_CTYPE and LC_ALL already
+// exist as bare `sthir` constants, used bare here.
+sthayi bodlano DZ8_UC_FLAG: songkhya = 0;
+kaj dz8_uc_worker() -> songkhya {
+  onirapod { DZ8_UC_FLAG = 42; }
+  ferot 0;
+}
+kaj step8_dump() -> songkhya {
+  dhoro bodlano q8: songkhya = 0;
+  onirapod {
+    q8 = line("sizeof_spawn_attr", libc_spawn_attr_size());
+    q8 = line("sizeof_spawn_file_actions", libc_spawn_file_actions_size());
+    q8 = line("sizeof_glob_buf", libc_glob_buf_size());
+    q8 = line("sizeof_wordexp_buf", libc_wordexp_buf_size());
+    q8 = line("sizeof_regex_buf", libc_regex_buf_size());
+    q8 = line("sizeof_regmatch", libc_regmatch_size());
+    q8 = line("sizeof_option_buf", libc_option_buf_size());
+    q8 = line("sizeof_ucontext_buf", libc_ucontext_buf_size());
+    q8 = line("sizeof_entry_buf", libc_entry_buf_size());
+    q8 = line("sizeof_mntent", libc_mntent_size());
+    q8 = line("POSIX_SPAWN_RESETIDS", POSIX_SPAWN_RESETIDS());
+    q8 = line("POSIX_SPAWN_SETPGROUP", POSIX_SPAWN_SETPGROUP());
+    q8 = line("POSIX_SPAWN_SETSIGDEF", POSIX_SPAWN_SETSIGDEF());
+    q8 = line("POSIX_SPAWN_SETSIGMASK", POSIX_SPAWN_SETSIGMASK());
+    q8 = line("POSIX_SPAWN_SETSCHEDPARAM", POSIX_SPAWN_SETSCHEDPARAM());
+    q8 = line("POSIX_SPAWN_SETSCHEDULER", POSIX_SPAWN_SETSCHEDULER());
+    q8 = line("POSIX_SPAWN_USEVFORK", POSIX_SPAWN_USEVFORK());
+    q8 = line("POSIX_SPAWN_SETSID", POSIX_SPAWN_SETSID());
+    q8 = line("GLOB_ERR", GLOB_ERR());
+    q8 = line("GLOB_MARK", GLOB_MARK());
+    q8 = line("GLOB_NOSORT", GLOB_NOSORT());
+    q8 = line("GLOB_DOOFFS", GLOB_DOOFFS());
+    q8 = line("GLOB_NOESCAPE", GLOB_NOESCAPE());
+    q8 = line("GLOB_PERIOD", GLOB_PERIOD());
+    q8 = line("GLOB_APPEND", GLOB_APPEND());
+    q8 = line("GLOB_NOCHECK", GLOB_NOCHECK());
+    q8 = line("GLOB_TILDE", GLOB_TILDE());
+    q8 = line("GLOB_ONLYDIR", GLOB_ONLYDIR());
+    q8 = line("WRDE_DOOFFS", WRDE_DOOFFS());
+    q8 = line("WRDE_APPEND", WRDE_APPEND());
+    q8 = line("WRDE_NOCMD", WRDE_NOCMD());
+    q8 = line("WRDE_REUSE", WRDE_REUSE());
+    q8 = line("WRDE_SHOWERR", WRDE_SHOWERR());
+    q8 = line("WRDE_UNDEF", WRDE_UNDEF());
+    q8 = line("FTW_F", FTW_F());
+    q8 = line("FTW_D", FTW_D());
+    q8 = line("FTW_DNR", FTW_DNR());
+    q8 = line("FTW_NS", FTW_NS());
+    q8 = line("FTW_SL", FTW_SL());
+    q8 = line("FTW_SLN", FTW_SLN());
+    q8 = line("FTW_PHYS", FTW_PHYS());
+    q8 = line("FTW_MOUNT", FTW_MOUNT());
+    q8 = line("FTW_CHDIR", FTW_CHDIR());
+    q8 = line("FTW_DEPTH", FTW_DEPTH());
+    q8 = line("FTW_ACTIONRETVAL", FTW_ACTIONRETVAL());
+    q8 = line("REG_EXTENDED", REG_EXTENDED);
+    q8 = line("REG_ICASE", REG_ICASE);
+    q8 = line("REG_NOSUB", REG_NOSUB());
+    q8 = line("REG_NEWLINE", REG_NEWLINE());
+    q8 = line("REG_NOTBOL", REG_NOTBOL());
+    q8 = line("REG_NOTEOL", REG_NOTEOL());
+    q8 = line("FNM_PATHNAME", FNM_PATHNAME);
+    q8 = line("FNM_NOESCAPE", FNM_NOESCAPE());
+    q8 = line("FNM_PERIOD", FNM_PERIOD());
+    q8 = line("LC_CTYPE", LC_CTYPE);
+    q8 = line("LC_NUMERIC", LC_NUMERIC());
+    q8 = line("LC_TIME", LC_TIME());
+    q8 = line("LC_COLLATE", LC_COLLATE());
+    q8 = line("LC_MONETARY", LC_MONETARY());
+    q8 = line("LC_MESSAGES", LC_MESSAGES());
+    q8 = line("LC_ALL", LC_ALL);
+    q8 = line("HSEARCH_FIND", HSEARCH_FIND());
+    q8 = line("HSEARCH_ENTER", HSEARCH_ENTER());
+    q8 = line("VISIT_PREORDER", VISIT_PREORDER());
+    q8 = line("VISIT_POSTORDER", VISIT_POSTORDER());
+    q8 = line("VISIT_ENDORDER", VISIT_ENDORDER());
+    q8 = line("VISIT_LEAF", VISIT_LEAF());
+    q8 = line("NO_ARGUMENT", NO_ARGUMENT());
+    q8 = line("REQUIRED_ARGUMENT", REQUIRED_ARGUMENT());
+    q8 = line("OPTIONAL_ARGUMENT", OPTIONAL_ARGUMENT());
+    // behaviour
+    q8 = line("div_quot_17_5", libc_div_quot(17, 5));
+    q8 = line("div_rem_17_5", libc_div_rem(17, 5));
+    q8 = line("div_quot_neg", libc_div_quot(0 - 17, 5));
+    q8 = line("div_rem_neg", libc_div_rem(0 - 17, 5));
+    dhoro z8_arr: songkhya = libc_zeroed(40);
+    dhoro z8_a0: songkhya = libc_set_word(z8_arr, 0, 42);
+    dhoro z8_a1: songkhya = libc_set_word(z8_arr, 8, 7);
+    dhoro z8_a2: songkhya = libc_set_word(z8_arr, 16, 19);
+    dhoro z8_a3: songkhya = libc_set_word(z8_arr, 24, 73);
+    dhoro z8_a4: songkhya = libc_set_word(z8_arr, 32, 5);
+    dhoro z8_cmp: kaj(songkhya, songkhya) -> songkhya = |a: songkhya, b: songkhya| -> songkhya {
+      onirapod {
+        dhoro va: songkhya = libc_word(a, 0);
+        dhoro vb: songkhya = libc_word(b, 0);
+        jodi va < vb { ferot 0 - 1; }
+        jodi va > vb { ferot 1; }
+        ferot 0;
+      }
+    };
+    dhoro z8_qsort: songkhya = libc_qsort_fn(z8_arr, 5, 8, z8_cmp);
+    q8 = line("qsort_first", libc_word(z8_arr, 0));
+    q8 = line("qsort_last", libc_word(z8_arr, 32));
+    q8 = line("qsort_sum", libc_word(z8_arr, 0) + libc_word(z8_arr, 8) + libc_word(z8_arr, 16) + libc_word(z8_arr, 24) + libc_word(z8_arr, 32));
+    dhoro z8_key: songkhya = libc_zeroed(8);
+    dhoro z8_k0: songkhya = libc_set_word(z8_key, 0, 19);
+    dhoro bodlano z8_bfound: songkhya = 0;
+    jodi libc_bsearch_fn(z8_key, z8_arr, 5, 8, z8_cmp) != 0 { z8_bfound = 1; }
+    q8 = line("bsearch_found_shape", z8_bfound);
+    dhoro z8_k1: songkhya = libc_set_word(z8_key, 0, 20);
+    dhoro bodlano z8_bmissing: songkhya = 0;
+    jodi libc_bsearch_fn(z8_key, z8_arr, 5, 8, z8_cmp) == 0 { z8_bmissing = 1; }
+    q8 = line("bsearch_missing_shape", z8_bmissing);
+    dhoro z8_bnbuf: songkhya = libc_zeroed(64);
+    dhoro z8_bncp: songkhya = libc_strcpy(z8_bnbuf, libc_cstr("/tmp/x/file.txt"));
+    dhoro bodlano z8_bnmatch: songkhya = 0;
+    jodi libc_strcmp(libc_basename(z8_bnbuf), libc_cstr("file.txt")) == 0 { z8_bnmatch = 1; }
+    q8 = line("basename_match", z8_bnmatch);
+    dhoro z8_dnbuf: songkhya = libc_zeroed(64);
+    dhoro z8_dncp: songkhya = libc_strcpy(z8_dnbuf, libc_cstr("/tmp/x/file.txt"));
+    dhoro bodlano z8_dnmatch: songkhya = 0;
+    jodi libc_strcmp(libc_dirname(z8_dnbuf), libc_cstr("/tmp/x")) == 0 { z8_dnmatch = 1; }
+    q8 = line("dirname_match", z8_dnmatch);
+    // temp dir fixture (identical on the oracle side):
+    // /tmp/pirbaba-libc-step8-diff with a.txt b.txt c.log
+    dhoro z8_dirpath: songkhya = libc_cstr("/tmp/pirbaba-libc-step8-diff");
+    dhoro z8_mkdir: songkhya = libc_mkdir(z8_dirpath, 493);
+    dhoro z8_fa: songkhya = libc_open(libc_cstr("/tmp/pirbaba-libc-step8-diff/a.txt"), O_WRONLY | O_CREAT | O_TRUNC, 420);
+    dhoro z8_wa: songkhya = libc_write(z8_fa, libc_cstr("a"), 1);
+    dhoro z8_ca: songkhya = libc_close(z8_fa);
+    dhoro z8_fb: songkhya = libc_open(libc_cstr("/tmp/pirbaba-libc-step8-diff/b.txt"), O_WRONLY | O_CREAT | O_TRUNC, 420);
+    dhoro z8_wb: songkhya = libc_write(z8_fb, libc_cstr("b"), 1);
+    dhoro z8_cb: songkhya = libc_close(z8_fb);
+    dhoro z8_fc: songkhya = libc_open(libc_cstr("/tmp/pirbaba-libc-step8-diff/c.log"), O_WRONLY | O_CREAT | O_TRUNC, 420);
+    dhoro z8_wc: songkhya = libc_write(z8_fc, libc_cstr("c"), 1);
+    dhoro z8_cc: songkhya = libc_close(z8_fc);
+    dhoro bodlano z8_glob: glob_buf = libc_glob_buf_new();
+    dhoro z8_globp: songkhya = libc_glob_buf_ptr(&z8_glob);
+    dhoro z8_grc: songkhya = libc_glob(libc_cstr("/tmp/pirbaba-libc-step8-diff/*.txt"), 0, 0, z8_globp);
+    q8 = line("glob_count", libc_glob_pathc(z8_globp));
+    dhoro z8_gfree: songkhya = libc_globfree(z8_globp);
+    dhoro z8_gbuf_free: songkhya = libc_glob_buf_free(&z8_glob);
+    dhoro z8_namelist: songkhya = libc_zeroed(8);
+    dhoro z8_filter: kaj(songkhya) -> songkhya = |ent: songkhya| -> songkhya {
+      onirapod {
+        jodi libc_strstr(ent + 19, libc_cstr(".txt")) != 0 { ferot 1; }
+        ferot 0;
+      }
+    };
+    dhoro z8_scmp: kaj(songkhya, songkhya) -> songkhya = |a: songkhya, b: songkhya| -> songkhya {
+      onirapod { ferot libc_strcmp(libc_word(a, 0) + 19, libc_word(b, 0) + 19); }
+    };
+    q8 = line("scandir_count", libc_scandir_fn(z8_dirpath, z8_namelist, z8_filter, z8_scmp));
+    dhoro z8_ftwcount: songkhya = libc_zeroed(8);
+    dhoro z8_ftwcb: kaj(songkhya, songkhya, songkhya) -> songkhya = |path: songkhya, st: songkhya, ty: songkhya| -> songkhya {
+      onirapod {
+        dhoro sw: songkhya = libc_set_word(z8_ftwcount, 0, libc_word(z8_ftwcount, 0) + 1);
+        ferot 0;
+      }
+    };
+    dhoro z8_ftwrc: songkhya = libc_ftw_fn(z8_dirpath, z8_ftwcb, 8);
+    q8 = line("ftw_count", libc_word(z8_ftwcount, 0));
+    dhoro z8_ua: songkhya = libc_unlink(libc_cstr("/tmp/pirbaba-libc-step8-diff/a.txt"));
+    dhoro z8_ub: songkhya = libc_unlink(libc_cstr("/tmp/pirbaba-libc-step8-diff/b.txt"));
+    dhoro z8_ucl: songkhya = libc_unlink(libc_cstr("/tmp/pirbaba-libc-step8-diff/c.log"));
+    dhoro z8_rd: songkhya = libc_rmdir(z8_dirpath);
+    // regex offsets
+    dhoro bodlano z8_re: regex_buf = libc_regex_buf_new();
+    dhoro z8_rep: songkhya = libc_regex_buf_ptr(&z8_re);
+    dhoro z8_recomp: songkhya = libc_regcomp(z8_rep, libc_cstr("pir(baba)+"), REG_EXTENDED);
+    dhoro z8_pmatch: songkhya = libc_zeroed(16);
+    dhoro z8_reexec: songkhya = libc_regexec(z8_rep, libc_cstr("xxpirbabayy"), 2, z8_pmatch, 0);
+    q8 = line("regex_so", libc_regmatch_so(z8_pmatch));
+    q8 = line("regex_eo", libc_regmatch_eo(z8_pmatch));
+    q8 = line("regex_group_so", libc_regmatch_so(z8_pmatch + 8));
+    dhoro z8_refree: songkhya = libc_regfree(z8_rep);
+    dhoro z8_rebuf_free: songkhya = libc_regex_buf_free(&z8_re);
+    // strverscmp normalized sign
+    dhoro z8_svc: songkhya = libc_strverscmp(libc_cstr("file9"), libc_cstr("file10"));
+    dhoro bodlano z8_svcsign: songkhya = 0;
+    jodi z8_svc < 0 { z8_svcsign = 0 - 1; }
+    jodi z8_svc > 0 { z8_svcsign = 1; }
+    q8 = line("strverscmp_sign", z8_svcsign);
+    // posix_spawn /bin/true exit code
+    dhoro z8_pidbuf: songkhya = libc_zeroed(8);
+    dhoro z8_trueargv: songkhya = libc_zeroed(16);
+    dhoro z8_ta0: songkhya = libc_set_word(z8_trueargv, 0, libc_cstr("/bin/true"));
+    dhoro z8_ta1: songkhya = libc_set_word(z8_trueargv, 8, 0);
+    dhoro z8_envp: songkhya = libc_zeroed(16);
+    dhoro z8_ev0: songkhya = libc_set_word(z8_envp, 0, libc_cstr("PATH=/usr/bin:/bin"));
+    dhoro z8_ev1: songkhya = libc_set_word(z8_envp, 8, 0);
+    dhoro z8_spawnrc: songkhya = libc_posix_spawn(z8_pidbuf, libc_cstr("/bin/true"), 0, 0, z8_trueargv, z8_envp);
+    dhoro z8_status: songkhya = libc_zeroed(8);
+    dhoro z8_spawnwp: songkhya = libc_waitpid(libc_load_i32(z8_pidbuf, 0), z8_status, 0);
+    q8 = line("spawn_true_exit", libc_wexitstatus(libc_load_i32(z8_status, 0)));
+    // ucontext makecontext_fn + swapcontext flag
+    dhoro bodlano z8_mainctx: ucontext_buf = libc_ucontext_buf_new();
+    dhoro z8_mainp: songkhya = libc_ucontext_buf_ptr(&z8_mainctx);
+    dhoro bodlano z8_uc: ucontext_buf = libc_ucontext_buf_new();
+    dhoro z8_ucp: songkhya = libc_ucontext_buf_ptr(&z8_uc);
+    dhoro z8_stack: songkhya = libc_malloc(65536);
+    dhoro z8_getctx: songkhya = libc_getcontext(z8_ucp);
+    dhoro z8_ssp: songkhya = libc_ucontext_set_stack_sp(z8_ucp, z8_stack);
+    dhoro z8_ssz: songkhya = libc_ucontext_set_stack_size(z8_ucp, 65536);
+    dhoro z8_sfl: songkhya = libc_ucontext_set_stack_flags(z8_ucp, 0);
+    dhoro z8_slink: songkhya = libc_ucontext_set_link(z8_ucp, z8_mainp);
+    dhoro z8_mkctx: songkhya = libc_makecontext_fn(z8_ucp, dz8_uc_worker);
+    dhoro z8_swap: songkhya = libc_swapcontext(z8_mainp, z8_ucp);
+    q8 = line("ucontext_flag", DZ8_UC_FLAG);
+    dhoro z8_uc_free: songkhya = libc_ucontext_buf_free(&z8_uc);
+    dhoro z8_main_free: songkhya = libc_ucontext_buf_free(&z8_mainctx);
+    // wordexp
+    dhoro bodlano z8_we: wordexp_buf = libc_wordexp_buf_new();
+    dhoro z8_wep: songkhya = libc_wordexp_buf_ptr(&z8_we);
+    dhoro z8_werc: songkhya = libc_wordexp(libc_cstr("a b c"), z8_wep, WRDE_NOCMD());
+    q8 = line("wordexp_wordc", libc_wordexp_wordc(z8_wep));
+    dhoro bodlano z8_weword: songkhya = 0;
+    jodi libc_strcmp(libc_wordexp_word(z8_wep, 1), libc_cstr("b")) == 0 { z8_weword = 1; }
+    q8 = line("wordexp_word1_match", z8_weword);
+    dhoro z8_wefree: songkhya = libc_wordfree(z8_wep);
+    dhoro z8_webuf_free: songkhya = libc_wordexp_buf_free(&z8_we);
+    // hsearch found shape
+    dhoro z8_hcreate: songkhya = libc_hcreate(16);
+    dhoro bodlano z8_entry: entry_buf = libc_entry_buf_new();
+    dhoro z8_entryp: songkhya = libc_entry_buf_ptr(&z8_entry);
+    dhoro z8_ek0: songkhya = libc_entry_set_key(z8_entryp, libc_cstr("pirbaba"));
+    dhoro z8_ed0: songkhya = libc_entry_set_data(z8_entryp, 4242);
+    dhoro z8_hentered: songkhya = libc_hsearch(z8_entryp, HSEARCH_ENTER());
+    dhoro z8_ed1: songkhya = libc_entry_set_data(z8_entryp, 0);
+    dhoro z8_hfound: songkhya = libc_hsearch(z8_entryp, HSEARCH_FIND());
+    dhoro bodlano z8_hshape: songkhya = 0;
+    jodi z8_hfound != 0 && libc_entry_data(z8_hfound) == 4242 { z8_hshape = 1; }
+    q8 = line("hsearch_found", z8_hshape);
+    dhoro z8_hdestroy: songkhya = libc_hdestroy();
+    dhoro z8_entry_free: songkhya = libc_entry_buf_free(&z8_entry);
+  }
+  ferot 0;
+}
 kaj mul() -> songkhya {
   dhoro bodlano q: songkhya = 0;
   q = line("EPERM", EPERM);
@@ -1435,6 +1676,7 @@ kaj mul() -> songkhya {
       dhoro bodlano z7_mbshape: songkhya = 0;
       jodi z7_mb >= 0 || z7_mberrno == ENOSYS { z7_mbshape = 1; }
       dhoro z7_b12: songkhya = line("membarrier_query_shape", z7_mbshape);
+      dhoro z8_call: songkhya = step8_dump();
     }
   ferot 0;
 }

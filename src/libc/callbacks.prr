@@ -1,0 +1,567 @@
+// pirbaba-libc internal module: callbacks
+// Step 8 (0.8.0) — spawn/glob/wordexp/getopt_long/
+// scandir/ftw/atfork/div/search-tree/ucontext/locale/
+// mntent breadth + Pirbaba closure callback forms for
+// the C callback APIs, Linux x86_64 glibc. Spliced by
+// src/lib.prr before the alias modules; names are
+// global after splicing. Handle `st` fields are not
+// `gopon` (CL53).
+//
+// Already bound in earlier steps and NOT redeclared
+// here: qsort/bsearch/qsort_r, regcomp/regexec/
+// regfree/regerror, fnmatch, iconv_*, getopt, atexit,
+// at_quick_exit, canonicalize_file_name (raw forms +
+// libc_* wrappers exist; this module adds the closure
+// forms and the regex_buf/regmatch handles).
+// REG_EXTENDED/REG_ICASE/FNM_PATHNAME/LC_CTYPE/LC_ALL
+// are Step 2 `sthir` already, so they are not repeated
+// as const-fns. All new constants are const-fns
+// (LC14: sthir budget stays 500/512), values checked
+// against the glibc headers (glob.h/wordexp.h/ftw.h/
+// regex.h/fnmatch.h/spawn.h/locale.h/getopt.h):
+// GLOB_DOOFFS=8/GLOB_NOCHECK=16/GLOB_APPEND=32/
+// GLOB_NOESCAPE=64/GLOB_PERIOD=128/GLOB_TILDE=4096,
+// WRDE_APPEND=2 (there is no WRDE_DUPERR in glibc),
+// REG_NEWLINE=4/REG_NOSUB=8, FTW_DP=5/FTW_SLN=6.
+//
+// Layouts (glibc x86_64, header-derived; parent CI
+// oracle proves sizes/offsets):
+//   posix_spawnattr_t 336 B, posix_spawn_file_
+//     actions_t 80 B: both opaque, init/destroy and
+//     the posix_spawnattr_* accessors only, no field
+//     accessors (the __pad tail is glibc-private).
+//   glob_t 72 B: gl_pathc @0, gl_pathv @8, gl_offs
+//     @16, gl_flags @24 (i32), alt-dir fn ptrs @32..
+//   wordexp_t 24 B: we_wordc @0, we_wordv @8,
+//     we_offs @16.
+//   regex_t 64 B (regex_buf; Step 2 regex_t handle +
+//     libc_regex_size already exist): re_nsub @48 is
+//     the one public field (buffer/allocated/used/
+//     syntax/fastmap/translate precede it).
+//   regmatch_t 8 B: rm_so i32 @0, rm_eo i32 @4
+//     (regoff_t is int without _REGEX_LARGE_OFFSETS).
+//   struct option 32 B: name @0, has_arg i32 @8,
+//     flag @16, val i32 @24.
+//   ucontext_t 968 B: uc_flags @0, uc_link @8,
+//     uc_stack @16 (ss_sp @16, ss_flags i32 @24,
+//     ss_size @32), mcontext/sigmask/fpstate after.
+//   ENTRY 16 B: key @0, data @8.
+//   struct mntent 40 B: mnt_fsname @0, mnt_dir @8,
+//     mnt_type @16, mnt_opts @24, mnt_freq i32 @32,
+//     mnt_passno i32 @36. getmntent returns a borrowed
+//     pointer (reused on the next call), so mntent has
+//     raw-word accessors + size fn, no owned handle.
+//
+// Honest limits:
+// - LC9 (no extern statics): optarg/optind/opterr/
+//   optopt are unreachable, so getopt_long's option
+//   argument string cannot be read here; the return
+//   value and longind/flag-pointer forms still work.
+//   Same class: environ stays unreachable for spawn
+//   (pass an explicit envp array word, or 0 only
+//   where glibc accepts it — posix_spawn wants a real
+//   envp; build one or reuse a known array).
+// - LC6 (struct by value): div_t {int quot, rem} is
+//   8 B, so SysV returns it packed in rax; div is
+//   declared -> songkhya and libc_div_quot/libc_div_
+//   rem unpack the signed 32-bit halves. ldiv/lldiv
+//   return 16 B in rax:rdx and stay MISSING. The
+//   mirror trick binds hsearch: ENTRY {key, data} by
+//   value arrives in rdi:rsi, so the extern is
+//   declared (key, data, action) and libc_hsearch
+//   reads key/data out of an entry_buf word.
+// - LC5/LC15 (callbacks): every *_fn closure form
+//   dispatches through ONE global slot per form (the
+//   pthread_once/key-destructor shape). Synchronous
+//   forms (qsort/bsearch/scandir/ftw/nftw/twalk)
+//   set the slot, call, and return, so sequential
+//   reuse with different fns is fine; nesting the
+//   same form inside its own callback, or calling it
+//   concurrently from two threads with different
+//   fns, clobbers the slot. Registered forms
+//   (atexit/at_quick_exit/on_exit/pthread_atfork/
+//   makecontext) keep the slot until glibc calls
+//   back: a second registration of the same form
+//   replaces the fn for the first registration too,
+//   and the closure env must outlive the callback.
+//   Raw-word forms take any C address (fn_addr of a
+//   plain Pirbaba fn, alphasort/versionsort via
+//   libc_alphasort_addr()/libc_versionsort_addr())
+//   and avoid the slot.
+//   Comparator/filter/ftw trampolines return songkhya;
+//   glibc reads the low 32 bits as the C int result.
+//   twalk's action is (nodep, VISIT, level) in C;
+//   libc_twalk_fn takes a 2-arg (nodep, visit) fn and
+//   the trampoline drops level. makecontext is
+//   varargs in C, declared at fixed arity 3 and only
+//   ever called with argc=0 by libc_makecontext_fn.
+// - basename here is the GNU string.h symbol (does
+//   not modify its argument, may return a pointer
+//   into it or static storage); dirname is the
+//   libgen one and MAY modify its argument / return
+//   static storage. Pass a writable copy to dirname.
+// - hcreate/hsearch/hdestroy use glibc's single
+//   global hash table (the _r forms are not bound).
+// - getcontext/setcontext/swapcontext/makecontext
+//   are deprecated POSIX but live glibc symbols;
+//   a makecontext fn that returns resumes uc_link
+//   (or exits the thread if uc_link is 0).
+
+// ---- types / handles (glibc x86_64) ----
+kathamo spawn_attr { st: songkhya }
+kathamo spawn_file_actions { st: songkhya }
+kathamo glob_buf { st: songkhya }
+kathamo wordexp_buf { st: songkhya }
+kathamo regex_buf { st: songkhya }
+kathamo regmatch { st: songkhya }
+kathamo option_buf { st: songkhya }
+kathamo ucontext_buf { st: songkhya }
+kathamo entry_buf { st: songkhya }
+
+kaj libc_spawn_attr_size() -> songkhya { ferot 336; }
+kaj libc_spawn_file_actions_size() -> songkhya { ferot 80; }
+kaj libc_glob_buf_size() -> songkhya { ferot 72; }
+kaj libc_wordexp_buf_size() -> songkhya { ferot 24; }
+kaj libc_regex_buf_size() -> songkhya { ferot 64; }
+kaj libc_regmatch_size() -> songkhya { ferot 8; }
+kaj libc_option_buf_size() -> songkhya { ferot 32; }
+kaj libc_ucontext_buf_size() -> songkhya { ferot 968; }
+kaj libc_entry_buf_size() -> songkhya { ferot 16; }
+kaj libc_mntent_size() -> songkhya { ferot 40; }
+
+// ---- const-fns (LC14: no new sthir) ----
+kaj POSIX_SPAWN_RESETIDS() -> songkhya { ferot 1; }
+kaj POSIX_SPAWN_SETPGROUP() -> songkhya { ferot 2; }
+kaj POSIX_SPAWN_SETSIGDEF() -> songkhya { ferot 4; }
+kaj POSIX_SPAWN_SETSIGMASK() -> songkhya { ferot 8; }
+kaj POSIX_SPAWN_SETSCHEDPARAM() -> songkhya { ferot 16; }
+kaj POSIX_SPAWN_SETSCHEDULER() -> songkhya { ferot 32; }
+kaj POSIX_SPAWN_USEVFORK() -> songkhya { ferot 64; }
+kaj POSIX_SPAWN_SETSID() -> songkhya { ferot 128; }
+kaj GLOB_ERR() -> songkhya { ferot 1; }
+kaj GLOB_MARK() -> songkhya { ferot 2; }
+kaj GLOB_NOSORT() -> songkhya { ferot 4; }
+kaj GLOB_DOOFFS() -> songkhya { ferot 8; }
+kaj GLOB_NOCHECK() -> songkhya { ferot 16; }
+kaj GLOB_APPEND() -> songkhya { ferot 32; }
+kaj GLOB_NOESCAPE() -> songkhya { ferot 64; }
+kaj GLOB_PERIOD() -> songkhya { ferot 128; }
+kaj GLOB_TILDE() -> songkhya { ferot 4096; }
+kaj GLOB_ONLYDIR() -> songkhya { ferot 8192; }
+kaj WRDE_DOOFFS() -> songkhya { ferot 1; }
+kaj WRDE_APPEND() -> songkhya { ferot 2; }
+kaj WRDE_NOCMD() -> songkhya { ferot 4; }
+kaj WRDE_REUSE() -> songkhya { ferot 8; }
+kaj WRDE_SHOWERR() -> songkhya { ferot 16; }
+kaj WRDE_UNDEF() -> songkhya { ferot 32; }
+kaj FTW_F() -> songkhya { ferot 0; }
+kaj FTW_D() -> songkhya { ferot 1; }
+kaj FTW_DNR() -> songkhya { ferot 2; }
+kaj FTW_NS() -> songkhya { ferot 3; }
+kaj FTW_SL() -> songkhya { ferot 4; }
+kaj FTW_DP() -> songkhya { ferot 5; }
+kaj FTW_SLN() -> songkhya { ferot 6; }
+kaj FTW_PHYS() -> songkhya { ferot 1; }
+kaj FTW_MOUNT() -> songkhya { ferot 2; }
+kaj FTW_CHDIR() -> songkhya { ferot 4; }
+kaj FTW_DEPTH() -> songkhya { ferot 8; }
+kaj FTW_ACTIONRETVAL() -> songkhya { ferot 16; }
+kaj REG_NEWLINE() -> songkhya { ferot 4; }
+kaj REG_NOSUB() -> songkhya { ferot 8; }
+kaj REG_NOTBOL() -> songkhya { ferot 1; }
+kaj REG_NOTEOL() -> songkhya { ferot 2; }
+kaj FNM_NOESCAPE() -> songkhya { ferot 2; }
+kaj FNM_PERIOD() -> songkhya { ferot 4; }
+kaj LC_NUMERIC() -> songkhya { ferot 1; }
+kaj LC_TIME() -> songkhya { ferot 2; }
+kaj LC_COLLATE() -> songkhya { ferot 3; }
+kaj LC_MONETARY() -> songkhya { ferot 4; }
+kaj LC_MESSAGES() -> songkhya { ferot 5; }
+// hsearch ACTION enum; FIND/ENTER are too generic
+// for the spliced global namespace, hence the prefix.
+kaj HSEARCH_FIND() -> songkhya { ferot 0; }
+kaj HSEARCH_ENTER() -> songkhya { ferot 1; }
+// twalk VISIT enum (preorder/postorder/endorder/leaf).
+kaj VISIT_PREORDER() -> songkhya { ferot 0; }
+kaj VISIT_POSTORDER() -> songkhya { ferot 1; }
+kaj VISIT_ENDORDER() -> songkhya { ferot 2; }
+kaj VISIT_LEAF() -> songkhya { ferot 3; }
+// struct option has_arg values (getopt.h enum names
+// are lowercase no_argument etc. in C).
+kaj NO_ARGUMENT() -> songkhya { ferot 0; }
+kaj REQUIRED_ARGUMENT() -> songkhya { ferot 1; }
+kaj OPTIONAL_ARGUMENT() -> songkhya { ferot 2; }
+
+// ---- extern "C" bindings ----
+// Void C returns declared -> songkhya, ignored (LC2).
+// Callback parameters are raw address words (LC5).
+// div/hsearch use the LC6 packed-register shape (see
+// header); makecontext is varargs at fixed arity 3.
+bahir "C" {
+  kaj posix_spawn(pid: songkhya, path: *sthir osongkhya8, file_actions: songkhya, attrp: songkhya, argv: songkhya, envp: songkhya) -> c_int;
+  kaj posix_spawnp(pid: songkhya, file: *sthir osongkhya8, file_actions: songkhya, attrp: songkhya, argv: songkhya, envp: songkhya) -> c_int;
+  kaj posix_spawnattr_init(attr: songkhya) -> c_int;
+  kaj posix_spawnattr_destroy(attr: songkhya) -> c_int;
+  kaj posix_spawnattr_setflags(attr: songkhya, flags: c_int) -> c_int;
+  kaj posix_spawnattr_getflags(attr: songkhya, flags: songkhya) -> c_int;
+  kaj posix_spawnattr_setpgroup(attr: songkhya, pgroup: c_int) -> c_int;
+  kaj posix_spawnattr_getpgroup(attr: songkhya, pgroup: songkhya) -> c_int;
+  kaj posix_spawnattr_setsigmask(attr: songkhya, sigmask: songkhya) -> c_int;
+  kaj posix_spawnattr_getsigmask(attr: songkhya, sigmask: songkhya) -> c_int;
+  kaj posix_spawnattr_setsigdefault(attr: songkhya, sigdefault: songkhya) -> c_int;
+  kaj posix_spawnattr_getsigdefault(attr: songkhya, sigdefault: songkhya) -> c_int;
+  kaj posix_spawnattr_setschedpolicy(attr: songkhya, schedpolicy: c_int) -> c_int;
+  kaj posix_spawnattr_getschedpolicy(attr: songkhya, schedpolicy: songkhya) -> c_int;
+  kaj posix_spawnattr_setschedparam(attr: songkhya, schedparam: songkhya) -> c_int;
+  kaj posix_spawnattr_getschedparam(attr: songkhya, schedparam: songkhya) -> c_int;
+  kaj posix_spawn_file_actions_init(file_actions: songkhya) -> c_int;
+  kaj posix_spawn_file_actions_destroy(file_actions: songkhya) -> c_int;
+  kaj posix_spawn_file_actions_addopen(file_actions: songkhya, fd: c_int, path: *sthir osongkhya8, oflag: c_int, mode: c_int) -> c_int;
+  kaj posix_spawn_file_actions_addclose(file_actions: songkhya, fd: c_int) -> c_int;
+  kaj posix_spawn_file_actions_adddup2(file_actions: songkhya, fd: c_int, newfd: c_int) -> c_int;
+  kaj posix_spawn_file_actions_addchdir_np(file_actions: songkhya, path: *sthir osongkhya8) -> c_int;
+  kaj glob(pattern: *sthir osongkhya8, flags: c_int, errfunc: songkhya, pglob: songkhya) -> c_int;
+  kaj globfree(pglob: songkhya) -> songkhya;
+  kaj wordexp(words: *sthir osongkhya8, pwordexp: songkhya, flags: c_int) -> c_int;
+  kaj wordfree(pwordexp: songkhya) -> songkhya;
+  kaj getopt_long(argc: c_int, argv: songkhya, optstring: *sthir osongkhya8, longopts: songkhya, longindex: songkhya) -> c_int;
+  kaj getopt_long_only(argc: c_int, argv: songkhya, optstring: *sthir osongkhya8, longopts: songkhya, longindex: songkhya) -> c_int;
+  kaj scandir(dir: *sthir osongkhya8, namelist: songkhya, filter: songkhya, compar: songkhya) -> c_int;
+  kaj alphasort(a: songkhya, b: songkhya) -> c_int;
+  kaj versionsort(a: songkhya, b: songkhya) -> c_int;
+  kaj ftw(path: *sthir osongkhya8, func: songkhya, nopenfd: c_int) -> c_int;
+  kaj nftw(path: *sthir osongkhya8, func: songkhya, nopenfd: c_int, flags: c_int) -> c_int;
+  kaj pthread_atfork(prepare: songkhya, parent: songkhya, child: songkhya) -> c_int;
+  kaj on_exit(func: songkhya, arg: songkhya) -> c_int;
+  kaj div(numer: c_int, denom: c_int) -> songkhya;
+  kaj basename(path: songkhya) -> songkhya;
+  kaj dirname(path: songkhya) -> songkhya;
+  kaj rpmatch(response: *sthir osongkhya8) -> c_int;
+  kaj hcreate(nel: songkhya) -> c_int;
+  kaj hsearch(key: songkhya, data: songkhya, action: c_int) -> songkhya;
+  kaj hdestroy() -> songkhya;
+  kaj lfind(key: songkhya, base: songkhya, nmemb: songkhya, size: songkhya, compar: songkhya) -> songkhya;
+  kaj lsearch(key: songkhya, base: songkhya, nmemb: songkhya, size: songkhya, compar: songkhya) -> songkhya;
+  kaj tsearch(key: songkhya, rootp: songkhya, compar: songkhya) -> songkhya;
+  kaj tfind(key: songkhya, rootp: songkhya, compar: songkhya) -> songkhya;
+  kaj tdelete(key: songkhya, rootp: songkhya, compar: songkhya) -> songkhya;
+  kaj twalk(root: songkhya, action: songkhya) -> songkhya;
+  kaj getcontext(ucp: songkhya) -> c_int;
+  kaj setcontext(ucp: songkhya) -> c_int;
+  kaj swapcontext(oucp: songkhya, ucp: songkhya) -> c_int;
+  kaj makecontext(ucp: songkhya, func: songkhya, argc: c_int) -> songkhya;
+  kaj newlocale(category_mask: c_int, locale: *sthir osongkhya8, base: songkhya) -> songkhya;
+  kaj duplocale(dataset: songkhya) -> songkhya;
+  kaj freelocale(dataset: songkhya) -> songkhya;
+  kaj uselocale(dataset: songkhya) -> songkhya;
+  kaj nl_langinfo_l(item: c_int, locale: songkhya) -> songkhya;
+  kaj strcoll_l(s1: *sthir osongkhya8, s2: *sthir osongkhya8, locale: songkhya) -> c_int;
+  kaj strxfrm_l(dest: songkhya, src: *sthir osongkhya8, n: songkhya, locale: songkhya) -> songkhya;
+  kaj tolower_l(c: c_int, locale: songkhya) -> c_int;
+  kaj toupper_l(c: c_int, locale: songkhya) -> c_int;
+  kaj isalpha_l(c: c_int, locale: songkhya) -> c_int;
+  kaj isdigit_l(c: c_int, locale: songkhya) -> c_int;
+  kaj setmntent(file: *sthir osongkhya8, mode: *sthir osongkhya8) -> songkhya;
+  kaj getmntent(stream: songkhya) -> songkhya;
+  kaj endmntent(stream: songkhya) -> c_int;
+  kaj getsubopt(optionp: songkhya, tokens: songkhya, valuep: songkhya) -> c_int;
+  kaj strverscmp(s1: *sthir osongkhya8, s2: *sthir osongkhya8) -> c_int;
+  kaj memfrob(s: songkhya, n: songkhya) -> songkhya;
+}
+
+// ---- spawn handles (opaque; init/destroy via wrappers) ----
+onirapod kaj libc_spawn_attr_new() -> spawn_attr { onirapod { ferot spawn_attr { st: libc_zeroed(336) }; } }
+onirapod kaj libc_spawn_attr_ptr(p: &spawn_attr) -> songkhya { ferot p.st; }
+onirapod kaj libc_spawn_attr_free(p: &spawn_attr) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_spawn_file_actions_new() -> spawn_file_actions { onirapod { ferot spawn_file_actions { st: libc_zeroed(80) }; } }
+onirapod kaj libc_spawn_file_actions_ptr(p: &spawn_file_actions) -> songkhya { ferot p.st; }
+onirapod kaj libc_spawn_file_actions_free(p: &spawn_file_actions) -> songkhya { onirapod { ferot free(p.st); } }
+
+// ---- glob_buf handle (pathc@0 pathv@8 offs@16 flags@24) ----
+// path_at reads gl_pathv[i]; valid only after a
+// successful glob and before globfree. Set offs before
+// calling glob with GLOB_DOOFFS.
+onirapod kaj libc_glob_buf_new() -> glob_buf { onirapod { ferot glob_buf { st: libc_zeroed(72) }; } }
+onirapod kaj libc_glob_buf_ptr(p: &glob_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_glob_buf_free(p: &glob_buf) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_glob_buf_pathc(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_glob_buf_pathv(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_glob_buf_offs(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_glob_buf_set_offs(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 16, v); } }
+onirapod kaj libc_glob_buf_flags(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 24); } }
+onirapod kaj libc_glob_buf_path_at(p: songkhya, i: songkhya) -> songkhya { onirapod { ferot libc_word(libc_word(p, 8), i * 8); } }
+
+// ---- wordexp_buf handle (wordc@0 wordv@8 offs@16) ----
+onirapod kaj libc_wordexp_buf_new() -> wordexp_buf { onirapod { ferot wordexp_buf { st: libc_zeroed(24) }; } }
+onirapod kaj libc_wordexp_buf_ptr(p: &wordexp_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_wordexp_buf_free(p: &wordexp_buf) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_wordexp_buf_wordc(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_wordexp_buf_wordv(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_wordexp_buf_offs(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_wordexp_buf_set_offs(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 16, v); } }
+onirapod kaj libc_wordexp_buf_word_at(p: songkhya, i: songkhya) -> songkhya { onirapod { ferot libc_word(libc_word(p, 8), i * 8); } }
+
+// ---- regex_buf / regmatch handles ----
+// regex_buf is the same 64 B storage as the Step 2
+// regex_t handle; nsub is valid after regcomp.
+onirapod kaj libc_regex_buf_new() -> regex_buf { onirapod { ferot regex_buf { st: libc_zeroed(64) }; } }
+onirapod kaj libc_regex_buf_ptr(p: &regex_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_regex_buf_free(p: &regex_buf) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_regex_buf_nsub(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 48); } }
+onirapod kaj libc_regmatch_new() -> regmatch { onirapod { ferot regmatch { st: libc_zeroed(8) }; } }
+onirapod kaj libc_regmatch_ptr(p: &regmatch) -> songkhya { ferot p.st; }
+onirapod kaj libc_regmatch_free(p: &regmatch) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_regmatch_so(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 0); } }
+onirapod kaj libc_regmatch_eo(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 4); } }
+onirapod kaj libc_regmatch_set_so(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 0, v); } }
+onirapod kaj libc_regmatch_set_eo(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 4, v); } }
+
+// ---- option_buf handle (name@0 has_arg@8 flag@16 val@24) ----
+// One struct option; an options array is consecutive
+// 32 B elements ending in a zeroed terminator element.
+// set_all fills one element in one call.
+onirapod kaj libc_option_buf_new() -> option_buf { onirapod { ferot option_buf { st: libc_zeroed(32) }; } }
+onirapod kaj libc_option_buf_ptr(p: &option_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_option_buf_free(p: &option_buf) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_option_buf_name(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_option_buf_set_name(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 0, v); } }
+onirapod kaj libc_option_buf_has_arg(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 8); } }
+onirapod kaj libc_option_buf_set_has_arg(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 8, v); } }
+onirapod kaj libc_option_buf_flag(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_option_buf_set_flag(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 16, v); } }
+onirapod kaj libc_option_buf_val(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 24); } }
+onirapod kaj libc_option_buf_set_val(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 24, v); } }
+onirapod kaj libc_option_buf_set_all(p: songkhya, name: songkhya, has_arg: songkhya, flag: songkhya, val: songkhya) -> songkhya { onirapod { dhoro a: songkhya = libc_set_word(p, 0, name); dhoro b: songkhya = libc_store32(p, 8, has_arg); dhoro c: songkhya = libc_set_word(p, 16, flag); ferot libc_store32(p, 24, val); } }
+
+// ---- ucontext_buf handle (flags@0 link@8 stack@16) ----
+onirapod kaj libc_ucontext_buf_new() -> ucontext_buf { onirapod { ferot ucontext_buf { st: libc_zeroed(968) }; } }
+onirapod kaj libc_ucontext_buf_ptr(p: &ucontext_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_ucontext_buf_free(p: &ucontext_buf) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_ucontext_buf_flags(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_ucontext_buf_set_flags(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 0, v); } }
+onirapod kaj libc_ucontext_buf_link(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_ucontext_buf_set_link(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 8, v); } }
+onirapod kaj libc_ucontext_buf_stack_ptr(p: songkhya) -> songkhya { ferot p + 16; }
+onirapod kaj libc_ucontext_buf_stack_sp(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_ucontext_buf_set_stack_sp(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 16, v); } }
+onirapod kaj libc_ucontext_buf_stack_flags(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 24); } }
+onirapod kaj libc_ucontext_buf_set_stack_flags(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 24, v); } }
+onirapod kaj libc_ucontext_buf_stack_size(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 32); } }
+onirapod kaj libc_ucontext_buf_set_stack_size(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 32, v); } }
+
+// ---- entry_buf handle (key@0 data@8, hsearch ENTRY) ----
+onirapod kaj libc_entry_buf_new() -> entry_buf { onirapod { ferot entry_buf { st: libc_zeroed(16) }; } }
+onirapod kaj libc_entry_buf_ptr(p: &entry_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_entry_buf_free(p: &entry_buf) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_entry_buf_key(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_entry_buf_set_key(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 0, v); } }
+onirapod kaj libc_entry_buf_data(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_entry_buf_set_data(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 8, v); } }
+
+// ---- mntent accessors (borrowed word from getmntent) ----
+onirapod kaj libc_mntent_fsname(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_mntent_dir(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_mntent_type(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_mntent_opts(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
+onirapod kaj libc_mntent_freq(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 32); } }
+onirapod kaj libc_mntent_passno(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 36); } }
+
+// ---- spawn wrappers ----
+onirapod kaj libc_posix_spawn(pid: songkhya, path: songkhya, file_actions: songkhya, attrp: songkhya, argv: songkhya, envp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawn(pid, rupantor::<*sthir osongkhya8>(path), file_actions, attrp, argv, envp)); } }
+onirapod kaj libc_posix_spawnp(pid: songkhya, file: songkhya, file_actions: songkhya, attrp: songkhya, argv: songkhya, envp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnp(pid, rupantor::<*sthir osongkhya8>(file), file_actions, attrp, argv, envp)); } }
+onirapod kaj libc_posix_spawnattr_init(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_init(attr)); } }
+onirapod kaj libc_posix_spawnattr_destroy(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_destroy(attr)); } }
+onirapod kaj libc_posix_spawnattr_setflags(attr: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_setflags(attr, rupantor::<songkhya32>(flags))); } }
+onirapod kaj libc_posix_spawnattr_getflags(attr: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_getflags(attr, flags)); } }
+onirapod kaj libc_posix_spawnattr_setpgroup(attr: songkhya, pgroup: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_setpgroup(attr, rupantor::<songkhya32>(pgroup))); } }
+onirapod kaj libc_posix_spawnattr_getpgroup(attr: songkhya, pgroup: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_getpgroup(attr, pgroup)); } }
+onirapod kaj libc_posix_spawnattr_setsigmask(attr: songkhya, sigmask: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_setsigmask(attr, sigmask)); } }
+onirapod kaj libc_posix_spawnattr_getsigmask(attr: songkhya, sigmask: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_getsigmask(attr, sigmask)); } }
+onirapod kaj libc_posix_spawnattr_setsigdefault(attr: songkhya, sigdefault: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_setsigdefault(attr, sigdefault)); } }
+onirapod kaj libc_posix_spawnattr_getsigdefault(attr: songkhya, sigdefault: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_getsigdefault(attr, sigdefault)); } }
+onirapod kaj libc_posix_spawnattr_setschedpolicy(attr: songkhya, schedpolicy: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_setschedpolicy(attr, rupantor::<songkhya32>(schedpolicy))); } }
+onirapod kaj libc_posix_spawnattr_getschedpolicy(attr: songkhya, schedpolicy: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_getschedpolicy(attr, schedpolicy)); } }
+onirapod kaj libc_posix_spawnattr_setschedparam(attr: songkhya, schedparam: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_setschedparam(attr, schedparam)); } }
+onirapod kaj libc_posix_spawnattr_getschedparam(attr: songkhya, schedparam: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawnattr_getschedparam(attr, schedparam)); } }
+onirapod kaj libc_posix_spawn_file_actions_init(file_actions: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawn_file_actions_init(file_actions)); } }
+onirapod kaj libc_posix_spawn_file_actions_destroy(file_actions: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawn_file_actions_destroy(file_actions)); } }
+onirapod kaj libc_posix_spawn_file_actions_addopen(file_actions: songkhya, fd: songkhya, path: songkhya, oflag: songkhya, mode: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawn_file_actions_addopen(file_actions, rupantor::<songkhya32>(fd), rupantor::<*sthir osongkhya8>(path), rupantor::<songkhya32>(oflag), rupantor::<songkhya32>(mode))); } }
+onirapod kaj libc_posix_spawn_file_actions_addclose(file_actions: songkhya, fd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawn_file_actions_addclose(file_actions, rupantor::<songkhya32>(fd))); } }
+onirapod kaj libc_posix_spawn_file_actions_adddup2(file_actions: songkhya, fd: songkhya, newfd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawn_file_actions_adddup2(file_actions, rupantor::<songkhya32>(fd), rupantor::<songkhya32>(newfd))); } }
+onirapod kaj libc_posix_spawn_file_actions_addchdir_np(file_actions: songkhya, path: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_spawn_file_actions_addchdir_np(file_actions, rupantor::<*sthir osongkhya8>(path))); } }
+
+// ---- glob / wordexp / getopt_long wrappers ----
+// glob errfunc is a raw C address word or 0 (LC5).
+onirapod kaj libc_glob(pattern: songkhya, flags: songkhya, errfunc: songkhya, pglob: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(glob(rupantor::<*sthir osongkhya8>(pattern), rupantor::<songkhya32>(flags), errfunc, pglob)); } }
+onirapod kaj libc_globfree(pglob: songkhya) -> songkhya { onirapod { ferot globfree(pglob); } }
+onirapod kaj libc_wordexp(words: songkhya, pwordexp: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(wordexp(rupantor::<*sthir osongkhya8>(words), pwordexp, rupantor::<songkhya32>(flags))); } }
+onirapod kaj libc_wordfree(pwordexp: songkhya) -> songkhya { onirapod { ferot wordfree(pwordexp); } }
+onirapod kaj libc_getopt_long(argc: songkhya, argv: songkhya, optstring: songkhya, longopts: songkhya, longindex: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getopt_long(rupantor::<songkhya32>(argc), argv, rupantor::<*sthir osongkhya8>(optstring), longopts, longindex)); } }
+onirapod kaj libc_getopt_long_only(argc: songkhya, argv: songkhya, optstring: songkhya, longopts: songkhya, longindex: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getopt_long_only(rupantor::<songkhya32>(argc), argv, rupantor::<*sthir osongkhya8>(optstring), longopts, longindex)); } }
+
+// ---- scandir / ftw wrappers (raw callback words) ----
+// alphasort/versionsort are comparators themselves:
+// pass libc_alphasort_addr() / libc_versionsort_addr()
+// as scandir's compar word (address of the Pirbaba
+// comparator shim, which forwards to the glibc fn).
+onirapod kaj libc_scandir(dir: songkhya, namelist: songkhya, filter: songkhya, compar: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(scandir(rupantor::<*sthir osongkhya8>(dir), namelist, filter, compar)); } }
+onirapod kaj libc_alphasort_cmp(a: songkhya, b: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(alphasort(a, b)); } }
+onirapod kaj libc_alphasort_addr() -> songkhya { onirapod { ferot fn_addr(libc_alphasort_cmp); } }
+onirapod kaj libc_versionsort_cmp(a: songkhya, b: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(versionsort(a, b)); } }
+onirapod kaj libc_versionsort_addr() -> songkhya { onirapod { ferot fn_addr(libc_versionsort_cmp); } }
+onirapod kaj libc_ftw(path: songkhya, func: songkhya, nopenfd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(ftw(rupantor::<*sthir osongkhya8>(path), func, rupantor::<songkhya32>(nopenfd))); } }
+onirapod kaj libc_nftw(path: songkhya, func: songkhya, nopenfd: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(nftw(rupantor::<*sthir osongkhya8>(path), func, rupantor::<songkhya32>(nopenfd), rupantor::<songkhya32>(flags))); } }
+
+// ---- atfork / on_exit / div / path-word wrappers ----
+onirapod kaj libc_pthread_atfork(prepare: songkhya, parent: songkhya, child: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_atfork(prepare, parent, child)); } }
+onirapod kaj libc_on_exit(func: songkhya, arg: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(on_exit(func, arg)); } }
+// div_t packed in rax (LC6 trick, see header): quot is
+// the low signed 32 bits, rem the high signed 32 bits.
+onirapod kaj libc_div_quot(numer: songkhya, denom: songkhya) -> songkhya { onirapod { dhoro p: songkhya = div(rupantor::<songkhya32>(numer), rupantor::<songkhya32>(denom)); dhoro buf: songkhya = libc_zeroed(8); dhoro a: songkhya = libc_set_word(buf, 0, p); dhoro q: songkhya = libc_load_i32(buf, 0); dhoro f: songkhya = free(buf); ferot q; } }
+onirapod kaj libc_div_rem(numer: songkhya, denom: songkhya) -> songkhya { onirapod { dhoro p: songkhya = div(rupantor::<songkhya32>(numer), rupantor::<songkhya32>(denom)); dhoro buf: songkhya = libc_zeroed(8); dhoro a: songkhya = libc_set_word(buf, 0, p); dhoro r: songkhya = libc_load_i32(buf, 4); dhoro f: songkhya = free(buf); ferot r; } }
+onirapod kaj libc_basename(path: songkhya) -> songkhya { onirapod { ferot basename(path); } }
+onirapod kaj libc_dirname(path: songkhya) -> songkhya { onirapod { ferot dirname(path); } }
+onirapod kaj libc_rpmatch(response: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(rpmatch(rupantor::<*sthir osongkhya8>(response))); } }
+
+// ---- hash / linear / tree search wrappers ----
+// libc_hsearch takes an entry_buf word (ENTRY by value
+// in C; key/data are unpacked into rdi:rsi, LC6).
+onirapod kaj libc_hcreate(nel: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(hcreate(nel)); } }
+onirapod kaj libc_hsearch(item: songkhya, action: songkhya) -> songkhya { onirapod { ferot hsearch(libc_word(item, 0), libc_word(item, 8), rupantor::<songkhya32>(action)); } }
+onirapod kaj libc_hdestroy() -> songkhya { onirapod { ferot hdestroy(); } }
+onirapod kaj libc_lfind(key: songkhya, base: songkhya, nmemb: songkhya, size: songkhya, compar: songkhya) -> songkhya { onirapod { ferot lfind(key, base, nmemb, size, compar); } }
+onirapod kaj libc_lsearch(key: songkhya, base: songkhya, nmemb: songkhya, size: songkhya, compar: songkhya) -> songkhya { onirapod { ferot lsearch(key, base, nmemb, size, compar); } }
+onirapod kaj libc_tsearch(key: songkhya, rootp: songkhya, compar: songkhya) -> songkhya { onirapod { ferot tsearch(key, rootp, compar); } }
+onirapod kaj libc_tfind(key: songkhya, rootp: songkhya, compar: songkhya) -> songkhya { onirapod { ferot tfind(key, rootp, compar); } }
+onirapod kaj libc_tdelete(key: songkhya, rootp: songkhya, compar: songkhya) -> songkhya { onirapod { ferot tdelete(key, rootp, compar); } }
+onirapod kaj libc_twalk(root: songkhya, action: songkhya) -> songkhya { onirapod { ferot twalk(root, action); } }
+
+// ---- ucontext wrappers ----
+onirapod kaj libc_getcontext(ucp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getcontext(ucp)); } }
+onirapod kaj libc_setcontext(ucp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(setcontext(ucp)); } }
+onirapod kaj libc_swapcontext(oucp: songkhya, ucp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(swapcontext(oucp, ucp)); } }
+onirapod kaj libc_makecontext(ucp: songkhya, func: songkhya, argc: songkhya) -> songkhya { onirapod { ferot makecontext(ucp, func, rupantor::<songkhya32>(argc)); } }
+
+// ---- locale wrappers ----
+onirapod kaj libc_newlocale(category_mask: songkhya, locale: songkhya, base: songkhya) -> songkhya { onirapod { ferot newlocale(rupantor::<songkhya32>(category_mask), rupantor::<*sthir osongkhya8>(locale), base); } }
+onirapod kaj libc_duplocale(dataset: songkhya) -> songkhya { onirapod { ferot duplocale(dataset); } }
+onirapod kaj libc_freelocale(dataset: songkhya) -> songkhya { onirapod { ferot freelocale(dataset); } }
+onirapod kaj libc_uselocale(dataset: songkhya) -> songkhya { onirapod { ferot uselocale(dataset); } }
+onirapod kaj libc_nl_langinfo_l(item: songkhya, locale: songkhya) -> songkhya { onirapod { ferot nl_langinfo_l(rupantor::<songkhya32>(item), locale); } }
+onirapod kaj libc_strcoll_l(s1: songkhya, s2: songkhya, locale: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(strcoll_l(rupantor::<*sthir osongkhya8>(s1), rupantor::<*sthir osongkhya8>(s2), locale)); } }
+onirapod kaj libc_strxfrm_l(dest: songkhya, src: songkhya, n: songkhya, locale: songkhya) -> songkhya { onirapod { ferot strxfrm_l(dest, rupantor::<*sthir osongkhya8>(src), n, locale); } }
+onirapod kaj libc_tolower_l(c: songkhya, locale: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tolower_l(rupantor::<songkhya32>(c), locale)); } }
+onirapod kaj libc_toupper_l(c: songkhya, locale: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(toupper_l(rupantor::<songkhya32>(c), locale)); } }
+onirapod kaj libc_isalpha_l(c: songkhya, locale: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(isalpha_l(rupantor::<songkhya32>(c), locale)); } }
+onirapod kaj libc_isdigit_l(c: songkhya, locale: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(isdigit_l(rupantor::<songkhya32>(c), locale)); } }
+
+// ---- mntent / misc wrappers ----
+onirapod kaj libc_setmntent(file: songkhya, mode: songkhya) -> songkhya { onirapod { ferot setmntent(rupantor::<*sthir osongkhya8>(file), rupantor::<*sthir osongkhya8>(mode)); } }
+onirapod kaj libc_getmntent(stream: songkhya) -> songkhya { onirapod { ferot getmntent(stream); } }
+onirapod kaj libc_endmntent(stream: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(endmntent(stream)); } }
+onirapod kaj libc_getsubopt(optionp: songkhya, tokens: songkhya, valuep: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getsubopt(optionp, tokens, valuep)); } }
+onirapod kaj libc_strverscmp(s1: songkhya, s2: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(strverscmp(rupantor::<*sthir osongkhya8>(s1), rupantor::<*sthir osongkhya8>(s2))); } }
+onirapod kaj libc_memfrob(s: songkhya, n: songkhya) -> songkhya { onirapod { ferot memfrob(s, n); } }
+
+// ---- closure callback forms (LC5 bridge, LC15 slots) ----
+// One global dispatch slot per form (see header for
+// the nesting/concurrency/registration limits). The
+// fat fn travels as kaj_code/kaj_poribesh; a 1-arg fn
+// is called via thikana_dako2(code, env, a), 2-arg via
+// thikana_dako3(code, env, a, b), 3-arg via
+// thikana_dako4, 4-arg via thikana_dako5 (call_ptrN =
+// sym + N register words, so the env rides as the
+// first word after the code address; all present in
+// Pirbaba 0.13.1). 0-arg fns use thikana_dako2 with a
+// dummy 0 word, the libc_pthread_once_fn shape.
+sthayi bodlano LIBC_CMP_CODE: songkhya = 0;
+sthayi bodlano LIBC_CMP_ENV: songkhya = 0;
+sthayi bodlano LIBC_SCAN_FILTER_CODE: songkhya = 0;
+sthayi bodlano LIBC_SCAN_FILTER_ENV: songkhya = 0;
+sthayi bodlano LIBC_SCAN_CMP_CODE: songkhya = 0;
+sthayi bodlano LIBC_SCAN_CMP_ENV: songkhya = 0;
+sthayi bodlano LIBC_FTW_CODE: songkhya = 0;
+sthayi bodlano LIBC_FTW_ENV: songkhya = 0;
+sthayi bodlano LIBC_NFTW_CODE: songkhya = 0;
+sthayi bodlano LIBC_NFTW_ENV: songkhya = 0;
+sthayi bodlano LIBC_ATFORK_PREPARE_CODE: songkhya = 0;
+sthayi bodlano LIBC_ATFORK_PREPARE_ENV: songkhya = 0;
+sthayi bodlano LIBC_ATFORK_PARENT_CODE: songkhya = 0;
+sthayi bodlano LIBC_ATFORK_PARENT_ENV: songkhya = 0;
+sthayi bodlano LIBC_ATFORK_CHILD_CODE: songkhya = 0;
+sthayi bodlano LIBC_ATFORK_CHILD_ENV: songkhya = 0;
+sthayi bodlano LIBC_ATEXIT_CODE: songkhya = 0;
+sthayi bodlano LIBC_ATEXIT_ENV: songkhya = 0;
+sthayi bodlano LIBC_AT_QUICK_EXIT_CODE: songkhya = 0;
+sthayi bodlano LIBC_AT_QUICK_EXIT_ENV: songkhya = 0;
+sthayi bodlano LIBC_ON_EXIT_CODE: songkhya = 0;
+sthayi bodlano LIBC_ON_EXIT_ENV: songkhya = 0;
+sthayi bodlano LIBC_TWALK_CODE: songkhya = 0;
+sthayi bodlano LIBC_TWALK_ENV: songkhya = 0;
+sthayi bodlano LIBC_MAKECONTEXT_CODE: songkhya = 0;
+sthayi bodlano LIBC_MAKECONTEXT_ENV: songkhya = 0;
+
+// qsort/bsearch share the comparator slot: both are
+// synchronous and take (a, b) element-address words.
+onirapod kaj libc_cmp_trampoline(a: songkhya, b: songkhya) -> songkhya { onirapod { ferot thikana_dako3(LIBC_CMP_CODE, LIBC_CMP_ENV, a, b); } }
+onirapod kaj libc_cmp_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_cmp_trampoline); } }
+onirapod kaj libc_qsort_fn(base: songkhya, nmemb: songkhya, size: songkhya, f: kaj(songkhya, songkhya) -> songkhya) -> songkhya { onirapod { LIBC_CMP_CODE = kaj_code(f); LIBC_CMP_ENV = kaj_poribesh(f); ferot libc_qsort(base, nmemb, size, fn_addr(libc_cmp_trampoline)); } }
+onirapod kaj libc_bsearch_fn(key: songkhya, base: songkhya, nmemb: songkhya, size: songkhya, f: kaj(songkhya, songkhya) -> songkhya) -> songkhya { onirapod { LIBC_CMP_CODE = kaj_code(f); LIBC_CMP_ENV = kaj_poribesh(f); ferot libc_bsearch(key, base, nmemb, size, fn_addr(libc_cmp_trampoline)); } }
+
+// scandir needs filter + compar alive at once, so it
+// gets its own pair of slots (filter gets the dirent
+// pointer word; compar gets dirent-pointer addresses,
+// the alphasort shape).
+onirapod kaj libc_scandir_filter_trampoline(dirent_word: songkhya) -> songkhya { onirapod { ferot thikana_dako2(LIBC_SCAN_FILTER_CODE, LIBC_SCAN_FILTER_ENV, dirent_word); } }
+onirapod kaj libc_scandir_filter_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_scandir_filter_trampoline); } }
+onirapod kaj libc_scandir_cmp_trampoline(a: songkhya, b: songkhya) -> songkhya { onirapod { ferot thikana_dako3(LIBC_SCAN_CMP_CODE, LIBC_SCAN_CMP_ENV, a, b); } }
+onirapod kaj libc_scandir_cmp_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_scandir_cmp_trampoline); } }
+onirapod kaj libc_scandir_fn(dir: songkhya, namelist: songkhya, filter: kaj(songkhya) -> songkhya, compar: kaj(songkhya, songkhya) -> songkhya) -> songkhya { onirapod { LIBC_SCAN_FILTER_CODE = kaj_code(filter); LIBC_SCAN_FILTER_ENV = kaj_poribesh(filter); LIBC_SCAN_CMP_CODE = kaj_code(compar); LIBC_SCAN_CMP_ENV = kaj_poribesh(compar); ferot libc_scandir(dir, namelist, fn_addr(libc_scandir_filter_trampoline), fn_addr(libc_scandir_cmp_trampoline)); } }
+
+// ftw fn gets (path, stat word, FTW_* typeflag);
+// nftw adds the FTW struct word (base/level i32s).
+onirapod kaj libc_ftw_trampoline(path: songkhya, sb: songkhya, typeflag: songkhya) -> songkhya { onirapod { ferot thikana_dako4(LIBC_FTW_CODE, LIBC_FTW_ENV, path, sb, typeflag); } }
+onirapod kaj libc_ftw_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_ftw_trampoline); } }
+onirapod kaj libc_ftw_fn(path: songkhya, f: kaj(songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya) -> songkhya { onirapod { LIBC_FTW_CODE = kaj_code(f); LIBC_FTW_ENV = kaj_poribesh(f); ferot libc_ftw(path, fn_addr(libc_ftw_trampoline), nopenfd); } }
+onirapod kaj libc_nftw_trampoline(path: songkhya, sb: songkhya, typeflag: songkhya, ftwbuf: songkhya) -> songkhya { onirapod { ferot thikana_dako5(LIBC_NFTW_CODE, LIBC_NFTW_ENV, path, sb, typeflag, ftwbuf); } }
+onirapod kaj libc_nftw_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_nftw_trampoline); } }
+onirapod kaj libc_nftw_fn(path: songkhya, f: kaj(songkhya, songkhya, songkhya, songkhya) -> songkhya, nopenfd: songkhya, flags: songkhya) -> songkhya { onirapod { LIBC_NFTW_CODE = kaj_code(f); LIBC_NFTW_ENV = kaj_poribesh(f); ferot libc_nftw(path, fn_addr(libc_nftw_trampoline), nopenfd, flags); } }
+
+// pthread_atfork: three 0-arg fns, three slots. C
+// allows NULL for any arm; this form always registers
+// all three (use libc_pthread_atfork raw for NULLs).
+onirapod kaj libc_atfork_prepare_trampoline() -> songkhya { onirapod { ferot thikana_dako2(LIBC_ATFORK_PREPARE_CODE, LIBC_ATFORK_PREPARE_ENV, 0); } }
+onirapod kaj libc_atfork_prepare_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_atfork_prepare_trampoline); } }
+onirapod kaj libc_atfork_parent_trampoline() -> songkhya { onirapod { ferot thikana_dako2(LIBC_ATFORK_PARENT_CODE, LIBC_ATFORK_PARENT_ENV, 0); } }
+onirapod kaj libc_atfork_parent_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_atfork_parent_trampoline); } }
+onirapod kaj libc_atfork_child_trampoline() -> songkhya { onirapod { ferot thikana_dako2(LIBC_ATFORK_CHILD_CODE, LIBC_ATFORK_CHILD_ENV, 0); } }
+onirapod kaj libc_atfork_child_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_atfork_child_trampoline); } }
+onirapod kaj libc_pthread_atfork_fn(prepare: kaj() -> songkhya, parent: kaj() -> songkhya, child: kaj() -> songkhya) -> songkhya { onirapod { LIBC_ATFORK_PREPARE_CODE = kaj_code(prepare); LIBC_ATFORK_PREPARE_ENV = kaj_poribesh(prepare); LIBC_ATFORK_PARENT_CODE = kaj_code(parent); LIBC_ATFORK_PARENT_ENV = kaj_poribesh(parent); LIBC_ATFORK_CHILD_CODE = kaj_code(child); LIBC_ATFORK_CHILD_ENV = kaj_poribesh(child); ferot libc_pthread_atfork(fn_addr(libc_atfork_prepare_trampoline), fn_addr(libc_atfork_parent_trampoline), fn_addr(libc_atfork_child_trampoline)); } }
+
+// Exit handlers: registered forms, slots stay live
+// until exit/quick_exit. on_exit fn gets (status, arg).
+onirapod kaj libc_atexit_trampoline() -> songkhya { onirapod { ferot thikana_dako2(LIBC_ATEXIT_CODE, LIBC_ATEXIT_ENV, 0); } }
+onirapod kaj libc_atexit_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_atexit_trampoline); } }
+onirapod kaj libc_atexit_fn(f: kaj() -> songkhya) -> songkhya { onirapod { LIBC_ATEXIT_CODE = kaj_code(f); LIBC_ATEXIT_ENV = kaj_poribesh(f); ferot libc_atexit(fn_addr(libc_atexit_trampoline)); } }
+onirapod kaj libc_at_quick_exit_trampoline() -> songkhya { onirapod { ferot thikana_dako2(LIBC_AT_QUICK_EXIT_CODE, LIBC_AT_QUICK_EXIT_ENV, 0); } }
+onirapod kaj libc_at_quick_exit_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_at_quick_exit_trampoline); } }
+onirapod kaj libc_at_quick_exit_fn(f: kaj() -> songkhya) -> songkhya { onirapod { LIBC_AT_QUICK_EXIT_CODE = kaj_code(f); LIBC_AT_QUICK_EXIT_ENV = kaj_poribesh(f); ferot libc_at_quick_exit(fn_addr(libc_at_quick_exit_trampoline)); } }
+onirapod kaj libc_on_exit_trampoline(status: songkhya, arg: songkhya) -> songkhya { onirapod { ferot thikana_dako3(LIBC_ON_EXIT_CODE, LIBC_ON_EXIT_ENV, status, arg); } }
+onirapod kaj libc_on_exit_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_on_exit_trampoline); } }
+onirapod kaj libc_on_exit_fn(f: kaj(songkhya, songkhya) -> songkhya, arg: songkhya) -> songkhya { onirapod { LIBC_ON_EXIT_CODE = kaj_code(f); LIBC_ON_EXIT_ENV = kaj_poribesh(f); ferot libc_on_exit(fn_addr(libc_on_exit_trampoline), arg); } }
+
+// twalk action gets (nodep, VISIT_*, level) in C; the
+// Pirbaba fn gets (nodep, visit), level is dropped.
+onirapod kaj libc_twalk_trampoline(nodep: songkhya, visit: songkhya, level: songkhya) -> songkhya { onirapod { ferot thikana_dako3(LIBC_TWALK_CODE, LIBC_TWALK_ENV, nodep, visit); } }
+onirapod kaj libc_twalk_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_twalk_trampoline); } }
+onirapod kaj libc_twalk_fn(root: songkhya, f: kaj(songkhya, songkhya) -> songkhya) -> songkhya { onirapod { LIBC_TWALK_CODE = kaj_code(f); LIBC_TWALK_ENV = kaj_poribesh(f); ferot libc_twalk(root, fn_addr(libc_twalk_trampoline)); } }
+
+// makecontext with a 0-arg Pirbaba fn: the slot is
+// read when the context first runs, so a second
+// libc_makecontext_fn replaces the fn of a context
+// that has not run yet (LC15, see header). The
+// context must already have uc_stack/uc_link set and
+// getcontext called on it, per makecontext(3).
+onirapod kaj libc_makecontext_trampoline() -> songkhya { onirapod { ferot thikana_dako2(LIBC_MAKECONTEXT_CODE, LIBC_MAKECONTEXT_ENV, 0); } }
+onirapod kaj libc_makecontext_trampoline_addr() -> songkhya { onirapod { ferot fn_addr(libc_makecontext_trampoline); } }
+onirapod kaj libc_makecontext_fn(ucp: songkhya, f: kaj() -> songkhya) -> songkhya { onirapod { LIBC_MAKECONTEXT_CODE = kaj_code(f); LIBC_MAKECONTEXT_ENV = kaj_poribesh(f); ferot libc_makecontext(ucp, fn_addr(libc_makecontext_trampoline), 0); } }

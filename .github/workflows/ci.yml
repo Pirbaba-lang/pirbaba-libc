@@ -39,6 +39,7 @@ jobs:
           for i in 1 2 3 4 5 6 7 8; do
             diff -u "src/libc/aliases_$i.prr" "/tmp/alias-regen/aliases_$i.prr"
           done
+          diff -u src/libc/const_aliases.prr /tmp/alias-regen/const_aliases.prr
           diff -u tests/alias_check/main.prr /tmp/alias-regen/alias_check_main.prr
           echo "alias modules match tools/alias_map.tsv"
       - name: Platform regeneration check (table -> module + oracle, no drift)

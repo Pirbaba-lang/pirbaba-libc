@@ -5,7 +5,7 @@ byabohar libc;
 // sigaction handler through the pirbaba-libc
 // bindings (real glibc calls).
 // Deterministic output:
-// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1 platform=x86_64-glibc aio=11
+// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1 platform=x86_64-glibc aio=11 sort=1..9 einval=22
 kaj demo_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
 sthayi bodlano DEMO_SIG_COUNT: songkhya = 0;
 kaj demo_handler(sig: songkhya) -> songkhya {
@@ -112,6 +112,29 @@ kaj mul() -> songkhya {
     dhoro acl: songkhya = libc_close(afd);
     dhoro aun: songkhya = libc_unlink(apath);
     dhoro acf: songkhya = libc_aiocb_free(&acb);
+    // Step 8: qsort with capturing closure comparator
+    // + const alias (EINVAL in Banglish).
+    dhoro sarr: songkhya = libc_zeroed(32);
+    dhoro sa0: songkhya = libc_set_word(sarr, 0, 9);
+    dhoro sa1: songkhya = libc_set_word(sarr, 8, 1);
+    dhoro sa2: songkhya = libc_set_word(sarr, 16, 7);
+    dhoro sa3: songkhya = libc_set_word(sarr, 24, 3);
+    dhoro scmp: kaj(songkhya, songkhya) -> songkhya = |a: songkhya, b: songkhya| -> songkhya {
+      onirapod {
+        dhoro va: songkhya = libc_word(a, 0);
+        dhoro vb: songkhya = libc_word(b, 0);
+        jodi va < vb { ferot 0 - 1; }
+        jodi va > vb { ferot 1; }
+        ferot 0;
+      }
+    };
+    dhoro sq8: songkhya = libc_qsort_fn(sarr, 4, 8, scmp);
+    dhoro k16: songkhya = chhapao(" sort=");
+    dhoro k17: songkhya = songkhya_chhapao(libc_word(sarr, 0));
+    dhoro k18: songkhya = chhapao("..");
+    dhoro k19: songkhya = songkhya_chhapao(libc_word(sarr, 24));
+    dhoro k20: songkhya = chhapao(" einval=");
+    dhoro k21: songkhya = songkhya_chhapao(libc_bhul_jukti());
     dhoro j: songkhya = chhapao_line("");
     dhoro f1: songkhya = libc_free(buf);
     dhoro f2: songkhya = libc_free(fds);
