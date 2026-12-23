@@ -280,3 +280,11 @@ onirapod kaj libc_boro_doshomik_theke_bit(x: doshomik64) -> songkhya { onirapod 
 onirapod kaj লিবসি_বড়_দশমিক_থেকে_বিট(x: doshomik64) -> songkhya { onirapod { ferot libc_f64_bits(x); } }
 onirapod kaj libc_porom_man_chhoto_doshomik(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_fabsf(x); ferot r; } }
 onirapod kaj লিবসি_পরম_মান_ছোট_দশমিক(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = libc_fabsf(x); ferot r; } }
+onirapod kaj libc_probesh_jachai_folder_theke(dirfd: songkhya, path: songkhya, mode: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_faccessat(dirfd, path, mode, flags); } }
+onirapod kaj লিবসি_প্রবেশ_যাচাই_ফোল্ডার_থেকে(dirfd: songkhya, path: songkhya, mode: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_faccessat(dirfd, path, mode, flags); } }
+onirapod kaj libc_nothi_jayga_boraddo(fd: songkhya, mode: songkhya, off: songkhya, len: songkhya) -> songkhya { onirapod { ferot libc_fallocate(fd, mode, off, len); } }
+onirapod kaj লিবসি_নথি_জায়গা_বরাদ্দ(fd: songkhya, mode: songkhya, off: songkhya, len: songkhya) -> songkhya { onirapod { ferot libc_fallocate(fd, mode, off, len); } }
+onirapod kaj libc_biboron_diye_folder_bodlao(fd: songkhya) -> songkhya { onirapod { ferot libc_fchdir(fd); } }
+onirapod kaj লিবসি_বিবরণ_দিয়ে_ফোল্ডার_বদলাও(fd: songkhya) -> songkhya { onirapod { ferot libc_fchdir(fd); } }
+onirapod kaj libc_biboron_diye_nothi_onumoti_bodlao(fd: songkhya, mode: songkhya) -> songkhya { onirapod { ferot libc_fchmod(fd, mode); } }
+onirapod kaj লিবসি_বিবরণ_দিয়ে_নথি_অনুমতি_বদলাও(fd: songkhya, mode: songkhya) -> songkhya { onirapod { ferot libc_fchmod(fd, mode); } }

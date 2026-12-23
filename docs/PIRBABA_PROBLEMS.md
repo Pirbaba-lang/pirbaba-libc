@@ -6,9 +6,11 @@ creator chat; this repo never patches the compiler. All
 on released Pirbaba **0.13.1**, Step 1 (LC1-LC11,
 Linux x86_64 glibc core), Step 2 (LC12-LC14 plus
 sharpened evidence, breadth), Step 3 (LC15-LC16
-plus sharpened LC5/LC14 evidence, pthread/sem) and
+plus sharpened LC5/LC14 evidence, pthread/sem),
 Step 4 (LC17-LC21 plus sharpened LC5/LC14/LC15
-evidence, libm + sigaction).
+evidence, libm + sigaction), Step 5 (no new LC,
+alias widening) and Step 6 (LC22-LC23 plus sharpened
+LC7 evidence, aarch64/musl platform data).
 Only limitations actually faced while writing this
 copy are logged.
 
@@ -644,3 +646,85 @@ Workaround: libc_f32_bits normalizes through a
 doshomik64 cast roundtrip before bitcasting.
 Fix: bitcast must materialize binary32 regardless of
 value provenance; add extern-f32 bitcast tests.
+
+Step 6 sharpened evidence: LC7 — the platform table
+now proves `c_char` signedness per target against
+the real libc crate (const-assert + qemu execution):
+x86_64 signed, **aarch64 unsigned** (both libcs;
+`wchar_t` likewise). The `c_char = songkhya8`
+collapse is therefore not merely a missing distinct
+type: on aarch64 it would be the wrong signedness
+for every char crossing the FFI boundary. A true
+C-char kind must be target-signed, or the alias must
+resolve per target.
+
+## LC22 — No aarch64 full-language backend or FFI (subset only)
+
+Severity: high (blocks the whole platform).
+Repro: a pirbaba-libc consumer program (any of
+examples/demo, tests/cases) built for ARM64:
+
+```text
+pirbaba build --target arm64   # LANGUAGE.md §9
+# subset only: fn/let/mut/return/if/else/while,
+# i64/bool, calls <= 8 args; asm text output.
+# No struct/enum/string/std/unsafe/borrow checking;
+# target-subset backends have no FFI (§8d).
+```
+
+Expected: the full language + `bahir "C"` FFI on
+aarch64 Linux (AAPCS64 thunks, struct/string/std),
+producing a runnable aarch64 ELF linked against
+glibc/musl, so this library's bindings can execute
+there. Actual on 0.13.1: ARM64 is a subset emitting
+asm text; a consumer using structs, strings, std,
+unsafe or extern declarations cannot be built for
+aarch64 at all. Step 6 therefore ships platform
+data only, proven by a Rust cross-oracle, and
+Pirbaba execution on aarch64 remains impossible.
+Workaround: none in-language; data layer +
+`libc_platform_detect()`/value accessors so the
+divergences are at least known and tested.
+Fix: full ARM64 backend (AAPCS64 FFI thunks incl.
+float/struct rules, std, unsafe, borrow) emitting
+linked ELFs, with the suite run under qemu-aarch64
+or on hardware.
+
+## LC23 — No musl/aarch64 compiler binary; cfg has no target_env
+
+Severity: high (blocks musl execution and
+compile-time platform selection). Repro:
+
+```pirbaba
+#[cfg(target_env = "musl")]
+kaj mul() -> songkhya { ferot 0; }
+// compile error: unknown cfg key/value.
+// LANGUAGE.md §8b keys: target_os
+// (linux/windows/macos), target_arch
+// (x86_64/arm64/wasm32), target_family,
+// debug_assertions, test, feature.
+// No target_env (gnu/musl), no aarch64 spelling
+// (arm64 only), cfg cannot gate use/mod, and the
+// target-subset backend does not preprocess cfg.
+```
+
+Expected: (a) released compiler binaries for
+x86_64-musl and aarch64 (glibc + musl), so the
+toolchain itself runs on Alpine/aarch64 hosts;
+(b) `cfg(target_env = "gnu"/"musl")` and an
+`aarch64` arch spelling, so a library can select
+per-platform constants/layouts at compile time
+instead of runtime table lookups. Actual on
+0.13.1: the only released binary is x86_64 glibc
+(it will not start under musl: no glibc loader),
+and cfg cannot distinguish gnu from musl, so
+platform selection in pirbaba-libc Step 6 is
+runtime-only (`libc_platform_detect()` uname +
+loader-path heuristic) even where the values are
+compile-time facts. Workaround: runtime platform
+table (545 values x 4 platforms, functions not
+consts — LC14 budget untouched).
+Fix: publish musl + aarch64 compiler builds
+(fresh-install gated like the x86_64 one), add
+`target_env` + `aarch64` to cfg, preprocess cfg in
+subset backends, and allow cfg-gated `use`/`mod`.

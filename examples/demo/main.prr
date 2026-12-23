@@ -5,7 +5,7 @@ byabohar libc;
 // sigaction handler through the pirbaba-libc
 // bindings (real glibc calls).
 // Deterministic output:
-// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1
+// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1 platform=x86_64-glibc
 kaj demo_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
 sthayi bodlano DEMO_SIG_COUNT: songkhya = 0;
 kaj demo_handler(sig: songkhya) -> songkhya {
@@ -90,6 +90,9 @@ kaj mul() -> songkhya {
     dhoro k11: songkhya = songkhya_chhapao(DEMO_SIG_COUNT);
     dhoro rest: songkhya = libc_signal(SIGUSR1, SIG_DFL);
     dhoro actf: songkhya = libc_sigaction_free(&act);
+    dhoro k12: songkhya = chhapao(" platform=");
+    dhoro pname: songkhya = libc_platform_name(libc_platform_detect());
+    dhoro k13: songkhya = libc_write(STDOUT_FILENO, pname, libc_strlen(pname));
     dhoro j: songkhya = chhapao_line("");
     dhoro f1: songkhya = libc_free(buf);
     dhoro f2: songkhya = libc_free(fds);

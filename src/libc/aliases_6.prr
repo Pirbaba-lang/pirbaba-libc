@@ -4,46 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_somoy_suchi_ogro_adhikar_sorboccho_nao(policy: songkhya) -> songkhya { onirapod { ferot libc_sched_get_priority_max(policy); } }
-onirapod kaj লিবসি_সময়_সূচি_অগ্রাধিকার_সর্বোচ্চ_নাও(policy: songkhya) -> songkhya { onirapod { ferot libc_sched_get_priority_max(policy); } }
-onirapod kaj libc_somoy_suchi_ogro_adhikar_sorbonimno_nao(policy: songkhya) -> songkhya { onirapod { ferot libc_sched_get_priority_min(policy); } }
-onirapod kaj লিবসি_সময়_সূচি_অগ্রাধিকার_সর্বনিম্ন_নাও(policy: songkhya) -> songkhya { onirapod { ferot libc_sched_get_priority_min(policy); } }
-onirapod kaj libc_somoy_suchi_man_nao(pid: songkhya, param: songkhya) -> songkhya { onirapod { ferot libc_sched_getparam(pid, param); } }
-onirapod kaj লিবসি_সময়_সূচি_মান_নাও(pid: songkhya, param: songkhya) -> songkhya { onirapod { ferot libc_sched_getparam(pid, param); } }
-onirapod kaj libc_somoy_suchi_niom_nao(pid: songkhya) -> songkhya { onirapod { ferot libc_sched_getscheduler(pid); } }
-onirapod kaj লিবসি_সময়_সূচি_নিয়ম_নাও(pid: songkhya) -> songkhya { onirapod { ferot libc_sched_getscheduler(pid); } }
-onirapod kaj libc_somoy_suchi_man_mukto_koro(p: &sched_param) -> songkhya { onirapod { ferot libc_sched_param_free(p); } }
-onirapod kaj লিবসি_সময়_সূচি_মান_মুক্ত_করো(p: &sched_param) -> songkhya { onirapod { ferot libc_sched_param_free(p); } }
-onirapod kaj libc_notun_somoy_suchi_man(priority: songkhya) -> sched_param { onirapod { ferot libc_sched_param_new(priority); } }
-onirapod kaj লিবসি_নতুন_সময়_সূচি_মান(priority: songkhya) -> sched_param { onirapod { ferot libc_sched_param_new(priority); } }
-onirapod kaj libc_somoy_suchi_man_ogro_adhikar_nao(p: songkhya) -> songkhya { onirapod { ferot libc_sched_param_priority(p); } }
-onirapod kaj লিবসি_সময়_সূচি_মান_অগ্রাধিকার_নাও(p: songkhya) -> songkhya { onirapod { ferot libc_sched_param_priority(p); } }
-onirapod kaj libc_somoy_suchi_man_thikana(p: &sched_param) -> songkhya { onirapod { ferot libc_sched_param_ptr(p); } }
-onirapod kaj লিবসি_সময়_সূচি_মান_ঠিকানা(p: &sched_param) -> songkhya { onirapod { ferot libc_sched_param_ptr(p); } }
-onirapod kaj libc_somoy_suchi_man_ogro_adhikar_bosao(p: songkhya, priority: songkhya) -> songkhya { onirapod { ferot libc_sched_param_set_priority(p, priority); } }
-onirapod kaj লিবসি_সময়_সূচি_মান_অগ্রাধিকার_বসাও(p: songkhya, priority: songkhya) -> songkhya { onirapod { ferot libc_sched_param_set_priority(p, priority); } }
-onirapod kaj libc_somoy_suchi_man_akar() -> songkhya { onirapod { ferot libc_sched_param_size(); } }
-onirapod kaj লিবসি_সময়_সূচি_মান_আকার() -> songkhya { onirapod { ferot libc_sched_param_size(); } }
-onirapod kaj libc_somoy_suchi_pala_bodol_biroti_nao(pid: songkhya, interval: songkhya) -> songkhya { onirapod { ferot libc_sched_rr_get_interval(pid, interval); } }
-onirapod kaj লিবসি_সময়_সূচি_পালা_বদল_বিরতি_নাও(pid: songkhya, interval: songkhya) -> songkhya { onirapod { ferot libc_sched_rr_get_interval(pid, interval); } }
-onirapod kaj libc_somoy_suchi_man_bosao(pid: songkhya, param: songkhya) -> songkhya { onirapod { ferot libc_sched_setparam(pid, param); } }
-onirapod kaj লিবসি_সময়_সূচি_মান_বসাও(pid: songkhya, param: songkhya) -> songkhya { onirapod { ferot libc_sched_setparam(pid, param); } }
-onirapod kaj libc_somoy_suchi_niom_bosao(pid: songkhya, policy: songkhya, param: songkhya) -> songkhya { onirapod { ferot libc_sched_setscheduler(pid, policy, param); } }
-onirapod kaj লিবসি_সময়_সূচি_নিয়ম_বসাও(pid: songkhya, policy: songkhya, param: songkhya) -> songkhya { onirapod { ferot libc_sched_setscheduler(pid, policy, param); } }
-onirapod kaj libc_processor_chhere_dao() -> songkhya { onirapod { ferot libc_sched_yield(); } }
-onirapod kaj লিবসি_প্রসেসর_ছেড়ে_দাও() -> songkhya { onirapod { ferot libc_sched_yield(); } }
-onirapod kaj libc_nirapod_poribesh_man_nao(name: songkhya) -> songkhya { onirapod { ferot libc_secure_getenv(name); } }
-onirapod kaj লিবসি_নিরাপদ_পরিবেশ_মান_নাও(name: songkhya) -> songkhya { onirapod { ferot libc_secure_getenv(name); } }
-onirapod kaj libc_folder_porar_jayga_bosao(dir: songkhya, loc: songkhya) -> songkhya { onirapod { ferot libc_seekdir(dir, loc); } }
-onirapod kaj লিবসি_ফোল্ডার_পড়ার_জায়গা_বসাও(dir: songkhya, loc: songkhya) -> songkhya { onirapod { ferot libc_seekdir(dir, loc); } }
-onirapod kaj libc_sem_ghori_diye_opekkha_koro(sem: songkhya, clockid: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot libc_sem_clockwait(sem, clockid, abstime); } }
-onirapod kaj লিবসি_সেম_ঘড়ি_দিয়ে_অপেক্ষা_করো(sem: songkhya, clockid: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot libc_sem_clockwait(sem, clockid, abstime); } }
-onirapod kaj libc_sem_bondho_koro(sem: songkhya) -> songkhya { onirapod { ferot libc_sem_close(sem); } }
-onirapod kaj লিবসি_সেম_বন্ধ_করো(sem: songkhya) -> songkhya { onirapod { ferot libc_sem_close(sem); } }
-onirapod kaj libc_sem_bhenge_dao(sem: songkhya) -> songkhya { onirapod { ferot libc_sem_destroy(sem); } }
-onirapod kaj লিবসি_সেম_ভেঙে_দাও(sem: songkhya) -> songkhya { onirapod { ferot libc_sem_destroy(sem); } }
-onirapod kaj libc_sem_mukto_koro(p: &sem_t) -> songkhya { onirapod { ferot libc_sem_free(p); } }
-onirapod kaj লিবসি_সেম_মুক্ত_করো(p: &sem_t) -> songkhya { onirapod { ferot libc_sem_free(p); } }
 onirapod kaj libc_sem_man_nao(sem: songkhya, sval: songkhya) -> songkhya { onirapod { ferot libc_sem_getvalue(sem, sval); } }
 onirapod kaj লিবসি_সেম_মান_নাও(sem: songkhya, sval: songkhya) -> songkhya { onirapod { ferot libc_sem_getvalue(sem, sval); } }
 onirapod kaj libc_sem_shuru_koro(sem: songkhya, pshared: songkhya, value: songkhya) -> songkhya { onirapod { ferot libc_sem_init(sem, pshared, value); } }
@@ -280,3 +240,51 @@ onirapod kaj libc_ip_chhoy_soket_thikana_poridhi_id(p: songkhya) -> songkhya { o
 onirapod kaj লিবসি_আইপি_ছয়_সকেট_ঠিকানা_পরিধি_আইডি(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_in6_scope_id(p); } }
 onirapod kaj libc_ip_chhoy_soket_thikana_akar() -> songkhya { onirapod { ferot libc_sockaddr_in6_size(); } }
 onirapod kaj লিবসি_আইপি_ছয়_সকেট_ঠিকানা_আকার() -> songkhya { onirapod { ferot libc_sockaddr_in6_size(); } }
+onirapod kaj libc_ip_char_soket_thikana_ip(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_addr(p); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_আইপি(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_addr(p); } }
+onirapod kaj libc_ip_char_soket_thikana_ip_folder_theke(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_in_addr_at(p); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_আইপি_ফোল্ডার_থেকে(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_in_addr_at(p); } }
+onirapod kaj libc_ip_char_soket_thikana_poribar(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_family(p); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_পরিবার(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_family(p); } }
+onirapod kaj libc_ip_char_soket_thikana_poribar_folder_theke(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_in_family_at(p); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_পরিবার_ফোল্ডার_থেকে(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_in_family_at(p); } }
+onirapod kaj libc_ip_char_soket_thikana_mukto(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_free(p); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_মুক্ত(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_free(p); } }
+onirapod kaj libc_ip_char_soket_thikana_notun(family: songkhya, port: songkhya, addr: songkhya) -> sockaddr_in { onirapod { ferot libc_sockaddr_in_new(family, port, addr); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_নতুন(family: songkhya, port: songkhya, addr: songkhya) -> sockaddr_in { onirapod { ferot libc_sockaddr_in_new(family, port, addr); } }
+onirapod kaj libc_ip_char_soket_thikana_port(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_port(p); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_পোর্ট(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_port(p); } }
+onirapod kaj libc_ip_char_soket_thikana_port_folder_theke(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_in_port_at(p); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_পোর্ট_ফোল্ডার_থেকে(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_in_port_at(p); } }
+onirapod kaj libc_ip_char_soket_thikana_nijer_thikana(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_ptr(p); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_নিজের_ঠিকানা(p: &sockaddr_in) -> songkhya { onirapod { ferot libc_sockaddr_in_ptr(p); } }
+onirapod kaj libc_ip_char_soket_thikana_akar() -> songkhya { onirapod { ferot libc_sockaddr_in_size(); } }
+onirapod kaj লিবসি_আইপি_চার_সকেট_ঠিকানা_আকার() -> songkhya { onirapod { ferot libc_sockaddr_in_size(); } }
+onirapod kaj libc_sadharon_soket_thikana_poribar(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_storage_family(p); } }
+onirapod kaj লিবসি_সাধারণ_সকেট_ঠিকানা_পরিবার(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_storage_family(p); } }
+onirapod kaj libc_sadharon_soket_thikana_mukto(p: &sockaddr_storage) -> songkhya { onirapod { ferot libc_sockaddr_storage_free(p); } }
+onirapod kaj লিবসি_সাধারণ_সকেট_ঠিকানা_মুক্ত(p: &sockaddr_storage) -> songkhya { onirapod { ferot libc_sockaddr_storage_free(p); } }
+onirapod kaj libc_sadharon_soket_thikana_notun() -> sockaddr_storage { onirapod { ferot libc_sockaddr_storage_new(); } }
+onirapod kaj লিবসি_সাধারণ_সকেট_ঠিকানা_নতুন() -> sockaddr_storage { onirapod { ferot libc_sockaddr_storage_new(); } }
+onirapod kaj libc_sadharon_soket_thikana_nijer_thikana(p: &sockaddr_storage) -> songkhya { onirapod { ferot libc_sockaddr_storage_ptr(p); } }
+onirapod kaj লিবসি_সাধারণ_সকেট_ঠিকানা_নিজের_ঠিকানা(p: &sockaddr_storage) -> songkhya { onirapod { ferot libc_sockaddr_storage_ptr(p); } }
+onirapod kaj libc_sadharon_soket_thikana_poribar_bosao(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_storage_set_family(p, v); } }
+onirapod kaj লিবসি_সাধারণ_সকেট_ঠিকানা_পরিবার_বসাও(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_storage_set_family(p, v); } }
+onirapod kaj libc_sadharon_soket_thikana_akar() -> songkhya { onirapod { ferot libc_sockaddr_storage_size(); } }
+onirapod kaj লিবসি_সাধারণ_সকেট_ঠিকানা_আকার() -> songkhya { onirapod { ferot libc_sockaddr_storage_size(); } }
+onirapod kaj libc_sthanio_soket_thikana_poribar(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_un_family(p); } }
+onirapod kaj লিবসি_স্থানীয়_সকেট_ঠিকানা_পরিবার(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_un_family(p); } }
+onirapod kaj libc_sthanio_soket_thikana_mukto(p: &sockaddr_un) -> songkhya { onirapod { ferot libc_sockaddr_un_free(p); } }
+onirapod kaj লিবসি_স্থানীয়_সকেট_ঠিকানা_মুক্ত(p: &sockaddr_un) -> songkhya { onirapod { ferot libc_sockaddr_un_free(p); } }
+onirapod kaj libc_sthanio_soket_thikana_notun(family: songkhya, path: songkhya) -> sockaddr_un { onirapod { ferot libc_sockaddr_un_new(family, path); } }
+onirapod kaj লিবসি_স্থানীয়_সকেট_ঠিকানা_নতুন(family: songkhya, path: songkhya) -> sockaddr_un { onirapod { ferot libc_sockaddr_un_new(family, path); } }
+onirapod kaj libc_sthanio_soket_thikana_poth(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_un_path(p); } }
+onirapod kaj লিবসি_স্থানীয়_সকেট_ঠিকানা_পথ(p: songkhya) -> songkhya { onirapod { ferot libc_sockaddr_un_path(p); } }
+onirapod kaj libc_sthanio_soket_thikana_nijer_thikana(p: &sockaddr_un) -> songkhya { onirapod { ferot libc_sockaddr_un_ptr(p); } }
+onirapod kaj লিবসি_স্থানীয়_সকেট_ঠিকানা_নিজের_ঠিকানা(p: &sockaddr_un) -> songkhya { onirapod { ferot libc_sockaddr_un_ptr(p); } }
+onirapod kaj libc_sthanio_soket_thikana_akar() -> songkhya { onirapod { ferot libc_sockaddr_un_size(); } }
+onirapod kaj লিবসি_স্থানীয়_সকেট_ঠিকানা_আকার() -> songkhya { onirapod { ferot libc_sockaddr_un_size(); } }
+onirapod kaj libc_jora_soket_banao(domain: songkhya, ty: songkhya, proto: songkhya, sv: songkhya) -> songkhya { onirapod { ferot libc_socketpair(domain, ty, proto, sv); } }
+onirapod kaj লিবসি_জোড়া_সকেট_বানাও(domain: songkhya, ty: songkhya, proto: songkhya, sv: songkhya) -> songkhya { onirapod { ferot libc_socketpair(domain, ty, proto, sv); } }
+onirapod kaj libc_paip_diye_tothyo_sorano(fd_in: songkhya, off_in: songkhya, fd_out: songkhya, off_out: songkhya, len: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_splice(fd_in, off_in, fd_out, off_out, len, flags); } }
+onirapod kaj লিবসি_পাইপ_দিয়ে_তথ্য_সরানো(fd_in: songkhya, off_in: songkhya, fd_out: songkhya, off_out: songkhya, len: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_splice(fd_in, off_in, fd_out, off_out, len, flags); } }

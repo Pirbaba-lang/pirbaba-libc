@@ -2190,6 +2190,40 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eq("alias-banglish", libc_doirgho(libc_cstr("alias")), 5);
     total = total + 1; pass = pass + eq("alias-bangla", লিবসি_দৈর্ঘ্য(libc_cstr("alias")), 5);
     total = total + 1; pass = pass + gt("alias-pid", লিবসি_প্রক্রিয়া_আইডি(), 0);
+    // Step 6 platform table (data layer; Pirbaba
+    // itself still only runs x86_64-glibc, LC22)
+    total = total + 1; pass = pass + eq("platform-count", libc_platform_count(), 4);
+    total = total + 1; pass = pass + eq("platform-value-count", libc_platform_value_count(), 545);
+    total = total + 1; pass = pass + eq("platform-detect", libc_platform_detect(), 0);
+    total = total + 1; pass = pass + eq("platform-detect-alias", লিবসি_মঞ্চ_চিহ্নিত_করো(), 0);
+    total = total + 1; pass = pass + eq("platform-name", libc_strcmp(libc_platform_name(2), libc_cstr("aarch64-musl")), 0);
+    total = total + 1; pass = pass + eq("platform-cchar-x64", libc_platform_c_char_signed(0), 1);
+    total = total + 1; pass = pass + eq("platform-cchar-arm", libc_platform_c_char_signed(1), 0);
+    total = total + 1; pass = pass + eq("platform-cchar-arm-musl", libc_moncho_c_char_chinho(2), 0);
+    total = total + 1; pass = pass + eq("platform-sigusr1-all", libc_platform_sigusr1(1) + libc_platform_sigusr1(3), 20);
+    total = total + 1; pass = pass + eq("platform-o-directory-x64", libc_platform_o_directory(0), 65536);
+    total = total + 1; pass = pass + eq("platform-o-directory-arm", libc_platform_o_directory(1), 16384);
+    total = total + 1; pass = pass + eq("platform-o-direct-arm", libc_platform_o_direct(2), 65536);
+    total = total + 1; pass = pass + eq("platform-tiocgwinsz", libc_platform_tiocgwinsz(1), 21523);
+    total = total + 1; pass = pass + eq("platform-stat-size-x64", libc_platform_stat_size(0), 144);
+    total = total + 1; pass = pass + eq("platform-stat-size-arm", লিবসি_মঞ্চ_stat_আকার(1), 128);
+    total = total + 1; pass = pass + eq("platform-mutex-arm-gnu", libc_platform_pthread_mutex_size(1), 48);
+    total = total + 1; pass = pass + eq("platform-mutex-arm-musl", libc_platform_pthread_mutex_size(2), 40);
+    total = total + 1; pass = pass + eq("platform-attr-arm-gnu", libc_platform_pthread_attr_size(1), 64);
+    total = total + 1; pass = pass + eq("platform-epoll-x64", libc_platform_epoll_event_size(0), 12);
+    total = total + 1; pass = pass + eq("platform-epoll-arm", libc_platform_epoll_event_size(3 - 2), 16);
+    total = total + 1; pass = pass + eq("platform-rusage-musl", libc_platform_rusage_size(3), 272);
+    total = total + 1; pass = pass + eq("platform-sysinfo-musl", libc_platform_sysinfo_size(2), 368);
+    total = total + 1; pass = pass + eq("platform-minsigstksz-arm-musl", libc_platform_minsigstksz(2), 6144);
+    total = total + 1; pass = pass + eq("platform-somaxconn-musl", libc_platform_somaxconn(3), 128);
+    total = total + 1; pass = pass + eq("platform-ni-maxhost-gnu", libc_platform_ni_maxhost(1), 1025);
+    total = total + 1; pass = pass + eq("platform-stack-min-arm-gnu", libc_platform_pthread_stack_min(1), 131072);
+    total = total + 1; pass = pass + eq("platform-is-musl", libc_platform_is_musl(2) + libc_platform_is_musl(0), 1);
+    total = total + 1; pass = pass + eq("platform-is-arm", libc_platform_is_aarch64(1) + libc_platform_is_aarch64(3), 1);
+    total = total + 1; pass = pass + eq("platform-index-of", libc_platform_value(1, libc_platform_index_of(libc_cstr("O_NOFOLLOW"))), 32768);
+    total = total + 1; pass = pass + eq("platform-index-missing", libc_platform_index_of(libc_cstr("NO_SUCH_VALUE_XYZ")), 0 - 1);
+    total = total + 1; pass = pass + eq("platform-current-o-directory", libc_platform_current_value(libc_platform_index_of(libc_cstr("O_DIRECTORY"))), O_DIRECTORY);
+    total = total + 1; pass = pass + eq("platform-value-name", libc_strcmp(libc_platform_value_name(0), libc_cstr("c_char_signed")), 0);
   }
   dhoro a: songkhya = chhapao("PASS ");
   dhoro b: songkhya = songkhya_chhapao(pass);

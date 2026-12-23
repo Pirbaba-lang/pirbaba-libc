@@ -41,6 +41,12 @@ jobs:
           done
           diff -u tests/alias_check/main.prr /tmp/alias-regen/alias_check_main.prr
           echo "alias modules match tools/alias_map.tsv"
+      - name: Platform regeneration check (table -> module + oracle, no drift)
+        run: |
+          sh tools/gen_platform.sh /tmp/platform-regen
+          diff -u src/libc/platform.prr /tmp/platform-regen/platform.prr
+          diff -u tools/oracle/src/platform_gen.rs /tmp/platform-regen/platform_gen.rs
+          echo "platform module + oracle match tools/platform_table.tsv"
       - name: Build demo + consumer + cases, run tests
         run: |
           PIRBABA_DEST=$(dirname "$PIRBABA_BIN")
@@ -90,3 +96,72 @@ jobs:
           ORACLE: tools/oracle/target/release/libc-oracle
           PIRBABA_DUMP: tools/dump/libc-dump
         run: sh scripts/diff_compare.sh
+  cross-platform:
+    # Step 6: platform DATA proof per target. The Rust
+    # platform-oracle carries a const assert per table
+    # row (535/target), so cross-compiling it proves
+    # the table against the real libc crate for that
+    # target at compile time; running it (native
+    # x86_64-musl, qemu-aarch64 for both aarch64
+    # flavours) diffs its output exact against the
+    # Pirbaba-side table dump. This does NOT prove
+    # Pirbaba programs run on aarch64/musl — they
+    # cannot on 0.13.1 (LC22/LC23, docs/PARITY.md).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pirbaba 0.13.1
+        env:
+          PIRBABA_VERSION: "0.13.1"
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/Pirbaba-lang/pirbaba-lang/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build Pirbaba platform dump (x86_64-glibc host)
+        run: |
+          PIRBABA_BIN=$(ls "$HOME"/.local/share/pirbaba/*/pirbaba | head -n 1)
+          export PIRBABA_HOME=$(dirname "$PIRBABA_BIN")
+          "$PIRBABA_BIN" version
+          cd tools/platform_dump
+          rm -rf vendor pirbaba.lock
+          "$PIRBABA_BIN" fetch
+          "$PIRBABA_BIN" build
+          ls -l libc-platform-dump
+      - name: Install cross targets + qemu + aarch64 gcc
+        run: |
+          rustup target add aarch64-unknown-linux-gnu aarch64-unknown-linux-musl x86_64-unknown-linux-musl
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-user-static gcc-aarch64-linux-gnu
+          qemu-aarch64-static --version | head -n 1
+      - name: x86_64-glibc oracle (const-asserts + native run)
+        env:
+          PLATFORM_ID: "0"
+          PLATFORM_DUMP: tools/platform_dump/libc-platform-dump
+        run: |
+          cargo build --release --manifest-path tools/oracle/Cargo.toml --bin platform-oracle
+          sh scripts/platform_compare.sh x86_64-glibc tools/oracle/target/release/platform-oracle
+      - name: x86_64-musl oracle (const-asserts + native run)
+        env:
+          PLATFORM_ID: "3"
+          PLATFORM_DUMP: tools/platform_dump/libc-platform-dump
+        run: |
+          cargo build --release --manifest-path tools/oracle/Cargo.toml --bin platform-oracle --target x86_64-unknown-linux-musl
+          file tools/oracle/target/x86_64-unknown-linux-musl/release/platform-oracle
+          sh scripts/platform_compare.sh x86_64-musl tools/oracle/target/x86_64-unknown-linux-musl/release/platform-oracle
+      - name: aarch64-glibc oracle (const-asserts + qemu run)
+        env:
+          PLATFORM_ID: "1"
+          PLATFORM_DUMP: tools/platform_dump/libc-platform-dump
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+        run: |
+          cargo build --release --manifest-path tools/oracle/Cargo.toml --bin platform-oracle --target aarch64-unknown-linux-gnu
+          file tools/oracle/target/aarch64-unknown-linux-gnu/release/platform-oracle
+          sh scripts/platform_compare.sh aarch64-glibc qemu-aarch64-static -L /usr/aarch64-linux-gnu tools/oracle/target/aarch64-unknown-linux-gnu/release/platform-oracle
+      - name: aarch64-musl oracle (const-asserts + qemu run)
+        env:
+          PLATFORM_ID: "2"
+          PLATFORM_DUMP: tools/platform_dump/libc-platform-dump
+        run: |
+          cargo build --release --manifest-path tools/oracle/Cargo.toml --bin platform-oracle --target aarch64-unknown-linux-musl
+          file tools/oracle/target/aarch64-unknown-linux-musl/release/platform-oracle
+          sh scripts/platform_compare.sh aarch64-musl qemu-aarch64-static tools/oracle/target/aarch64-unknown-linux-musl/release/platform-oracle

@@ -1,10 +1,11 @@
 # Parity — pirbaba-libc vs rust-lang/libc
 
-Current state (Step 5, package 0.5.0, requires Pirbaba
+Current state (Step 6, package 0.6.0, requires Pirbaba
 >= 0.13.1): Linux x86_64 glibc core + breadth +
 pthread/semaphore + libm/fenv + sigaction + full
 Banglish/Bangla descriptive aliases over every
-wrapper. This is
+wrapper + aarch64/musl platform DATA layer (below).
+This is
 not full libc parity —
 upstream is ~130k LOC across 468 files and dozens of
 platforms; Steps 2-3 widen the one platform's surface
@@ -34,20 +35,21 @@ DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1+2+3+4+5 surface (src/lib.prr + src/libc/*.prr, 6,397 lines)
+## Counted Step 1+2+3+4+5+6 surface (src/lib.prr + src/libc/*.prr, 7,727 lines)
 
-| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 |
-|---|---|---|---|---|---|
-| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 |
-| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 |
-| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 |
-| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* |
-| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 |
-| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 |
-| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 |
-| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 |
-| In-binary test cases | 126 | 513 | 655 | 764 | 804 |
-| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 |
+| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 |
+|---|---|---|---|---|---|---|
+| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 | 500 |
+| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 |
+| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 | 684 |
+| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 |
+| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 |
+| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 |
+| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 |
+| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 | 55 |
+| Platform table values (x 4 platforms) | 0 | 0 | 0 | 0 | 0 | 545 |
+| In-binary test cases | 126 | 513 | 655 | 764 | 804 | 836 |
+| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 | 774 |
 
 \* Step 5 grep recount: 1164 public `libc_*` wrapper
 functions (the Step 4 hand count 1125 undercounted by
@@ -55,16 +57,17 @@ functions (the Step 4 hand count 1125 undercounted by
 accounts for every one: 1097 new + 67 existing).
 
 Trilingual verdict, plainly: the **wrapper layer is
-1:1:1** — every one of the 1164 `libc_*` wrappers has
+1:1:1** — every one of the 1196 `libc_*` wrappers has
 a Banglish alias (`libc_kholo`, `libc_suta_tala_shuru_koro`,
 `libc_sain`, ...) and a Bangla alias (`লিবসি_খোলো`,
 `লিবসি_সুতা_তালা_শুরু_করো`, `লিবসি_সাইন`, ...), generated
 from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
 (shell+awk, no Python; CI regenerates and diffs, and
-`tests/alias_check` references all 2194 new aliases by
-address). Coverage by area (aliased/total wrappers,
-both languages): core 143/143, breadth 638/638,
-pthread 181/181, libm 144/144, sigaction 58/58.
+`tests/alias_check` references all 2258 generated
+aliases by address). Coverage by area (aliased/total
+wrappers, both languages): core 143/143, breadth
+638/638, pthread 181/181, libm 144/144, sigaction
+58/58, platform 32/32.
 The **whole surface is not 1:1:1**: 500 `sthir`
 constants + 109 const-fns + 684 extern declarations
 keep their C names only (they are the ABI; constant
@@ -111,15 +114,130 @@ compiled in every consumer build via the splice.
 | dlopen | MISSING here | Pirbaba std `dl` module covers it; not duplicated |
 | Everything else upstream | MISSING | ~130k LOC upstream; Steps 1-5 are the slices above |
 
-## Platform matrix
+## Platform matrix (Step 6)
+
+**Hard reality, plainly:** Pirbaba 0.13.1 full language
++ FFI is x86-64 Linux only. The ARM64 target is a
+subset (asm text, i64/bool, no struct/string/std/
+unsafe/borrow; externs emit `bl symbol`), and the
+released compiler binary is x86_64 glibc, so it does
+not run under musl/Alpine either. A pirbaba-libc
+program therefore **cannot compile or run on aarch64
+or musl today** (LC22/LC23). Step 6 does not fake
+that: it ships the platform **data + selection
+layer**, proven as far as CI can prove it.
 
 | Platform | Status |
 |---|---|
-| Linux x86_64 glibc | DONE (Step 1+2+3+4+5, CI-proven) |
-| Linux aarch64 / musl | MISSING (constants mostly shared, unproven) |
+| Linux x86_64 glibc | DONE (Steps 1-6, CI-proven execution) |
+| Linux aarch64 glibc | DATA ONLY: table proven by cross-oracle const-asserts + qemu-aarch64 execution of the Rust oracle; Pirbaba execution MISSING (LC22) |
+| Linux aarch64 musl | DATA ONLY: same proof shape; Pirbaba execution MISSING (LC22/LC23) |
+| Linux x86_64 musl | DATA ONLY: const-asserts + native execution of the static musl oracle; Pirbaba execution MISSING (LC23) |
 | macOS / BSD | MISSING |
 | Windows | MISSING (upstream has a windows surface; Pirbaba subset FFI differs) |
 | Android / WASI / Redox / others | MISSING |
+
+### Step 6 platform table
+
+`tools/platform_table.tsv` is the single source:
+**545 values x 4 platforms** (x86_64-glibc,
+aarch64-glibc, aarch64-musl, x86_64-musl) covering
+type sizes/signedness, signal numbers + SA_/SS_
+flags, errno, O_*/MAP_*/PROT_*/MADV_* flags, ioctl
+request numbers, termios indices/flags/baud, struct
+sizes, field offsets, and misc constants.
+`tools/gen_platform.sh` generates the Pirbaba module
+(`src/libc/platform.prr`, 32 wrappers + aliases,
+zero new `sthir` — LC14 budget untouched) and the
+Rust oracle table + const asserts
+(`tools/oracle/src/platform_gen.rs`); CI regenerates
+and diffs both.
+
+Proof per target, labelled exactly:
+
+- **Compile-time:** the platform-oracle carries
+  **535 const asserts per target** comparing every
+  oracle-verifiable table value against the real
+  libc crate (=0.2.169) compiled for that target.
+  Cross-compiling it in CI is the proof.
+- **Execution of the oracle (not of Pirbaba):**
+  x86_64-musl oracle runs natively on the glibc
+  runner; both aarch64 oracles run under
+  qemu-aarch64-static; output diffed exact
+  (545/545 lines per platform) against the
+  Pirbaba-side table dump.
+- **Not oracle-verified (7 rows, expr `-` in the
+  TSV):** `size_wint_t`, `size_long_double`,
+  `align_long_double`, `size_fenv_t`,
+  `SEM_VALUE_MAX`, `NI_MAXSERV`, `LOGIN_NAME_MAX`
+  — the libc crate does not bind these on Linux;
+  values are stated ABI/header values, marked as
+  such. `SIG_DFL`/`SIG_IGN`/`SIG_ERR` are
+  runtime-checked only (pointer values).
+- Pirbaba code itself still only executes on
+  x86_64-glibc. Nothing in this step changes that.
+
+### Divergence report (27 of 545 rows differ)
+
+Everything else — all signal numbers 1-31 (aarch64
+asm-generic numbering coincides with x86_64), all
+errno, all ioctl request numbers (TIOCGWINSZ is
+21523 on both archs), all termios flags, most
+struct layouts — is **identical** across the four
+platforms, now proven rather than assumed.
+
+Arch-driven (x86_64 vs aarch64, either libc):
+
+- **`c_char` signedness: x86_64 signed, aarch64
+  unsigned** (headline; `wchar_t` likewise). LC7
+  sharpened: the i8 collapse is not just missing a
+  type, it is wrong-signed on aarch64.
+- `nlink_t`/`blksize_t`: 8 vs 4 bytes.
+- `stat`/`stat64`: 144 vs 128 bytes, head field
+  order differs (`st_mode`@24 vs @16, `st_nlink`@16
+  vs @20, `st_uid`@28 vs @24; reconverges at
+  `st_size`@48).
+- `epoll_event`: packed 12 bytes (`data`@4) on
+  x86_64 vs 16 (`data`@8) on aarch64.
+- `fenv_t`: 32 vs 8 (unverified row, see above).
+- `MINSIGSTKSZ`/`SIGSTKSZ`: 2048/8192 x86_64-glibc,
+  5120/16384 aarch64-glibc, 6144/12288
+  aarch64-musl, 2048/8192 x86_64-musl.
+- `O_DIRECT`/`O_DIRECTORY`/`O_NOFOLLOW`/`O_TMPFILE`
+  bit values swap between archs (e.g. O_DIRECTORY
+  65536 x86_64 vs 16384 aarch64).
+- Long double: 16/16 size/align everywhere, but
+  x87 80-bit on x86_64 vs IEEE quad on aarch64.
+- `pthread_attr_t` 56 vs 64 and `pthread_mutex_t`
+  40 vs 48 are **aarch64-glibc only** (musl 56/40
+  on both archs).
+- `PTHREAD_STACK_MIN` glibc: 16384 x86_64 vs
+  131072 aarch64.
+
+Libc-driven (glibc vs musl, either arch):
+
+- `rusage` 144 vs 272, `sysinfo` 112 vs 368
+  (musl reserved tails).
+- `SOMAXCONN` 4096 vs 128, `NI_MAXHOST` 1025 vs
+  255, `HOST_NAME_MAX` 64 vs 255,
+  `PTHREAD_STACK_MIN` musl 2048.
+- `O_LARGEFILE`: glibc b64 = 0, musl = 32768
+  (x86_64) / 131072 (aarch64). Step 6 fixed the
+  library's own `O_LARGEFILE` sthir 32768 -> 0 to
+  match glibc/upstream (CHANGELOG 0.6.0).
+- Same-size layout differences the table cannot
+  show: `pthread_t` type (ulong vs pointer),
+  `msghdr` length field widths, termios speed
+  field names, `stat64` real struct vs alias.
+
+Not in the table, by design: `SIGRTMIN`/`SIGRTMAX`
+are functions upstream, not constants;
+`SA_RESTORER` and `IUTF8` exist in this library
+(kernel/glibc-header values) but are **not defined
+upstream** for these targets — carried as
+extensions, unverified-from-upstream. Page size is
+runtime (`sysconf`), not a table constant; aarch64
+kernels may use 16K/64K pages.
 
 ## Known deviations
 

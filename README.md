@@ -9,12 +9,18 @@ API-surface copy with attribution, no Rust source
 copied, not affiliated with rust-lang. Every
 compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md)
-(LC1-LC21) and forwarded to the Pirbaba creator chat.
+(LC1-LC23) and forwarded to the Pirbaba creator chat.
 
-**Status: Step 5 (package 0.5.0, requires Pirbaba
+**Status: Step 6 (package 0.6.0, requires Pirbaba
 >= 0.13.1) — Linux x86_64 glibc core + breadth +
 pthread/semaphore + libm/fenv + sigaction + full
-Banglish/Bangla aliases over every wrapper.**
+Banglish/Bangla aliases over every wrapper +
+aarch64/musl platform data layer.** Pirbaba programs
+still only compile/run on x86_64-glibc (LC22/LC23);
+Step 6 proves the per-platform values (545 x 4
+platforms) by cross-oracle const-asserts + qemu/
+musl oracle execution in CI, not Pirbaba execution
+on those platforms.
 500 `sthir` constants + 109
 const-fns (LC14 cap: Steps 3-4 add zero new `sthir`,
 `PTHREAD_CREATE_DETACHED()`/`M_PI()` with
@@ -23,8 +29,8 @@ real `bahir "C"` glibc bindings (Step 2 surface +
 pthread create/join/detach/attr/mutex/cond/rwlock/
 barrier/spin/once/key, POSIX semaphores incl. named,
 libm f64/f32 + fenv, sigaction family, sched
-priorities), 1164 `libc_*` word
-wrappers/helpers/accessors, 1164 Banglish + 1164
+priorities), 1196 `libc_*` word
+wrappers/helpers/accessors, 1196 Banglish + 1196
 Bangla descriptive aliases (one of each per wrapper —
 wrapper layer 1:1:1, generated from
 `tools/alias_map.tsv`, CI regeneration-checked;
@@ -37,10 +43,12 @@ trampoline + dispatch block (`libc_pthread_create_fn`);
 signal handlers likewise (`libc_sigaction_set_handler_fn`,
 plain + SA_SIGINFO forms);
 see docs/API.md for the mechanism and its limits.
-Demo + consumer + 804 in-binary cases + alias_check
-(all 2194 new aliases referenced by address) +
+Demo + consumer + 836 in-binary cases + alias_check
+(all 2258 generated aliases referenced by address) +
 774-line differential oracle vs the real libc crate
-(=0.2.169) in CI. This
+(=0.2.169) + cross-platform oracle (535 const
+asserts/target, 545/545 lines exact per platform)
+in CI. This
 is not full libc parity (upstream ~130k LOC, dozens of
 platforms) — see [docs/PARITY.md](docs/PARITY.md) for
 the honest DONE / PARTIAL / MISSING matrix and

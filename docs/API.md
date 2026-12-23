@@ -1,7 +1,8 @@
-# API — pirbaba-libc Step 5 (0.5.0)
+# API — pirbaba-libc Step 6 (0.6.0)
 
 Linux x86_64 glibc core + breadth + pthread/sem +
-libm/fenv + sigaction + full Banglish/Bangla aliases.
+libm/fenv + sigaction + full Banglish/Bangla aliases +
+aarch64/musl platform data layer.
 Import as a path
 dependency:
 
@@ -33,7 +34,7 @@ kaj mul() -> songkhya {
    `bahir "C"` imports with C-typed signatures.
    Calling them is `onirapod`, exactly like upstream
    `unsafe`.
-2. **Word wrappers** — `libc_*` (1164 wrappers, helpers
+2. **Word wrappers** — `libc_*` (1196 wrappers, helpers
    and accessors; Step 5 grep recount, Step 4's hand
    count said 1125) take/return plain `songkhya` words:
    pointers are addresses, `c_int` results
@@ -42,10 +43,10 @@ kaj mul() -> songkhya {
    wrappers (`libc_strtod`, `libc_atof`,
    `libc_difftime`, `libc_drand48`) return `doshomik64`,
    `libc_strtof` returns `doshomik32`.
-3. **Descriptive aliases** — 1164 Banglish (`libc_kholo`,
+3. **Descriptive aliases** — 1196 Banglish (`libc_kholo`,
    `libc_prokriya_bhago`, `libc_thikana_khojo`,
    `libc_suta_tala_shuru_koro`, `libc_sain`, ...) and
-   1164 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
+   1196 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
    `লিবসি_ঠিকানা_খোঁজো`, `লিবসি_সুতা_তালা_শুরু_করো`,
    `লিবসি_সাইন`, ...) — one of each for **every** wrapper
    (wrapper layer 1:1:1; constants/externs keep C
@@ -55,7 +56,7 @@ kaj mul() -> songkhya {
    from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
    into `src/libc/aliases_1.prr`..`aliases_8.prr`
    (shell+awk, no Python); CI regenerates and diffs,
-   and `tests/alias_check` references all 2194 new
+   and `tests/alias_check` references all 2258 generated
    aliases by address. Naming glossary below; the full
    per-function map is `tools/alias_map.tsv`.
 
@@ -421,3 +422,52 @@ Also bound: `libc_sigwaitinfo`, `libc_sigtimedwait`,
 `sigignore`/`sigpause`, `libc_dladdr`/`libc_dladdr1`
 + `Dl_info`, AT_* auxv const-fns for `libc_getauxval`.
 `ucontext_t`/`mcontext_t` MISSING.
+
+## Platform data layer (Step 6)
+
+Per-platform values for x86_64-glibc (0),
+aarch64-glibc (1), aarch64-musl (2), x86_64-musl
+(3): 545 items (type sizes/signedness, signals,
+errno, flags, ioctl numbers, termios, struct
+sizes/offsets, misc constants) from
+`tools/platform_table.tsv`, generated into
+`src/libc/platform.prr`. **This is data, not
+execution support**: Pirbaba programs still only
+compile/run on x86_64-glibc (LC22/LC23 in
+docs/PIRBABA_PROBLEMS.md; divergence report and
+proof shape in docs/PARITY.md).
+
+```pirbaba
+// in mul, onirapod:
+dhoro plat: songkhya = libc_platform_detect(); // 0 here
+dhoro name: songkhya = libc_platform_name(plat); // cstr
+dhoro arm_stat: songkhya = libc_platform_stat_size(1); // 128
+dhoro idx: songkhya =
+  libc_platform_index_of(libc_cstr("O_DIRECTORY"));
+dhoro arm_dir: songkhya = libc_platform_value(1, idx); // 16384
+dhoro here: songkhya = libc_platform_current_value(idx);
+dhoro signed: songkhya = libc_platform_c_char_signed(2); // 0
+```
+
+API: `libc_platform_count()` (4),
+`libc_platform_value_count()` (545), platform id
+fns (`libc_platform_x86_64_glibc()` etc.),
+`libc_platform_name(p)` (cstr word),
+`libc_platform_value(p, index)`,
+`libc_platform_value_name(index)` (cstr word),
+`libc_platform_index_of(name_cstr)` (-1 if absent),
+`libc_platform_detect()` (uname machine + musl
+loader-path heuristic, runtime only — cfg has no
+target_env, LC23), `libc_platform_current_value(i)`,
+`libc_platform_is_aarch64(p)`,
+`libc_platform_is_musl(p)`, and headline accessors
+`libc_platform_c_char_signed/sigusr1/o_directory/
+o_direct/o_nofollow/tiocgwinsz/stat_size/
+sigaction_size/pthread_mutex_size/pthread_attr_size/
+epoll_event_size/rusage_size/sysinfo_size/
+long_double_size/minsigstksz/somaxconn/ni_maxhost/
+pthread_stack_min(p)`. Every one has a Banglish
+(`libc_moncho_*`) and Bangla (`লিবসি_মঞ্চ_*`) alias.
+Values are functions, not `sthir` constants (LC14
+budget untouched); do not hardcode indices — use
+`libc_platform_index_of`.

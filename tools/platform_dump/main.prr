@@ -1,0 +1,29 @@
+byabohar io;
+byabohar libc;
+// Step 6 platform dump: prints every platform-table
+// value for all four platforms as
+// "P<platform> <name>=<value>". CI extracts one
+// platform column and diffs it exact against the
+// Rust platform-oracle compiled (and where possible
+// executed) for that target.
+kaj mul() -> songkhya {
+  onirapod {
+    dhoro bodlano platform: songkhya = 0;
+    jotokkhon platform < libc_platform_count() {
+      dhoro bodlano i: songkhya = 0;
+      jotokkhon i < libc_platform_value_count() {
+        dhoro a: songkhya = chhapao("P");
+        dhoro b: songkhya = songkhya_chhapao(platform);
+        dhoro c: songkhya = chhapao(" ");
+        dhoro name: songkhya = libc_platform_value_name(i);
+        dhoro w: songkhya = libc_write(1, name, libc_strlen(name));
+        dhoro d: songkhya = chhapao("=");
+        dhoro e: songkhya = songkhya_chhapao(libc_platform_value(platform, i));
+        dhoro f: songkhya = chhapao_line("");
+        i = i + 1;
+      }
+      platform = platform + 1;
+    }
+  }
+  ferot 0;
+}

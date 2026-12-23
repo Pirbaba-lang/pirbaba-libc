@@ -35,7 +35,7 @@ grep -rhE '^(onirapod )?kaj (libc_[a-z0-9_]+|লিবসি_[^ (]+)' \
   src/libc/breadth_externs.prr src/libc/breadth_wrappers.prr \
   src/libc/breadth_wrappers2.prr src/libc/breadth_handles.prr \
   src/libc/breadth_handles2.prr src/libc/pthread.prr \
-  src/libc/libm.prr src/libc/sigaction.prr \
+  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr \
   | sed -E 's/^(onirapod )?kaj ([^ (]+).*/\2/' | sort -u > "$OUT/.existing_names"
 awk -F '\t' -v names="$OUT/.existing_names" '
   BEGIN { while ((getline n < names) > 0) exist[n]=1 }
@@ -147,4 +147,4 @@ awk -F '\t' -v out="$OUT" '
   src/libc/breadth_externs.prr src/libc/breadth_wrappers.prr \
   src/libc/breadth_wrappers2.prr src/libc/breadth_handles.prr \
   src/libc/breadth_handles2.prr src/libc/pthread.prr \
-  src/libc/libm.prr src/libc/sigaction.prr
+  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr

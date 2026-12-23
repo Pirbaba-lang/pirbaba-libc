@@ -1,4 +1,65 @@
 # Changelog
+## 0.6.0 — Step 6 (2026-12-23)
+
+aarch64/musl platform slice on released Pirbaba
+0.13.1 (all LC1-LC21 workarounds stay; no LC fix is
+in a release yet). **Honest scope:** Pirbaba full
+language + FFI is x86-64 Linux only and the released
+compiler binary is x86_64 glibc, so pirbaba-libc
+programs still cannot compile or run on aarch64 or
+musl (new LC22/LC23). This step ships the platform
+data + selection layer, proven per target in CI —
+it does not claim platform execution.
+
+- Platform table: 545 values x 4 platforms
+  (x86_64-glibc, aarch64-glibc, aarch64-musl,
+  x86_64-musl) in `tools/platform_table.tsv` —
+  type sizes/signedness, signals, errno, O_*/MAP_*/
+  PROT_*/termios/ioctl constants, struct sizes and
+  field offsets. Only 27 rows differ; headline
+  divergences: `c_char` signed x86_64 / unsigned
+  aarch64, `stat` 144 vs 128 with different head
+  layout, `epoll_event` packed 12 vs 16,
+  `pthread_mutex_t` 48 on aarch64-glibc only,
+  `rusage`/`sysinfo` musl reserved tails,
+  `O_DIRECTORY`/`O_DIRECT` bit swaps,
+  `SOMAXCONN`/`NI_MAXHOST` musl values.
+  Full divergence report in docs/PARITY.md.
+- Generated Pirbaba module `src/libc/platform.prr`
+  (32 new wrappers: detect/name/value/index_of/
+  current_value/is_aarch64/is_musl + headline
+  accessors, each with Banglish + Bangla aliases —
+  wrapper layer stays 1:1:1 at 1196/1196/1196) and
+  generated Rust oracle table + const asserts.
+  Zero new `sthir` constants (500/512, LC14 budget
+  untouched); platform values are functions.
+- CI proof (new `cross-platform` job): Rust
+  platform-oracle cross-compiled for
+  aarch64-glibc, aarch64-musl, x86_64-musl with
+  535 const asserts per target against the real
+  libc crate =0.2.169; oracle executed natively
+  (x86_64-musl static) and under qemu-aarch64
+  (both aarch64 flavours), output diffed exact
+  545/545 per platform against the Pirbaba table
+  dump. 7 rows are not oracle-verifiable (libc
+  crate does not bind them on Linux) and are
+  marked in the TSV/docs. Pirbaba execution is
+  still x86_64-glibc only.
+- Cases 804 -> 836 (32 platform checks);
+  differential unchanged 774/774 exact. Demo ends
+  `platform=x86_64-glibc`, consumer
+  `platform=0 cchar=1`.
+- Breaking-ish fix: `O_LARGEFILE` sthir corrected
+  32768 -> 0, the glibc b64 / upstream value
+  (32768 is the kernel/musl-x86_64 bit; the
+  platform table caught the inconsistency).
+  `SA_RESTORER`/`IUTF8` kept but now documented
+  as extensions not defined upstream for these
+  targets. New problems LC22 (no aarch64
+  full backend/FFI), LC23 (no musl/aarch64
+  compiler binary, cfg has no target_env);
+  LC7 sharpened with aarch64 c_char evidence.
+
 ## 0.5.0 — Step 5 (2026-12-23)
 
 Banglish/Bangla alias widening on released Pirbaba

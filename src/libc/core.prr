@@ -144,7 +144,10 @@ sthir O_APPEND: songkhya = 1024;
 sthir O_NONBLOCK: songkhya = 2048;
 sthir O_DSYNC: songkhya = 4096;
 sthir O_DIRECT: songkhya = 16384;
-sthir O_LARGEFILE: songkhya = 32768;
+// glibc b64 value is 0 (largefile is default);
+// 32768 was the kernel/musl-x86_64 bit. Step 6
+// platform table caught this; see CHANGELOG 0.6.0.
+sthir O_LARGEFILE: songkhya = 0;
 sthir O_DIRECTORY: songkhya = 65536;
 sthir O_NOFOLLOW: songkhya = 131072;
 sthir O_CLOEXEC: songkhya = 524288;

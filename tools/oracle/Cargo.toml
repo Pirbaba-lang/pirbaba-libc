@@ -9,5 +9,9 @@ description = "Differential oracle: real libc crate side of the pirbaba-libc har
 name = "libc-oracle"
 path = "src/main.rs"
 
+[[bin]]
+name = "platform-oracle"
+path = "src/bin/platform-oracle.rs"
+
 [dependencies]
 libc = "=0.2.169"
