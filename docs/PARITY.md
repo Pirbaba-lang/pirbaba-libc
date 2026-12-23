@@ -24,7 +24,7 @@ DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1+2 surface (src/lib.prr, 3,088 lines)
+## Counted Step 1+2 surface (src/lib.prr + src/libc/*.prr, 3,088 lines)
 
 | Item | Step 1 | Step 2 |
 |---|---|---|

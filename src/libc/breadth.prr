@@ -1,0 +1,347 @@
+// pirbaba-libc internal module: breadth
+// Step 2 types, structs, constants (first half).
+// Spliced by src/lib.prr in original source order
+// (LC14: preprocessor consts cap 512 per segment on
+// Pirbaba 0.13.1). Internal splice unit, not a
+// standalone import: names are global after splicing
+// and earlier modules must come first. Handle `st`
+// fields are not `gopon`: field privacy is per-file
+// (CL53), treat `st` as internal.
+
+// =====================================================
+// Step 2 (0.2.0) — Linux x86_64 glibc breadth:
+// stat/dir/path, fork/exec/wait, getaddrinfo, select/
+// epoll/eventfd/timerfd/inotify/signalfd, ioctl/flock,
+// termios, uname/passwd/group/sysinfo, rlimit/prctl,
+// stdio/string/time/alloc breadth. Same shape as Step 1:
+// C names are the API, libc_* word wrappers on top,
+// narrow structs are byte-buffer handles (LC4) whose
+// field accessors take the raw buffer word, so borrowed
+// pointers (dirent, addrinfo result, passwd, hostent,
+// ifaddrs) use the same accessors as owned handles.
+// All LC1-LC11 workarounds stay (0.13.1 is still the
+// latest release); new problems LC12+ in
+// docs/PIRBABA_PROBLEMS.md. Deferred honestly:
+// posix_spawn (opaque attr/file-actions layout),
+// execl* (varargs, LC1), inet_ntoa/inet_makeaddr
+// (struct by value, LC6), basename/dirname (libgen
+// mutating semantics), pthread/sigaction/libm (Step 3).
+// =====================================================
+
+// ---- Step 2 type aliases ----
+prokashyo prokar rlim_t = osongkhya64;
+prokashyo prokar id_t = osongkhya32;
+prokashyo prokar fsblkcnt_t = osongkhya64;
+prokashyo prokar fsfilcnt_t = osongkhya64;
+prokashyo prokar tcflag_t = osongkhya32;
+prokashyo prokar speed_t = osongkhya32;
+prokashyo prokar cc_t = osongkhya8;
+prokashyo prokar nfds_t = osongkhya64;
+prokashyo prokar timer_t = songkhya;
+
+// ---- Step 2 structs ----
+// Word-field real structs (C layout): itimerspec,
+// itimerval, tms. Everything narrow is a buffer handle.
+kathamo itimerspec { it_interval: timespec, it_value: timespec }
+kathamo itimerval { it_interval: timeval, it_value: timeval }
+kathamo tms {
+  tms_utime: songkhya, tms_stime: songkhya,
+  tms_cutime: songkhya, tms_cstime: songkhya
+}
+// stat/flock: the C struct and the C function share one
+// name; Pirbaba has a single global namespace, so the
+// handle is stat_buf/flock_buf and the function keeps
+// the C name (LC12).
+kathamo stat_buf { st: songkhya }
+kathamo statx_buf { st: songkhya }
+kathamo dirent { st: songkhya }
+kathamo addrinfo { st: songkhya }
+kathamo epoll_event { st: songkhya }
+kathamo fd_set { st: songkhya }
+kathamo rlimit { st: songkhya }
+kathamo utsname { st: songkhya }
+kathamo winsize { st: songkhya }
+kathamo termios { st: songkhya }
+kathamo passwd { st: songkhya }
+kathamo group { st: songkhya }
+kathamo sysinfo { st: songkhya }
+kathamo hostent { st: songkhya }
+kathamo flock_buf { st: songkhya }
+kathamo sigset_t { st: songkhya }
+kathamo siginfo_t { st: songkhya }
+kathamo sockaddr_un { st: songkhya }
+kathamo sockaddr_storage { st: songkhya }
+kathamo sockaddr_in6 { st: songkhya }
+kathamo in6_addr { st: songkhya }
+kathamo linger { st: songkhya }
+kathamo msghdr { st: songkhya }
+kathamo statvfs { st: songkhya }
+kathamo tm { st: songkhya }
+kathamo regex_t { st: songkhya }
+kathamo ifaddrs { st: songkhya }
+kathamo inotify_event { st: songkhya }
+
+// ---- constants: more errno ----
+sthir ETXTBSY: songkhya = 26;
+sthir EDOM: songkhya = 33;
+sthir EDEADLK: songkhya = 35;
+sthir ENOLCK: songkhya = 37;
+sthir ENOSTR: songkhya = 60;
+sthir ENODATA: songkhya = 61;
+sthir ETIME: songkhya = 62;
+sthir ENOSR: songkhya = 63;
+sthir ENONET: songkhya = 64;
+sthir ENOPKG: songkhya = 65;
+sthir EREMOTE: songkhya = 66;
+sthir ENOLINK: songkhya = 67;
+sthir EADV: songkhya = 68;
+sthir ESRMNT: songkhya = 69;
+sthir ECOMM: songkhya = 70;
+sthir EPROTO: songkhya = 71;
+sthir EMULTIHOP: songkhya = 72;
+sthir EDOTDOT: songkhya = 73;
+sthir EBADMSG: songkhya = 74;
+sthir EOVERFLOW: songkhya = 75;
+sthir ENOTUNIQ: songkhya = 76;
+sthir EBADFD: songkhya = 77;
+sthir EREMCHG: songkhya = 78;
+sthir ELIBACC: songkhya = 79;
+sthir ELIBBAD: songkhya = 80;
+sthir ELIBSCN: songkhya = 81;
+sthir ELIBMAX: songkhya = 82;
+sthir ELIBEXEC: songkhya = 83;
+sthir EILSEQ: songkhya = 84;
+sthir ERESTART: songkhya = 85;
+sthir ESTRPIPE: songkhya = 86;
+sthir EUSERS: songkhya = 87;
+sthir ESOCKTNOSUPPORT: songkhya = 94;
+sthir ENOTSUP: songkhya = 95;
+sthir EPFNOSUPPORT: songkhya = 96;
+sthir ENETRESET: songkhya = 102;
+sthir ESHUTDOWN: songkhya = 108;
+sthir ETOOMANYREFS: songkhya = 109;
+sthir EHOSTDOWN: songkhya = 112;
+sthir ESTALE: songkhya = 116;
+sthir EUCLEAN: songkhya = 117;
+sthir ENOTNAM: songkhya = 118;
+sthir ENAVAIL: songkhya = 119;
+sthir EISNAM: songkhya = 120;
+sthir EREMOTEIO: songkhya = 121;
+sthir EDQUOT: songkhya = 122;
+sthir ENOMEDIUM: songkhya = 123;
+sthir EMEDIUMTYPE: songkhya = 124;
+sthir ECANCELED: songkhya = 125;
+sthir ENOKEY: songkhya = 126;
+sthir EKEYEXPIRED: songkhya = 127;
+sthir EKEYREVOKED: songkhya = 128;
+sthir EKEYREJECTED: songkhya = 129;
+sthir EOWNERDEAD: songkhya = 130;
+sthir ENOTRECOVERABLE: songkhya = 131;
+sthir ERFKILL: songkhya = 132;
+sthir EHWPOISON: songkhya = 133;
+// ---- constants: at / dirent / mode ----
+sthir AT_SYMLINK_NOFOLLOW: songkhya = 256;
+sthir AT_REMOVEDIR: songkhya = 512;
+sthir AT_SYMLINK_FOLLOW: songkhya = 1024;
+sthir AT_NO_AUTOMOUNT: songkhya = 2048;
+sthir AT_EMPTY_PATH: songkhya = 4096;
+sthir AT_STATX_SYNC_TYPE: songkhya = 24576;
+sthir AT_STATX_SYNC_AS_STAT: songkhya = 0;
+sthir AT_STATX_FORCE_SYNC: songkhya = 8192;
+sthir AT_STATX_DONT_SYNC: songkhya = 16384;
+sthir AT_RECURSIVE: songkhya = 32768;
+sthir DT_UNKNOWN: songkhya = 0;
+sthir DT_FIFO: songkhya = 1;
+sthir DT_CHR: songkhya = 2;
+sthir DT_DIR: songkhya = 4;
+sthir DT_BLK: songkhya = 6;
+sthir DT_REG: songkhya = 8;
+sthir DT_LNK: songkhya = 10;
+sthir DT_SOCK: songkhya = 12;
+sthir DT_WHT: songkhya = 14;
+sthir S_ISUID: songkhya = 2048;
+sthir S_ISGID: songkhya = 1024;
+sthir S_ISVTX: songkhya = 512;
+sthir STATX_TYPE: songkhya = 1;
+sthir STATX_MODE: songkhya = 2;
+sthir STATX_NLINK: songkhya = 4;
+sthir STATX_UID: songkhya = 8;
+sthir STATX_GID: songkhya = 16;
+sthir STATX_ATIME: songkhya = 32;
+sthir STATX_MTIME: songkhya = 64;
+sthir STATX_CTIME: songkhya = 128;
+sthir STATX_INO: songkhya = 256;
+sthir STATX_SIZE: songkhya = 512;
+sthir STATX_BLOCKS: songkhya = 1024;
+sthir STATX_BASIC_STATS: songkhya = 2047;
+sthir STATX_BTIME: songkhya = 2048;
+sthir STATX_ALL: songkhya = 4095;
+sthir RENAME_NOREPLACE: songkhya = 1;
+sthir RENAME_EXCHANGE: songkhya = 2;
+sthir RENAME_WHITEOUT: songkhya = 4;
+sthir O_PATH: songkhya = 2097152;
+sthir O_TMPFILE: songkhya = 4259840;
+sthir O_ASYNC: songkhya = 8192;
+sthir O_NDELAY: songkhya = 2048;
+// ---- constants: wait / process ----
+sthir WSTOPPED: songkhya = 2;
+sthir WEXITED: songkhya = 4;
+sthir WCONTINUED: songkhya = 8;
+sthir WNOWAIT: songkhya = 16777216;
+sthir P_ALL: songkhya = 0;
+sthir P_PID: songkhya = 1;
+sthir P_PGID: songkhya = 2;
+sthir PRIO_PROCESS: songkhya = 0;
+sthir PRIO_PGRP: songkhya = 1;
+sthir PRIO_USER: songkhya = 2;
+sthir RLIMIT_CPU: songkhya = 0;
+sthir RLIMIT_FSIZE: songkhya = 1;
+sthir RLIMIT_DATA: songkhya = 2;
+sthir RLIMIT_STACK: songkhya = 3;
+sthir RLIMIT_CORE: songkhya = 4;
+sthir RLIMIT_RSS: songkhya = 5;
+sthir RLIMIT_NPROC: songkhya = 6;
+sthir RLIMIT_NOFILE: songkhya = 7;
+sthir RLIMIT_MEMLOCK: songkhya = 8;
+sthir RLIMIT_AS: songkhya = 9;
+sthir RLIMIT_LOCKS: songkhya = 10;
+sthir RLIMIT_SIGPENDING: songkhya = 11;
+sthir RLIMIT_MSGQUEUE: songkhya = 12;
+sthir RLIMIT_NICE: songkhya = 13;
+sthir RLIMIT_RTPRIO: songkhya = 14;
+sthir RLIMIT_RTTIME: songkhya = 15;
+sthir RLIMIT_NLIMITS: songkhya = 16;
+sthir RLIM_INFINITY: songkhya = 0 - 1;
+sthir ITIMER_REAL: songkhya = 0;
+sthir ITIMER_VIRTUAL: songkhya = 1;
+sthir ITIMER_PROF: songkhya = 2;
+sthir TIMER_ABSTIME: songkhya = 1;
+sthir SIG_BLOCK: songkhya = 0;
+sthir SIG_UNBLOCK: songkhya = 1;
+sthir SIG_SETMASK: songkhya = 2;
+sthir SA_NOCLDSTOP: songkhya = 1;
+sthir SA_NOCLDWAIT: songkhya = 2;
+sthir SA_SIGINFO: songkhya = 4;
+sthir SA_ONSTACK: songkhya = 134217728;
+sthir SA_RESTART: songkhya = 268435456;
+sthir SA_NODEFER: songkhya = 1073741824;
+sthir SA_RESETHAND: songkhya = 2147483648;
+sthir PR_SET_NAME: songkhya = 15;
+sthir PR_GET_NAME: songkhya = 16;
+sthir PR_SET_DUMPABLE: songkhya = 4;
+sthir PR_GET_DUMPABLE: songkhya = 3;
+sthir PR_SET_KEEPCAPS: songkhya = 8;
+sthir PR_GET_KEEPCAPS: songkhya = 7;
+sthir PR_SET_PDEATHSIG: songkhya = 1;
+sthir PR_GET_PDEATHSIG: songkhya = 2;
+sthir PR_SET_NO_NEW_PRIVS: songkhya = 38;
+sthir PR_GET_NO_NEW_PRIVS: songkhya = 39;
+// ---- constants: getaddrinfo ----
+sthir AI_PASSIVE: songkhya = 1;
+sthir AI_CANONNAME: songkhya = 2;
+sthir AI_NUMERICHOST: songkhya = 4;
+sthir AI_V4MAPPED: songkhya = 8;
+sthir AI_ALL: songkhya = 16;
+sthir AI_ADDRCONFIG: songkhya = 32;
+sthir AI_NUMERICSERV: songkhya = 1024;
+sthir NI_NUMERICHOST: songkhya = 1;
+sthir NI_NUMERICSERV: songkhya = 2;
+sthir NI_NOFQDN: songkhya = 4;
+sthir NI_NAMEREQD: songkhya = 8;
+sthir NI_DGRAM: songkhya = 16;
+sthir NI_MAXHOST: songkhya = 1025;
+sthir NI_MAXSERV: songkhya = 32;
+sthir EAI_BADFLAGS: songkhya = 0 - 1;
+sthir EAI_NONAME: songkhya = 0 - 2;
+sthir EAI_AGAIN: songkhya = 0 - 3;
+sthir EAI_FAIL: songkhya = 0 - 4;
+sthir EAI_NODATA: songkhya = 0 - 5;
+sthir EAI_FAMILY: songkhya = 0 - 6;
+sthir EAI_SOCKTYPE: songkhya = 0 - 7;
+sthir EAI_SERVICE: songkhya = 0 - 8;
+sthir EAI_MEMORY: songkhya = 0 - 10;
+sthir EAI_SYSTEM: songkhya = 0 - 11;
+sthir EAI_OVERFLOW: songkhya = 0 - 12;
+// ---- constants: epoll/eventfd/timerfd/inotify/signalfd ----
+sthir EPOLLIN: songkhya = 1;
+sthir EPOLLPRI: songkhya = 2;
+sthir EPOLLOUT: songkhya = 4;
+sthir EPOLLERR: songkhya = 8;
+sthir EPOLLHUP: songkhya = 16;
+sthir EPOLLRDNORM: songkhya = 64;
+sthir EPOLLRDBAND: songkhya = 128;
+sthir EPOLLWRNORM: songkhya = 256;
+sthir EPOLLWRBAND: songkhya = 512;
+sthir EPOLLMSG: songkhya = 1024;
+sthir EPOLLRDHUP: songkhya = 8192;
+sthir EPOLLEXCLUSIVE: songkhya = 268435456;
+sthir EPOLLWAKEUP: songkhya = 536870912;
+sthir EPOLLONESHOT: songkhya = 1073741824;
+sthir EPOLLET: songkhya = 2147483648;
+sthir EPOLL_CTL_ADD: songkhya = 1;
+sthir EPOLL_CTL_DEL: songkhya = 2;
+sthir EPOLL_CTL_MOD: songkhya = 3;
+sthir EPOLL_CLOEXEC: songkhya = 524288;
+sthir EFD_SEMAPHORE: songkhya = 1;
+sthir EFD_CLOEXEC: songkhya = 524288;
+sthir EFD_NONBLOCK: songkhya = 2048;
+sthir TFD_CLOEXEC: songkhya = 524288;
+sthir TFD_NONBLOCK: songkhya = 2048;
+sthir TFD_TIMER_ABSTIME: songkhya = 1;
+sthir TFD_TIMER_CANCEL_ON_SET: songkhya = 2;
+sthir SFD_CLOEXEC: songkhya = 524288;
+sthir SFD_NONBLOCK: songkhya = 2048;
+sthir IN_ACCESS: songkhya = 1;
+sthir IN_MODIFY: songkhya = 2;
+sthir IN_ATTRIB: songkhya = 4;
+sthir IN_CLOSE_WRITE: songkhya = 8;
+sthir IN_CLOSE_NOWRITE: songkhya = 16;
+sthir IN_CLOSE: songkhya = 24;
+sthir IN_OPEN: songkhya = 32;
+sthir IN_MOVED_FROM: songkhya = 64;
+sthir IN_MOVED_TO: songkhya = 128;
+sthir IN_MOVE: songkhya = 192;
+sthir IN_CREATE: songkhya = 256;
+sthir IN_DELETE: songkhya = 512;
+sthir IN_DELETE_SELF: songkhya = 1024;
+sthir IN_MOVE_SELF: songkhya = 2048;
+sthir IN_UNMOUNT: songkhya = 8192;
+sthir IN_Q_OVERFLOW: songkhya = 16384;
+sthir IN_IGNORED: songkhya = 32768;
+sthir IN_ONLYDIR: songkhya = 16777216;
+sthir IN_DONT_FOLLOW: songkhya = 33554432;
+sthir IN_EXCL_UNLINK: songkhya = 67108864;
+sthir IN_MASK_CREATE: songkhya = 268435456;
+sthir IN_MASK_ADD: songkhya = 536870912;
+sthir IN_ISDIR: songkhya = 1073741824;
+sthir IN_ONESHOT: songkhya = 2147483648;
+sthir IN_NONBLOCK: songkhya = 2048;
+sthir IN_CLOEXEC: songkhya = 524288;
+sthir IN_ALL_EVENTS: songkhya = 4095;
+// ---- constants: ioctl/flock/fcntl locks ----
+sthir TIOCGWINSZ: songkhya = 21523;
+sthir TIOCSWINSZ: songkhya = 21524;
+sthir TIOCINQ: songkhya = 21531;
+sthir FIONREAD: songkhya = 21531;
+sthir FIONBIO: songkhya = 21537;
+sthir FIOCLEX: songkhya = 21585;
+sthir FIONCLEX: songkhya = 21584;
+sthir TIOCGPGRP: songkhya = 21519;
+sthir TIOCSPGRP: songkhya = 21520;
+sthir TIOCSCTTY: songkhya = 21518;
+sthir TIOCNOTTY: songkhya = 21538;
+sthir LOCK_SH: songkhya = 1;
+sthir LOCK_EX: songkhya = 2;
+sthir LOCK_UN: songkhya = 8;
+sthir LOCK_NB: songkhya = 4;
+sthir F_RDLCK: songkhya = 0;
+sthir F_WRLCK: songkhya = 1;
+sthir F_UNLCK: songkhya = 2;
+sthir F_DUPFD: songkhya = 0;
+sthir F_DUPFD_CLOEXEC: songkhya = 1030;
+sthir F_GETOWN: songkhya = 9;
+sthir F_SETOWN: songkhya = 15;
+sthir F_GETPIPE_SZ: songkhya = 1032;
+sthir F_SETPIPE_SZ: songkhya = 1031;
+sthir F_ADD_SEALS: songkhya = 1033;
+sthir F_GET_SEALS: songkhya = 1034;

@@ -32,7 +32,7 @@ release yet):
   (getaddrinfo numeric added), 513 in-binary cases
   (was 126), 549-line differential oracle (was 131;
   Step 1 lines unchanged exact).
-- Pirbaba problems LC12-LC13 logged, LC1/LC2/LC5/LC6/
+- Pirbaba problems LC12-LC14 logged, LC1/LC2/LC5/LC6/
   LC8/LC9/LC10 sharpened with Step 2 evidence.
 - Deferred honestly: posix_spawn (opaque layout),
   execl* (varargs), inet_ntoa (struct by value),

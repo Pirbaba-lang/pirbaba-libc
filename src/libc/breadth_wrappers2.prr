@@ -1,0 +1,172 @@
+// pirbaba-libc internal module: breadth_wrappers2
+// Step 2 word wrappers (second half).
+// Spliced by src/lib.prr in original source order
+// (LC14: single-module preprocessor-output cap on
+// Pirbaba 0.13.1). Internal splice unit, not a
+// standalone import: names are global after splicing
+// and earlier modules must come first. Handle `st`
+// fields are not `gopon`: field privacy is per-file
+// (CL53), treat `st` as internal.
+
+onirapod kaj libc_syncfs(fd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(syncfs(rupantor::<songkhya32>(fd))); } }
+onirapod kaj libc_sync() -> songkhya { onirapod { ferot sync(); } }
+onirapod kaj libc_sync_file_range(fd: songkhya, off: songkhya, nbytes: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sync_file_range(rupantor::<songkhya32>(fd), off, nbytes, rupantor::<osongkhya32>(flags))); } }
+onirapod kaj libc_posix_fadvise(fd: songkhya, off: songkhya, len: songkhya, advice: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_fadvise(rupantor::<songkhya32>(fd), off, len, rupantor::<songkhya32>(advice))); } }
+onirapod kaj libc_posix_fallocate(fd: songkhya, off: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_fallocate(rupantor::<songkhya32>(fd), off, len)); } }
+onirapod kaj libc_fallocate(fd: songkhya, mode: songkhya, off: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fallocate(rupantor::<songkhya32>(fd), rupantor::<songkhya32>(mode), off, len)); } }
+onirapod kaj libc_copy_file_range(fd_in: songkhya, off_in: songkhya, fd_out: songkhya, off_out: songkhya, len: songkhya, flags: songkhya) -> songkhya { onirapod { ferot copy_file_range(rupantor::<songkhya32>(fd_in), off_in, rupantor::<songkhya32>(fd_out), off_out, len, rupantor::<osongkhya32>(flags)); } }
+onirapod kaj libc_sendfile(out_fd: songkhya, in_fd: songkhya, offset: songkhya, count: songkhya) -> songkhya { onirapod { ferot sendfile(rupantor::<songkhya32>(out_fd), rupantor::<songkhya32>(in_fd), offset, count); } }
+onirapod kaj libc_splice(fd_in: songkhya, off_in: songkhya, fd_out: songkhya, off_out: songkhya, len: songkhya, flags: songkhya) -> songkhya { onirapod { ferot splice(rupantor::<songkhya32>(fd_in), off_in, rupantor::<songkhya32>(fd_out), off_out, len, rupantor::<osongkhya32>(flags)); } }
+onirapod kaj libc_tee(fd_in: songkhya, fd_out: songkhya, len: songkhya, flags: songkhya) -> songkhya { onirapod { ferot tee(rupantor::<songkhya32>(fd_in), rupantor::<songkhya32>(fd_out), len, rupantor::<osongkhya32>(flags)); } }
+onirapod kaj libc_readahead(fd: songkhya, off: songkhya, count: songkhya) -> songkhya { onirapod { ferot readahead(rupantor::<songkhya32>(fd), off, count); } }
+onirapod kaj libc_uname(buf: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(uname(buf)); } }
+onirapod kaj libc_getpwuid(uid: songkhya) -> songkhya { onirapod { ferot getpwuid(rupantor::<osongkhya32>(uid)); } }
+onirapod kaj libc_getpwnam(name: songkhya) -> songkhya { onirapod { ferot getpwnam(rupantor::<*sthir osongkhya8>(name)); } }
+onirapod kaj libc_getgrgid(gid: songkhya) -> songkhya { onirapod { ferot getgrgid(rupantor::<osongkhya32>(gid)); } }
+onirapod kaj libc_getgrnam(name: songkhya) -> songkhya { onirapod { ferot getgrnam(rupantor::<*sthir osongkhya8>(name)); } }
+onirapod kaj libc_getpwuid_r(uid: songkhya, pwd: songkhya, buf: songkhya, buflen: songkhya, result: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getpwuid_r(rupantor::<osongkhya32>(uid), pwd, buf, buflen, result)); } }
+onirapod kaj libc_getpwnam_r(name: songkhya, pwd: songkhya, buf: songkhya, buflen: songkhya, result: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getpwnam_r(rupantor::<*sthir osongkhya8>(name), pwd, buf, buflen, result)); } }
+onirapod kaj libc_getgrgid_r(gid: songkhya, grp: songkhya, buf: songkhya, buflen: songkhya, result: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getgrgid_r(rupantor::<osongkhya32>(gid), grp, buf, buflen, result)); } }
+onirapod kaj libc_getgrnam_r(name: songkhya, grp: songkhya, buf: songkhya, buflen: songkhya, result: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getgrnam_r(rupantor::<*sthir osongkhya8>(name), grp, buf, buflen, result)); } }
+onirapod kaj libc_sysinfo(info: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sysinfo(info)); } }
+onirapod kaj libc_getrlimit(resource: songkhya, rlim: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getrlimit(rupantor::<songkhya32>(resource), rlim)); } }
+onirapod kaj libc_setrlimit(resource: songkhya, rlim: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(setrlimit(rupantor::<songkhya32>(resource), rlim)); } }
+onirapod kaj libc_prlimit(pid: songkhya, resource: songkhya, new_limit: songkhya, old_limit: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(prlimit(rupantor::<songkhya32>(pid), rupantor::<songkhya32>(resource), new_limit, old_limit)); } }
+onirapod kaj libc_prctl(option: songkhya, arg2: songkhya, arg3: songkhya, arg4: songkhya, arg5: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(prctl(rupantor::<songkhya32>(option), arg2, arg3, arg4, arg5)); } }
+onirapod kaj libc_tcgetattr(fd: songkhya, termios: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tcgetattr(rupantor::<songkhya32>(fd), termios)); } }
+onirapod kaj libc_tcsetattr(fd: songkhya, action: songkhya, termios: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tcsetattr(rupantor::<songkhya32>(fd), rupantor::<songkhya32>(action), termios)); } }
+onirapod kaj libc_cfmakeraw(termios: songkhya) -> songkhya { onirapod { ferot cfmakeraw(termios); } }
+onirapod kaj libc_cfsetispeed(termios: songkhya, speed: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(cfsetispeed(termios, rupantor::<osongkhya32>(speed))); } }
+onirapod kaj libc_cfsetospeed(termios: songkhya, speed: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(cfsetospeed(termios, rupantor::<osongkhya32>(speed))); } }
+onirapod kaj libc_cfgetispeed(termios: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(cfgetispeed(termios)); } }
+onirapod kaj libc_cfgetospeed(termios: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(cfgetospeed(termios)); } }
+onirapod kaj libc_tcdrain(fd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tcdrain(rupantor::<songkhya32>(fd))); } }
+onirapod kaj libc_tcflush(fd: songkhya, queue: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tcflush(rupantor::<songkhya32>(fd), rupantor::<songkhya32>(queue))); } }
+onirapod kaj libc_tcflow(fd: songkhya, action: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tcflow(rupantor::<songkhya32>(fd), rupantor::<songkhya32>(action))); } }
+onirapod kaj libc_tcsendbreak(fd: songkhya, duration: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tcsendbreak(rupantor::<songkhya32>(fd), rupantor::<songkhya32>(duration))); } }
+onirapod kaj libc_tcgetpgrp(fd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tcgetpgrp(rupantor::<songkhya32>(fd))); } }
+onirapod kaj libc_tcsetpgrp(fd: songkhya, pgrp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(tcsetpgrp(rupantor::<songkhya32>(fd), rupantor::<songkhya32>(pgrp))); } }
+onirapod kaj libc_ttyname_r(fd: songkhya, buf: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(ttyname_r(rupantor::<songkhya32>(fd), buf, len)); } }
+onirapod kaj libc_posix_openpt(flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_openpt(rupantor::<songkhya32>(flags))); } }
+onirapod kaj libc_grantpt(fd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(grantpt(rupantor::<songkhya32>(fd))); } }
+onirapod kaj libc_unlockpt(fd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(unlockpt(rupantor::<songkhya32>(fd))); } }
+onirapod kaj libc_ptsname_r(fd: songkhya, buf: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(ptsname_r(rupantor::<songkhya32>(fd), buf, len)); } }
+onirapod kaj libc_sigemptyset(set: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigemptyset(set)); } }
+onirapod kaj libc_sigfillset(set: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigfillset(set)); } }
+onirapod kaj libc_sigaddset(set: songkhya, sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigaddset(set, rupantor::<songkhya32>(sig))); } }
+onirapod kaj libc_sigdelset(set: songkhya, sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigdelset(set, rupantor::<songkhya32>(sig))); } }
+onirapod kaj libc_sigismember(set: songkhya, sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigismember(set, rupantor::<songkhya32>(sig))); } }
+onirapod kaj libc_sigprocmask(how: songkhya, set: songkhya, oldset: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigprocmask(rupantor::<songkhya32>(how), set, oldset)); } }
+onirapod kaj libc_sigpending(set: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigpending(set)); } }
+onirapod kaj libc_sigsuspend(mask: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigsuspend(mask)); } }
+onirapod kaj libc_sigwait(set: songkhya, sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigwait(set, sig)); } }
+onirapod kaj libc_strsignal(sig: songkhya) -> songkhya { onirapod { ferot strsignal(rupantor::<songkhya32>(sig)); } }
+onirapod kaj libc_psignal(sig: songkhya, msg: songkhya) -> songkhya { onirapod { ferot psignal(rupantor::<songkhya32>(sig), rupantor::<*sthir osongkhya8>(msg)); } }
+onirapod kaj libc_sigabbrev_np(sig: songkhya) -> songkhya { onirapod { ferot sigabbrev_np(rupantor::<songkhya32>(sig)); } }
+onirapod kaj libc_sigdescr_np(sig: songkhya) -> songkhya { onirapod { ferot sigdescr_np(rupantor::<songkhya32>(sig)); } }
+onirapod kaj libc_clock() -> songkhya { onirapod { ferot clock(); } }
+onirapod kaj libc_times(buf: songkhya) -> songkhya { onirapod { ferot times(buf); } }
+onirapod kaj libc_gmtime_r(timep: songkhya, result: songkhya) -> songkhya { onirapod { ferot gmtime_r(timep, result); } }
+onirapod kaj libc_localtime_r(timep: songkhya, result: songkhya) -> songkhya { onirapod { ferot localtime_r(timep, result); } }
+onirapod kaj libc_mktime(tm: songkhya) -> songkhya { onirapod { ferot mktime(tm); } }
+onirapod kaj libc_strftime(s: songkhya, max: songkhya, format: songkhya, tm: songkhya) -> songkhya { onirapod { ferot strftime(s, max, rupantor::<*sthir osongkhya8>(format), tm); } }
+onirapod kaj libc_strptime(s: songkhya, format: songkhya, tm: songkhya) -> songkhya { onirapod { ferot strptime(rupantor::<*sthir osongkhya8>(s), rupantor::<*sthir osongkhya8>(format), tm); } }
+onirapod kaj libc_asctime_r(tm: songkhya, buf: songkhya) -> songkhya { onirapod { ferot asctime_r(tm, buf); } }
+onirapod kaj libc_ctime_r(timep: songkhya, buf: songkhya) -> songkhya { onirapod { ferot ctime_r(timep, buf); } }
+onirapod kaj libc_difftime(t1: songkhya, t0: songkhya) -> doshomik64 { onirapod { ferot difftime(t1, t0); } }
+onirapod kaj libc_tzset() -> songkhya { onirapod { ferot tzset(); } }
+onirapod kaj libc_clock_nanosleep(clk: songkhya, flags: songkhya, req: songkhya, rem: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(clock_nanosleep(rupantor::<songkhya32>(clk), rupantor::<songkhya32>(flags), req, rem)); } }
+onirapod kaj libc_clock_settime(clk: songkhya, ts: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(clock_settime(rupantor::<songkhya32>(clk), ts)); } }
+onirapod kaj libc_clock_getcpuclockid(pid: songkhya, clk: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(clock_getcpuclockid(rupantor::<songkhya32>(pid), clk)); } }
+onirapod kaj libc_settimeofday(tv: songkhya, tz: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(settimeofday(tv, tz)); } }
+onirapod kaj libc_getitimer(which: songkhya, value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getitimer(rupantor::<songkhya32>(which), value)); } }
+onirapod kaj libc_setitimer(which: songkhya, new_value: songkhya, old_value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(setitimer(rupantor::<songkhya32>(which), new_value, old_value)); } }
+onirapod kaj libc_ualarm(usecs: songkhya, interval: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(ualarm(rupantor::<osongkhya32>(usecs), rupantor::<osongkhya32>(interval))); } }
+onirapod kaj libc_fdopen(fd: songkhya, mode: songkhya) -> songkhya { onirapod { ferot fdopen(rupantor::<songkhya32>(fd), rupantor::<*sthir osongkhya8>(mode)); } }
+onirapod kaj libc_freopen(path: songkhya, mode: songkhya, stream: songkhya) -> songkhya { onirapod { ferot freopen(rupantor::<*sthir osongkhya8>(path), rupantor::<*sthir osongkhya8>(mode), stream); } }
+onirapod kaj libc_fgets(s: songkhya, size: songkhya, stream: songkhya) -> songkhya { onirapod { ferot fgets(s, rupantor::<songkhya32>(size), stream); } }
+onirapod kaj libc_fputs(s: songkhya, stream: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fputs(rupantor::<*sthir osongkhya8>(s), stream)); } }
+onirapod kaj libc_fputc(c: songkhya, stream: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fputc(rupantor::<songkhya32>(c), stream)); } }
+onirapod kaj libc_fgetc(stream: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fgetc(stream)); } }
+onirapod kaj libc_getc(stream: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getc(stream)); } }
+onirapod kaj libc_getchar() -> songkhya { onirapod { ferot rupantor::<songkhya>(getchar()); } }
+onirapod kaj libc_ungetc(c: songkhya, stream: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(ungetc(rupantor::<songkhya32>(c), stream)); } }
+onirapod kaj libc_feof(stream: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(feof(stream)); } }
+onirapod kaj libc_ferror(stream: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(ferror(stream)); } }
+onirapod kaj libc_clearerr(stream: songkhya) -> songkhya { onirapod { ferot clearerr(stream); } }
+onirapod kaj libc_rewind(stream: songkhya) -> songkhya { onirapod { ferot rewind(stream); } }
+onirapod kaj libc_fseeko(stream: songkhya, off: songkhya, whence: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fseeko(stream, off, rupantor::<songkhya32>(whence))); } }
+onirapod kaj libc_ftello(stream: songkhya) -> songkhya { onirapod { ferot ftello(stream); } }
+onirapod kaj libc_getline(lineptr: songkhya, n: songkhya, stream: songkhya) -> songkhya { onirapod { ferot getline(lineptr, n, stream); } }
+onirapod kaj libc_getdelim(lineptr: songkhya, n: songkhya, delim: songkhya, stream: songkhya) -> songkhya { onirapod { ferot getdelim(lineptr, n, rupantor::<songkhya32>(delim), stream); } }
+onirapod kaj libc_setvbuf(stream: songkhya, buf: songkhya, mode: songkhya, size: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(setvbuf(stream, buf, rupantor::<songkhya32>(mode), size)); } }
+onirapod kaj libc_setbuf(stream: songkhya, buf: songkhya) -> songkhya { onirapod { ferot setbuf(stream, buf); } }
+onirapod kaj libc_strndup(s: songkhya, n: songkhya) -> songkhya { onirapod { ferot strndup(rupantor::<*sthir osongkhya8>(s), n); } }
+onirapod kaj libc_strnlen(s: songkhya, maxlen: songkhya) -> songkhya { onirapod { ferot strnlen(rupantor::<*sthir osongkhya8>(s), maxlen); } }
+onirapod kaj libc_strcasestr(hay: songkhya, needle: songkhya) -> songkhya { onirapod { ferot strcasestr(rupantor::<*sthir osongkhya8>(hay), rupantor::<*sthir osongkhya8>(needle)); } }
+onirapod kaj libc_strtok_r(s: songkhya, delim: songkhya, saveptr: songkhya) -> songkhya { onirapod { ferot strtok_r(s, rupantor::<*sthir osongkhya8>(delim), saveptr); } }
+onirapod kaj libc_strsep(stringp: songkhya, delim: songkhya) -> songkhya { onirapod { ferot strsep(stringp, rupantor::<*sthir osongkhya8>(delim)); } }
+onirapod kaj libc_memccpy(dst: songkhya, src: songkhya, c: songkhya, n: songkhya) -> songkhya { onirapod { ferot memccpy(dst, src, rupantor::<songkhya32>(c), n); } }
+onirapod kaj libc_rawmemchr(s: songkhya, c: songkhya) -> songkhya { onirapod { ferot rawmemchr(s, rupantor::<songkhya32>(c)); } }
+onirapod kaj libc_stpcpy(dst: songkhya, src: songkhya) -> songkhya { onirapod { ferot stpcpy(dst, rupantor::<*sthir osongkhya8>(src)); } }
+onirapod kaj libc_stpncpy(dst: songkhya, src: songkhya, n: songkhya) -> songkhya { onirapod { ferot stpncpy(dst, rupantor::<*sthir osongkhya8>(src), n); } }
+onirapod kaj libc_explicit_bzero(s: songkhya, n: songkhya) -> songkhya { onirapod { ferot explicit_bzero(s, n); } }
+onirapod kaj libc_strerror_r(errnum: songkhya, buf: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(strerror_r(rupantor::<songkhya32>(errnum), buf, len)); } }
+onirapod kaj libc_strtod(s: songkhya, endptr: songkhya) -> doshomik64 { onirapod { ferot strtod(rupantor::<*sthir osongkhya8>(s), endptr); } }
+onirapod kaj libc_strtof(s: songkhya, endptr: songkhya) -> doshomik32 { onirapod { ferot strtof(rupantor::<*sthir osongkhya8>(s), endptr); } }
+onirapod kaj libc_atof(s: songkhya) -> doshomik64 { onirapod { ferot atof(rupantor::<*sthir osongkhya8>(s)); } }
+onirapod kaj libc_strtoll(s: songkhya, endptr: songkhya, base: songkhya) -> songkhya { onirapod { ferot strtoll(rupantor::<*sthir osongkhya8>(s), endptr, rupantor::<songkhya32>(base)); } }
+onirapod kaj libc_strtoull(s: songkhya, endptr: songkhya, base: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(strtoull(rupantor::<*sthir osongkhya8>(s), endptr, rupantor::<songkhya32>(base))); } }
+onirapod kaj libc_strtoul(s: songkhya, endptr: songkhya, base: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(strtoul(rupantor::<*sthir osongkhya8>(s), endptr, rupantor::<songkhya32>(base))); } }
+onirapod kaj libc_posix_memalign(memptr: songkhya, alignment: songkhya, size: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(posix_memalign(memptr, alignment, size)); } }
+onirapod kaj libc_aligned_alloc(alignment: songkhya, size: songkhya) -> songkhya { onirapod { ferot aligned_alloc(alignment, size); } }
+onirapod kaj libc_reallocarray(ptr: songkhya, nmemb: songkhya, size: songkhya) -> songkhya { onirapod { ferot reallocarray(ptr, nmemb, size); } }
+onirapod kaj libc_malloc_usable_size(ptr: songkhya) -> songkhya { onirapod { ferot malloc_usable_size(ptr); } }
+onirapod kaj libc_mallopt(param: songkhya, value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mallopt(rupantor::<songkhya32>(param), rupantor::<songkhya32>(value))); } }
+onirapod kaj libc_malloc_trim(pad: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(malloc_trim(pad)); } }
+onirapod kaj libc_valloc(size: songkhya) -> songkhya { onirapod { ferot valloc(size); } }
+onirapod kaj libc_pvalloc(size: songkhya) -> songkhya { onirapod { ferot pvalloc(size); } }
+onirapod kaj libc_memalign(alignment: songkhya, size: songkhya) -> songkhya { onirapod { ferot memalign(alignment, size); } }
+onirapod kaj libc_sbrk(increment: songkhya) -> songkhya { onirapod { ferot sbrk(increment); } }
+onirapod kaj libc_brk(addr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(brk(addr)); } }
+onirapod kaj libc_mlock(addr: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mlock(addr, len)); } }
+onirapod kaj libc_munlock(addr: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(munlock(addr, len)); } }
+onirapod kaj libc_mlockall(flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mlockall(rupantor::<songkhya32>(flags))); } }
+onirapod kaj libc_munlockall() -> songkhya { onirapod { ferot rupantor::<songkhya>(munlockall()); } }
+onirapod kaj libc_madvise(addr: songkhya, len: songkhya, advice: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(madvise(addr, len, rupantor::<songkhya32>(advice))); } }
+onirapod kaj libc_msync(addr: songkhya, len: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(msync(addr, len, rupantor::<songkhya32>(flags))); } }
+onirapod kaj libc_mincore(addr: songkhya, len: songkhya, vec: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mincore(addr, len, vec)); } }
+onirapod kaj libc_mremap(old_addr: songkhya, old_size: songkhya, new_size: songkhya, flags: songkhya, new_addr: songkhya) -> songkhya { onirapod { ferot mremap(old_addr, old_size, new_size, rupantor::<songkhya32>(flags), new_addr); } }
+onirapod kaj libc_rand() -> songkhya { onirapod { ferot rupantor::<songkhya>(rand()); } }
+onirapod kaj libc_srand(seed: songkhya) -> songkhya { onirapod { ferot srand(rupantor::<osongkhya32>(seed)); } }
+onirapod kaj libc_random() -> songkhya { onirapod { ferot random(); } }
+onirapod kaj libc_srandom(seed: songkhya) -> songkhya { onirapod { ferot srandom(rupantor::<osongkhya32>(seed)); } }
+onirapod kaj libc_drand48() -> doshomik64 { onirapod { ferot drand48(); } }
+onirapod kaj libc_lrand48() -> songkhya { onirapod { ferot lrand48(); } }
+onirapod kaj libc_srand48(seed: songkhya) -> songkhya { onirapod { ferot srand48(seed); } }
+onirapod kaj libc_getrandom(buf: songkhya, len: songkhya, flags: songkhya) -> songkhya { onirapod { ferot getrandom(buf, len, rupantor::<osongkhya32>(flags)); } }
+onirapod kaj libc_getentropy(buf: songkhya, len: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getentropy(buf, len)); } }
+onirapod kaj libc_getauxval(ty: songkhya) -> songkhya { onirapod { ferot getauxval(ty); } }
+onirapod kaj libc_secure_getenv(name: songkhya) -> songkhya { onirapod { ferot secure_getenv(rupantor::<*sthir osongkhya8>(name)); } }
+onirapod kaj libc_clearenv() -> songkhya { onirapod { ferot rupantor::<songkhya>(clearenv()); } }
+onirapod kaj libc_putenv(string: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(putenv(string)); } }
+onirapod kaj libc_backtrace(buffer: songkhya, size: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(backtrace(buffer, rupantor::<songkhya32>(size))); } }
+onirapod kaj libc_backtrace_symbols(buffer: songkhya, size: songkhya) -> songkhya { onirapod { ferot backtrace_symbols(buffer, rupantor::<songkhya32>(size)); } }
+onirapod kaj libc_backtrace_symbols_fd(buffer: songkhya, size: songkhya, fd: songkhya) -> songkhya { onirapod { ferot backtrace_symbols_fd(buffer, rupantor::<songkhya32>(size), rupantor::<songkhya32>(fd)); } }
+onirapod kaj libc_memfd_create(name: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(memfd_create(rupantor::<*sthir osongkhya8>(name), rupantor::<osongkhya32>(flags))); } }
+onirapod kaj libc_shm_open(name: songkhya, flags: songkhya, mode: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(shm_open(rupantor::<*sthir osongkhya8>(name), rupantor::<songkhya32>(flags), rupantor::<songkhya32>(mode))); } }
+onirapod kaj libc_shm_unlink(name: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(shm_unlink(rupantor::<*sthir osongkhya8>(name))); } }
+onirapod kaj libc_fnmatch(pattern: songkhya, string: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fnmatch(rupantor::<*sthir osongkhya8>(pattern), rupantor::<*sthir osongkhya8>(string), rupantor::<songkhya32>(flags))); } }
+onirapod kaj libc_regcomp(preg: songkhya, pattern: songkhya, cflags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(regcomp(preg, rupantor::<*sthir osongkhya8>(pattern), rupantor::<songkhya32>(cflags))); } }
+onirapod kaj libc_regexec(preg: songkhya, string: songkhya, nmatch: songkhya, pmatch: songkhya, eflags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(regexec(preg, rupantor::<*sthir osongkhya8>(string), nmatch, pmatch, rupantor::<songkhya32>(eflags))); } }
+onirapod kaj libc_regfree(preg: songkhya) -> songkhya { onirapod { ferot regfree(preg); } }
+onirapod kaj libc_regerror(errcode: songkhya, preg: songkhya, errbuf: songkhya, errbuf_size: songkhya) -> songkhya { onirapod { ferot regerror(rupantor::<songkhya32>(errcode), preg, errbuf, errbuf_size); } }
+onirapod kaj libc_setlocale(category: songkhya, locale: songkhya) -> songkhya { onirapod { ferot setlocale(rupantor::<songkhya32>(category), rupantor::<*sthir osongkhya8>(locale)); } }
+onirapod kaj libc_nl_langinfo(item: songkhya) -> songkhya { onirapod { ferot nl_langinfo(rupantor::<songkhya32>(item)); } }
+onirapod kaj libc_iconv_open(tocode: songkhya, fromcode: songkhya) -> songkhya { onirapod { ferot iconv_open(rupantor::<*sthir osongkhya8>(tocode), rupantor::<*sthir osongkhya8>(fromcode)); } }
+onirapod kaj libc_iconv(cd: songkhya, inbuf: songkhya, inbytesleft: songkhya, outbuf: songkhya, outbytesleft: songkhya) -> songkhya { onirapod { ferot iconv(cd, inbuf, inbytesleft, outbuf, outbytesleft); } }
+onirapod kaj libc_iconv_close(cd: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(iconv_close(cd)); } }
+onirapod kaj libc_bsearch(key: songkhya, base: songkhya, nmemb: songkhya, size: songkhya, compar: songkhya) -> songkhya { onirapod { ferot bsearch(key, base, nmemb, size, compar); } }
+onirapod kaj libc_qsort_r(base: songkhya, nmemb: songkhya, size: songkhya, compar: songkhya, arg: songkhya) -> songkhya { onirapod { ferot qsort_r(base, nmemb, size, compar, arg); } }
+onirapod kaj libc_getopt(argc: songkhya, argv: songkhya, optstring: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(getopt(rupantor::<songkhya32>(argc), argv, rupantor::<*sthir osongkhya8>(optstring))); } }
+

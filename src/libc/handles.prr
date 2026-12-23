@@ -1,0 +1,208 @@
+// pirbaba-libc internal module: handles
+// Step 1 struct sizes, handles, aliases.
+// Spliced by src/lib.prr in original source order
+// (LC14: single-module preprocessor-output cap on
+// Pirbaba 0.13.1). Internal splice unit, not a
+// standalone import: names are global after splicing
+// and earlier modules must come first. Handle `st`
+// fields are not `gopon`: field privacy is per-file
+// (CL53), treat `st` as internal.
+
+// ---- struct sizes (bytes) + narrow-struct handles ----
+// type_words counts 8-byte words; word-field structs only.
+kaj libc_timespec_size() -> songkhya { ferot type_words::<timespec>() * 8; }
+kaj libc_timeval_size() -> songkhya { ferot type_words::<timeval>() * 8; }
+kaj libc_iovec_size() -> songkhya { ferot type_words::<iovec>() * 8; }
+kaj libc_rusage_size() -> songkhya { ferot type_words::<rusage>() * 8; }
+// C sizes of the narrow-field structs (buffer lengths).
+kaj libc_pollfd_size() -> songkhya { ferot 8; }
+kaj libc_sockaddr_in_size() -> songkhya { ferot 16; }
+kaj libc_in_addr_size() -> songkhya { ferot 4; }
+
+onirapod kaj libc_pollfd_new(fd: songkhya, events: songkhya) -> pollfd {
+  onirapod {
+    dhoro p: songkhya = malloc(8);
+    dhoro z: songkhya = memset(rupantor::<*bodlano osongkhya8>(p), 0, 8);
+    dhoro a: songkhya = libc_store32(p, 0, fd);
+    dhoro b: songkhya = libc_store16(p, 4, events);
+    ferot pollfd { st: p };
+  }
+}
+onirapod kaj libc_pollfd_ptr(p: &pollfd) -> songkhya { ferot p.st; }
+onirapod kaj libc_pollfd_fd(p: &pollfd) -> songkhya {
+  onirapod { ferot libc_load_i32(p.st, 0); }
+}
+onirapod kaj libc_pollfd_events(p: &pollfd) -> songkhya {
+  onirapod { ferot libc_load16(p.st, 4); }
+}
+onirapod kaj libc_pollfd_revents(p: &pollfd) -> songkhya {
+  onirapod { ferot libc_load16(p.st, 6); }
+}
+onirapod kaj libc_pollfd_free(p: &pollfd) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+// sockaddr_in C layout: family u16 @0, port u16 BE @2,
+// addr u32 BE @4, zero[8] @8. Port/addr args here are host
+// order; stored network order via htons/htonl.
+onirapod kaj libc_sockaddr_in_new(family: songkhya, port: songkhya, addr: songkhya) -> sockaddr_in {
+  onirapod {
+    dhoro p: songkhya = malloc(16);
+    dhoro z: songkhya = memset(rupantor::<*bodlano osongkhya8>(p), 0, 16);
+    dhoro a: songkhya = libc_store16(p, 0, family);
+    dhoro b: songkhya = libc_store16(p, 2, libc_htons(port));
+    dhoro c: songkhya = libc_store32(p, 4, libc_htonl(addr));
+    ferot sockaddr_in { st: p };
+  }
+}
+onirapod kaj libc_sockaddr_in_ptr(p: &sockaddr_in) -> songkhya { ferot p.st; }
+onirapod kaj libc_sockaddr_in_family(p: &sockaddr_in) -> songkhya {
+  onirapod { ferot libc_load16(p.st, 0); }
+}
+onirapod kaj libc_sockaddr_in_port(p: &sockaddr_in) -> songkhya {
+  onirapod { ferot libc_ntohs(libc_load16(p.st, 2)); }
+}
+onirapod kaj libc_sockaddr_in_addr(p: &sockaddr_in) -> songkhya {
+  onirapod { ferot libc_ntohl(libc_load32(p.st, 4)); }
+}
+onirapod kaj libc_sockaddr_in_free(p: &sockaddr_in) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_in_addr_new(addr: songkhya) -> in_addr {
+  onirapod {
+    dhoro p: songkhya = malloc(4);
+    dhoro a: songkhya = libc_store32(p, 0, libc_htonl(addr));
+    ferot in_addr { st: p };
+  }
+}
+onirapod kaj libc_in_addr_ptr(p: &in_addr) -> songkhya { ferot p.st; }
+onirapod kaj libc_in_addr_value(p: &in_addr) -> songkhya {
+  onirapod { ferot libc_ntohl(libc_load32(p.st, 0)); }
+}
+onirapod kaj libc_in_addr_free(p: &in_addr) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+
+// ---- Banglish descriptive aliases (core entry points) ----
+onirapod kaj libc_doirgho(s: songkhya) -> songkhya {
+  onirapod { ferot libc_strlen(s); }
+}
+onirapod kaj libc_kholo(path: songkhya, flags: songkhya, mode: songkhya) -> songkhya {
+  onirapod { ferot libc_open(path, flags, mode); }
+}
+onirapod kaj libc_bondho(fd: songkhya) -> songkhya {
+  onirapod { ferot libc_close(fd); }
+}
+onirapod kaj libc_poro(fd: songkhya, buf: songkhya, n: songkhya) -> songkhya {
+  onirapod { ferot libc_read(fd, buf, n); }
+}
+onirapod kaj libc_lekho(fd: songkhya, buf: songkhya, n: songkhya) -> songkhya {
+  onirapod { ferot libc_write(fd, buf, n); }
+}
+onirapod kaj libc_boraddo(n: songkhya) -> songkhya {
+  onirapod { ferot libc_malloc(n); }
+}
+onirapod kaj libc_mukto(p: songkhya) -> songkhya {
+  onirapod { ferot libc_free(p); }
+}
+onirapod kaj libc_somoy() -> songkhya {
+  onirapod { ferot libc_time(); }
+}
+onirapod kaj libc_ghori(clk: songkhya, ts: &bodlano timespec) -> songkhya {
+  onirapod { ferot libc_clock_gettime(clk, ts); }
+}
+onirapod kaj libc_bhul_code() -> songkhya {
+  onirapod { ferot libc_errno(); }
+}
+onirapod kaj libc_bhul_barta(e: songkhya) -> songkhya {
+  onirapod { ferot libc_strerror(e); }
+}
+onirapod kaj libc_prokriya_id() -> songkhya {
+  onirapod { ferot libc_getpid(); }
+}
+onirapod kaj libc_sanket_pathao(pid: songkhya, sig: songkhya) -> songkhya {
+  onirapod { ferot libc_kill(pid, sig); }
+}
+onirapod kaj libc_soket(domain: songkhya, ty: songkhya, proto: songkhya) -> songkhya {
+  onirapod { ferot libc_socket(domain, ty, proto); }
+}
+onirapod kaj libc_jora_lagao(fd: songkhya, addr: songkhya, len: songkhya) -> songkhya {
+  onirapod { ferot libc_connect(fd, addr, len); }
+}
+onirapod kaj libc_pathao(fd: songkhya, buf: songkhya, n: songkhya, flags: songkhya) -> songkhya {
+  onirapod { ferot libc_send(fd, buf, n, flags); }
+}
+onirapod kaj libc_nao(fd: songkhya, buf: songkhya, n: songkhya, flags: songkhya) -> songkhya {
+  onirapod { ferot libc_recv(fd, buf, n, flags); }
+}
+onirapod kaj libc_poribesh_nao(name: songkhya) -> songkhya {
+  onirapod { ferot libc_getenv(name); }
+}
+onirapod kaj libc_ber_hao(status: songkhya) -> songkhya {
+  onirapod { ferot libc_exit(status); }
+}
+onirapod kaj libc_manchitro(addr: songkhya, len: songkhya, prot: songkhya, flags: songkhya, fd: songkhya, off: songkhya) -> songkhya {
+  onirapod { ferot libc_mmap(addr, len, prot, flags, fd, off); }
+}
+
+// ---- Bangla descriptive aliases (core entry points) ----
+অনিরাপদ কাজ লিবসি_দৈর্ঘ্য(s: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_strlen(s); }
+}
+অনিরাপদ কাজ লিবসি_খোলো(path: সংখ্যা, flags: সংখ্যা, mode: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_open(path, flags, mode); }
+}
+অনিরাপদ কাজ লিবসি_বন্ধ(fd: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_close(fd); }
+}
+অনিরাপদ কাজ লিবসি_পড়ো(fd: সংখ্যা, buf: সংখ্যা, n: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_read(fd, buf, n); }
+}
+অনিরাপদ কাজ লিবসি_লেখো(fd: সংখ্যা, buf: সংখ্যা, n: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_write(fd, buf, n); }
+}
+অনিরাপদ কাজ লিবসি_বরাদ্দ(n: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_malloc(n); }
+}
+অনিরাপদ কাজ লিবসি_মুক্ত(p: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_free(p); }
+}
+অনিরাপদ কাজ লিবসি_সময়() -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_time(); }
+}
+অনিরাপদ কাজ লিবসি_ঘড়ি(clk: সংখ্যা, ts: &বদলানো timespec) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_clock_gettime(clk, ts); }
+}
+অনিরাপদ কাজ লিবসি_ভুল_কোড() -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_errno(); }
+}
+অনিরাপদ কাজ লিবসি_ভুল_বার্তা(e: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_strerror(e); }
+}
+অনিরাপদ কাজ লিবসি_প্রক্রিয়া_আইডি() -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_getpid(); }
+}
+অনিরাপদ কাজ লিবসি_সংকেত_পাঠাও(pid: সংখ্যা, sig: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_kill(pid, sig); }
+}
+অনিরাপদ কাজ লিবসি_সকেট(domain: সংখ্যা, ty: সংখ্যা, proto: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_socket(domain, ty, proto); }
+}
+অনিরাপদ কাজ লিবসি_জোড়া_লাগাও(fd: সংখ্যা, addr: সংখ্যা, len: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_connect(fd, addr, len); }
+}
+অনিরাপদ কাজ লিবসি_পাঠাও(fd: সংখ্যা, buf: সংখ্যা, n: সংখ্যা, flags: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_send(fd, buf, n, flags); }
+}
+অনিরাপদ কাজ লিবসি_নাও(fd: সংখ্যা, buf: সংখ্যা, n: সংখ্যা, flags: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_recv(fd, buf, n, flags); }
+}
+অনিরাপদ কাজ লিবসি_পরিবেশ_নাও(name: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_getenv(name); }
+}
+অনিরাপদ কাজ লিবসি_বের_হও(status: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_exit(status); }
+}
+অনিরাপদ কাজ লিবসি_মানচিত্র(addr: সংখ্যা, len: সংখ্যা, prot: সংখ্যা, flags: সংখ্যা, fd: সংখ্যা, off: সংখ্যা) -> সংখ্যা {
+  অনিরাপদ { ফেরত libc_mmap(addr, len, prot, flags, fd, off); }
+}
+

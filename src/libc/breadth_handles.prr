@@ -1,0 +1,298 @@
+// pirbaba-libc internal module: breadth_handles
+// Step 2 helpers, sizes, handles (first half).
+// Spliced by src/lib.prr in original source order
+// (LC14: single-module preprocessor-output cap on
+// Pirbaba 0.13.1). Internal splice unit, not a
+// standalone import: names are global after splicing
+// and earlier modules must come first. Handle `st`
+// fields are not `gopon`: field privacy is per-file
+// (CL53), treat `st` as internal.
+
+// ---- Step 2 helpers: unaligned words, sizes, handles ----
+// epoll_event is packed (data u64 @4): no unaligned word
+// load/store builtin is documented, so byte-wise (LC13).
+onirapod kaj libc_load64_bytes(p: songkhya, byte_off: songkhya) -> songkhya {
+  onirapod {
+    dhoro bodlano v: songkhya = 0;
+    dhoro bodlano place: songkhya = 1;
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 8 {
+      v = v + poro8(p, byte_off + i) * place;
+      place = place * 256;
+      i = i + 1;
+    }
+    ferot v;
+  }
+}
+onirapod kaj libc_store64_bytes(p: songkhya, byte_off: songkhya, v: songkhya) -> songkhya {
+  onirapod {
+    dhoro bodlano rest: songkhya = v;
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 8 {
+      dhoro w: songkhya = lekho8(p, byte_off + i, rest % 256);
+      rest = rest / 256;
+      i = i + 1;
+    }
+    ferot 0;
+  }
+}
+onirapod kaj libc_zeroed(n: songkhya) -> songkhya {
+  onirapod {
+    dhoro p: songkhya = malloc(n);
+    dhoro z: songkhya = memset(rupantor::<*bodlano osongkhya8>(p), 0, n);
+    ferot p;
+  }
+}
+// C struct sizes (bytes), oracle-proven in CI.
+kaj libc_stat_size() -> songkhya { ferot 144; }
+kaj libc_statx_size() -> songkhya { ferot 256; }
+kaj libc_dirent_size() -> songkhya { ferot 280; }
+kaj libc_addrinfo_size() -> songkhya { ferot 48; }
+kaj libc_epoll_event_size() -> songkhya { ferot 12; }
+kaj libc_fd_set_size() -> songkhya { ferot 128; }
+kaj libc_rlimit_size() -> songkhya { ferot 16; }
+kaj libc_utsname_size() -> songkhya { ferot 390; }
+kaj libc_winsize_size() -> songkhya { ferot 8; }
+kaj libc_termios_size() -> songkhya { ferot 60; }
+kaj libc_passwd_size() -> songkhya { ferot 48; }
+kaj libc_group_size() -> songkhya { ferot 32; }
+kaj libc_sysinfo_size() -> songkhya { ferot 112; }
+kaj libc_hostent_size() -> songkhya { ferot 32; }
+kaj libc_flock_size() -> songkhya { ferot 32; }
+kaj libc_sigset_size() -> songkhya { ferot 128; }
+kaj libc_siginfo_size() -> songkhya { ferot 128; }
+kaj libc_sockaddr_un_size() -> songkhya { ferot 110; }
+kaj libc_sockaddr_storage_size() -> songkhya { ferot 128; }
+kaj libc_sockaddr_in6_size() -> songkhya { ferot 28; }
+kaj libc_in6_addr_size() -> songkhya { ferot 16; }
+kaj libc_linger_size() -> songkhya { ferot 8; }
+kaj libc_msghdr_size() -> songkhya { ferot 56; }
+kaj libc_statvfs_size() -> songkhya { ferot 112; }
+kaj libc_tm_size() -> songkhya { ferot 56; }
+kaj libc_regex_size() -> songkhya { ferot 64; }
+kaj libc_ifaddrs_size() -> songkhya { ferot 56; }
+kaj libc_inotify_event_size() -> songkhya { ferot 16; }
+kaj libc_itimerspec_size() -> songkhya { ferot type_words::<itimerspec>() * 8; }
+kaj libc_itimerval_size() -> songkhya { ferot type_words::<itimerval>() * 8; }
+kaj libc_tms_size() -> songkhya { ferot type_words::<tms>() * 8; }
+
+// stat_buf handle + accessors (glibc x86_64 offsets).
+onirapod kaj libc_stat_buf_new() -> stat_buf {
+  onirapod { ferot stat_buf { st: libc_zeroed(144) }; }
+}
+onirapod kaj libc_stat_buf_ptr(p: &stat_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_stat_buf_free(p: &stat_buf) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_stat_dev(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_stat_ino(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_stat_nlink(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_stat_mode(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 24); } }
+onirapod kaj libc_stat_uid(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 28); } }
+onirapod kaj libc_stat_gid(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 32); } }
+onirapod kaj libc_stat_rdev(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 40); } }
+onirapod kaj libc_stat_size_field(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 48); } }
+onirapod kaj libc_stat_blksize(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 56); } }
+onirapod kaj libc_stat_blocks(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 64); } }
+onirapod kaj libc_stat_atime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 72); } }
+onirapod kaj libc_stat_atime_nsec(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 80); } }
+onirapod kaj libc_stat_mtime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 88); } }
+onirapod kaj libc_stat_mtime_nsec(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 96); } }
+onirapod kaj libc_stat_ctime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 104); } }
+onirapod kaj libc_stat_ctime_nsec(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 112); } }
+// S_IS* mode tests (upstream macros as functions).
+kaj libc_s_isfifo(m: songkhya) -> songkhya { jodi m & S_IFMT == S_IFIFO { ferot 1; } ferot 0; }
+kaj libc_s_ischr(m: songkhya) -> songkhya { jodi m & S_IFMT == S_IFCHR { ferot 1; } ferot 0; }
+kaj libc_s_isdir(m: songkhya) -> songkhya { jodi m & S_IFMT == S_IFDIR { ferot 1; } ferot 0; }
+kaj libc_s_isblk(m: songkhya) -> songkhya { jodi m & S_IFMT == S_IFBLK { ferot 1; } ferot 0; }
+kaj libc_s_isreg(m: songkhya) -> songkhya { jodi m & S_IFMT == S_IFREG { ferot 1; } ferot 0; }
+kaj libc_s_islnk(m: songkhya) -> songkhya { jodi m & S_IFMT == S_IFLNK { ferot 1; } ferot 0; }
+kaj libc_s_issock(m: songkhya) -> songkhya { jodi m & S_IFMT == S_IFSOCK { ferot 1; } ferot 0; }
+// major/minor/makedev (Linux dev_t encoding, arithmetic).
+kaj libc_major(dev: songkhya) -> songkhya {
+  dhoro hi: songkhya = dev / 4294967296;
+  ferot (dev / 256) % 4096 + (hi - hi % 4096);
+}
+kaj libc_minor(dev: songkhya) -> songkhya {
+  dhoro hi: songkhya = dev / 4096;
+  ferot dev % 256 + (hi - hi % 256);
+}
+kaj libc_makedev(maj: songkhya, min: songkhya) -> songkhya {
+  ferot min % 256 + (maj % 4096) * 256
+    + (min - min % 256) * 4096
+    + (maj - maj % 4096) * 4294967296;
+}
+// statx_buf handle + accessors.
+onirapod kaj libc_statx_buf_new() -> statx_buf {
+  onirapod { ferot statx_buf { st: libc_zeroed(256) }; }
+}
+onirapod kaj libc_statx_buf_ptr(p: &statx_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_statx_buf_free(p: &statx_buf) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_statx_mask(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 0); } }
+onirapod kaj libc_statx_blksize(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 4); } }
+onirapod kaj libc_statx_attributes(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_statx_nlink(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 16); } }
+onirapod kaj libc_statx_uid(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 20); } }
+onirapod kaj libc_statx_gid(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 24); } }
+onirapod kaj libc_statx_mode(p: songkhya) -> songkhya { onirapod { ferot libc_load16(p, 28); } }
+onirapod kaj libc_statx_ino(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 32); } }
+onirapod kaj libc_statx_size_field(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 40); } }
+onirapod kaj libc_statx_blocks(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 48); } }
+onirapod kaj libc_statx_atime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 64); } }
+onirapod kaj libc_statx_btime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 80); } }
+onirapod kaj libc_statx_ctime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 96); } }
+onirapod kaj libc_statx_mtime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 112); } }
+// dirent accessors (borrowed from readdir; d_name @19).
+onirapod kaj libc_dirent_ino(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_dirent_off(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_dirent_reclen(p: songkhya) -> songkhya { onirapod { ferot libc_load16(p, 16); } }
+onirapod kaj libc_dirent_type(p: songkhya) -> songkhya { onirapod { ferot libc_byte(p, 18); } }
+onirapod kaj libc_dirent_name(p: songkhya) -> songkhya { ferot p + 19; }
+// addrinfo handle (hints) + accessors (result borrowed).
+onirapod kaj libc_addrinfo_new() -> addrinfo {
+  onirapod { ferot addrinfo { st: libc_zeroed(48) }; }
+}
+onirapod kaj libc_addrinfo_ptr(p: &addrinfo) -> songkhya { ferot p.st; }
+onirapod kaj libc_addrinfo_free(p: &addrinfo) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_addrinfo_flags(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 0); } }
+onirapod kaj libc_addrinfo_family(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 4); } }
+onirapod kaj libc_addrinfo_socktype(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 8); } }
+onirapod kaj libc_addrinfo_protocol(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 12); } }
+onirapod kaj libc_addrinfo_addrlen(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 16); } }
+onirapod kaj libc_addrinfo_addr(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
+onirapod kaj libc_addrinfo_canonname(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 32); } }
+onirapod kaj libc_addrinfo_next(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 40); } }
+onirapod kaj libc_addrinfo_set_flags(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 0, v); } }
+onirapod kaj libc_addrinfo_set_family(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 4, v); } }
+onirapod kaj libc_addrinfo_set_socktype(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 8, v); } }
+onirapod kaj libc_addrinfo_set_protocol(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 12, v); } }
+// W* wait-status decode (upstream macros as functions).
+kaj libc_wifexited(s: songkhya) -> songkhya { jodi s & 127 == 0 { ferot 1; } ferot 0; }
+kaj libc_wexitstatus(s: songkhya) -> songkhya { ferot (s / 256) % 256; }
+kaj libc_wifsignaled(s: songkhya) -> songkhya {
+  dhoro sig: songkhya = s & 127;
+  jodi sig > 0 && sig < 127 { ferot 1; }
+  ferot 0;
+}
+kaj libc_wtermsig(s: songkhya) -> songkhya { ferot s & 127; }
+kaj libc_wcoredump(s: songkhya) -> songkhya { jodi s & 128 == 128 { ferot 1; } ferot 0; }
+kaj libc_wifstopped(s: songkhya) -> songkhya { jodi s % 256 == 127 { ferot 1; } ferot 0; }
+kaj libc_wstopsig(s: songkhya) -> songkhya { ferot (s / 256) % 256; }
+kaj libc_wifcontinued(s: songkhya) -> songkhya { jodi s == 65535 { ferot 1; } ferot 0; }
+// epoll_event handle (packed: events u32 @0, data @4).
+onirapod kaj libc_epoll_event_new(events: songkhya, data: songkhya) -> epoll_event {
+  onirapod {
+    dhoro p: songkhya = libc_zeroed(12);
+    dhoro a: songkhya = libc_store32(p, 0, events);
+    dhoro b: songkhya = libc_store64_bytes(p, 4, data);
+    ferot epoll_event { st: p };
+  }
+}
+onirapod kaj libc_epoll_event_ptr(p: &epoll_event) -> songkhya { ferot p.st; }
+onirapod kaj libc_epoll_event_free(p: &epoll_event) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_epoll_event_events(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 0); } }
+onirapod kaj libc_epoll_event_data(p: songkhya) -> songkhya { onirapod { ferot libc_load64_bytes(p, 4); } }
+onirapod kaj libc_epoll_event_set_events(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 0, v); } }
+onirapod kaj libc_epoll_event_set_data(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store64_bytes(p, 4, v); } }
+// fd_set handle + FD_ZERO/SET/CLR/ISSET helpers.
+onirapod kaj libc_fd_set_new() -> fd_set {
+  onirapod { ferot fd_set { st: libc_zeroed(128) }; }
+}
+onirapod kaj libc_fd_set_ptr(p: &fd_set) -> songkhya { ferot p.st; }
+onirapod kaj libc_fd_set_free(p: &fd_set) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_fd_zero(p: songkhya) -> songkhya {
+  onirapod { ferot libc_memset(p, 0, 128); }
+}
+kaj libc_fd_mask(fd: songkhya) -> songkhya {
+  dhoro bodlano bit: songkhya = fd % 8;
+  dhoro bodlano mask: songkhya = 1;
+  jotokkhon bit > 0 { mask = mask * 2; bit = bit - 1; }
+  ferot mask;
+}
+onirapod kaj libc_fd_set(p: songkhya, fd: songkhya) -> songkhya {
+  onirapod {
+    dhoro idx: songkhya = fd / 8;
+    ferot libc_set_byte(p, idx, libc_byte(p, idx) | libc_fd_mask(fd));
+  }
+}
+onirapod kaj libc_fd_clr(p: songkhya, fd: songkhya) -> songkhya {
+  onirapod {
+    dhoro idx: songkhya = fd / 8;
+    dhoro cur: songkhya = libc_byte(p, idx);
+    dhoro mask: songkhya = libc_fd_mask(fd);
+    jodi cur & mask == mask {
+      ferot libc_set_byte(p, idx, cur - mask);
+    }
+    ferot 0;
+  }
+}
+onirapod kaj libc_fd_isset(p: songkhya, fd: songkhya) -> songkhya {
+  onirapod {
+    jodi libc_byte(p, fd / 8) & libc_fd_mask(fd) == libc_fd_mask(fd) {
+      ferot 1;
+    }
+    ferot 0;
+  }
+}
+// rlimit handle + accessors.
+onirapod kaj libc_rlimit_new(cur: songkhya, max: songkhya) -> rlimit {
+  onirapod {
+    dhoro p: songkhya = libc_zeroed(16);
+    dhoro a: songkhya = libc_set_word(p, 0, cur);
+    dhoro b: songkhya = libc_set_word(p, 8, max);
+    ferot rlimit { st: p };
+  }
+}
+onirapod kaj libc_rlimit_ptr(p: &rlimit) -> songkhya { ferot p.st; }
+onirapod kaj libc_rlimit_free(p: &rlimit) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_rlimit_cur(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_rlimit_max(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_rlimit_set_cur(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 0, v); } }
+onirapod kaj libc_rlimit_set_max(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 8, v); } }
+// utsname handle + accessors (6 x char[65]).
+onirapod kaj libc_utsname_new() -> utsname {
+  onirapod { ferot utsname { st: libc_zeroed(390) }; }
+}
+onirapod kaj libc_utsname_ptr(p: &utsname) -> songkhya { ferot p.st; }
+onirapod kaj libc_utsname_free(p: &utsname) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_utsname_sysname(p: songkhya) -> songkhya { ferot p; }
+onirapod kaj libc_utsname_nodename(p: songkhya) -> songkhya { ferot p + 65; }
+onirapod kaj libc_utsname_release(p: songkhya) -> songkhya { ferot p + 130; }
+onirapod kaj libc_utsname_version(p: songkhya) -> songkhya { ferot p + 195; }
+onirapod kaj libc_utsname_machine(p: songkhya) -> songkhya { ferot p + 260; }
+onirapod kaj libc_utsname_domainname(p: songkhya) -> songkhya { ferot p + 325; }
+// winsize handle + accessors.
+onirapod kaj libc_winsize_new() -> winsize {
+  onirapod { ferot winsize { st: libc_zeroed(8) }; }
+}
+onirapod kaj libc_winsize_ptr(p: &winsize) -> songkhya { ferot p.st; }
+onirapod kaj libc_winsize_free(p: &winsize) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_winsize_row(p: songkhya) -> songkhya { onirapod { ferot libc_load16(p, 0); } }
+onirapod kaj libc_winsize_col(p: songkhya) -> songkhya { onirapod { ferot libc_load16(p, 2); } }
+onirapod kaj libc_winsize_xpixel(p: songkhya) -> songkhya { onirapod { ferot libc_load16(p, 4); } }
+onirapod kaj libc_winsize_ypixel(p: songkhya) -> songkhya { onirapod { ferot libc_load16(p, 6); } }
+onirapod kaj libc_winsize_set_row(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store16(p, 0, v); } }
+onirapod kaj libc_winsize_set_col(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store16(p, 2, v); } }
+// termios handle + accessors (cc @17, speeds @52/56).
+onirapod kaj libc_termios_new() -> termios {
+  onirapod { ferot termios { st: libc_zeroed(60) }; }
+}
+onirapod kaj libc_termios_ptr(p: &termios) -> songkhya { ferot p.st; }
+onirapod kaj libc_termios_free(p: &termios) -> songkhya {
+  onirapod { ferot free(p.st); }
+}
+onirapod kaj libc_termios_iflag(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 0); } }

@@ -4,7 +4,7 @@ Protocol: minimal repro, expected vs actual, version,
 severity, workaround. Parent forwards to the Pirbaba
 creator chat; this repo never patches the compiler. All
 on released Pirbaba **0.13.1**, Step 1 (LC1-LC11,
-Linux x86_64 glibc core) and Step 2 (LC12-LC13 plus
+Linux x86_64 glibc core) and Step 2 (LC12-LC14 plus
 sharpened evidence, breadth). Only limitations
 actually faced while writing this copy are logged.
 
@@ -324,3 +324,34 @@ safe, or add explicit unaligned load/store builtins
   consumer writing `byabohar std; byabohar libc;`
   still collides with std fs names of the same
   spelling. The copy cannot fix that from its side.
+
+## LC14 — Preprocessor consts cap 512, misleading error
+
+Severity: high. Repro (Step 2, CI run 51219619350):
+a library module with 777 `sthir` constants fails
+every consumer build on Pirbaba 0.13.1:
+
+```
+error at vendor/libc/src/lib.prr:1585:1
+EN: preprocessor output too large
+```
+
+Line 1585 is const #513 in the file. LANGUAGE.md
+lists "consts <= 512" among preprocessor caps, but
+the diagnostic says "preprocessor output too large"
+and names no limit, count, or remedy — the same
+misleading-error class as CL52 (1 MiB module cap).
+A libc copy naturally has thousands of constants
+(upstream has tens of thousands); 512 per segment
+forces artificial module splits purely by constant
+count. Faced the moment Step 2 breadth landed
+(241 -> 777 constants).
+Workaround: split src/lib.prr into src/libc/*.prr
+splice modules in original source order, each
+segment under 512 consts (core 241, breadth 258,
+breadth_consts 278); consumer surface unchanged
+(`byabohar libc;`). Handle `st` fields lost `gopon`
+in the split (field privacy is per-file, CL53).
+Fix: raise/stream the consts cap, or at minimum
+name the limit and count in the diagnostic
+("consts 513 > 512 in <file>").
