@@ -16,7 +16,7 @@ it does not claim platform execution.
   x86_64-musl) in `tools/platform_table.tsv` —
   type sizes/signedness, signals, errno, O_*/MAP_*/
   PROT_*/termios/ioctl constants, struct sizes and
-  field offsets. Only 26 rows differ; headline
+  field offsets. Only 27 rows differ; headline
   divergences: `c_char` signed x86_64 / unsigned
   aarch64, `stat` 144 vs 128 with different head
   layout, `epoll_event` packed 12 vs 16,

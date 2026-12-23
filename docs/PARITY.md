@@ -179,7 +179,7 @@ Proof per target, labelled exactly:
 - Pirbaba code itself still only executes on
   x86_64-glibc. Nothing in this step changes that.
 
-### Divergence report (26 of 545 rows differ)
+### Divergence report (27 of 545 rows differ)
 
 Everything else — all signal numbers 1-31 (aarch64
 asm-generic numbering coincides with x86_64), all
@@ -223,13 +223,15 @@ Libc-driven (glibc vs musl, either arch):
 - `SOMAXCONN` 4096 vs 128, `NI_MAXHOST` 1025 vs
   255, `HOST_NAME_MAX` 64 vs 255,
   `PTHREAD_STACK_MIN` musl 2048.
-- `O_LARGEFILE` is 0 on all four in the oracle
-  crate (largefile is default on 64-bit); upstream
-  alpha's musl tree states the kernel bits
-  (32768/131072) instead — an alpha-vs-stable
-  divergence the cross-oracle caught. Step 6 fixed
-  the library's own `O_LARGEFILE` sthir 32768 -> 0
-  to match glibc/oracle (CHANGELOG 0.6.0).
+- `O_LARGEFILE` is 0 on x86_64-glibc,
+  aarch64-glibc and x86_64-musl in the oracle
+  crate (largefile is default on 64-bit), but
+  131072 on aarch64-musl; upstream alpha's musl
+  x86_64 tree states the kernel bit 32768 instead
+  — an alpha-vs-stable divergence the cross-oracle
+  caught. Step 6 fixed the library's own
+  `O_LARGEFILE` sthir 32768 -> 0 to match
+  glibc/oracle (CHANGELOG 0.6.0).
 - Same-size layout differences the table cannot
   show: `pthread_t` type (ulong vs pointer),
   `msghdr` length field widths, termios speed

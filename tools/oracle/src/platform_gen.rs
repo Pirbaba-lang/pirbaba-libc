@@ -716,7 +716,7 @@ pub const PLATFORM_VALUES: [[i64; 4]; 545] = [
     [2048, 2048, 2048, 2048],
     [4096, 4096, 4096, 4096],
     [16384, 65536, 65536, 16384],
-    [0, 0, 0, 0],
+    [0, 0, 131072, 0],
     [65536, 16384, 16384, 65536],
     [131072, 32768, 32768, 131072],
     [262144, 262144, 262144, 262144],
@@ -2943,7 +2943,7 @@ const _: () = assert!(libc::O_LARGEFILE as i64 == 0);
 #[cfg(all(target_arch = "aarch64", target_env = "gnu"))]
 const _: () = assert!(libc::O_LARGEFILE as i64 == 0);
 #[cfg(all(target_arch = "aarch64", target_env = "musl"))]
-const _: () = assert!(libc::O_LARGEFILE as i64 == 0);
+const _: () = assert!(libc::O_LARGEFILE as i64 == 131072);
 #[cfg(all(target_arch = "x86_64", target_env = "musl"))]
 const _: () = assert!(libc::O_LARGEFILE as i64 == 0);
 #[cfg(all(target_arch = "x86_64", target_env = "gnu"))]
