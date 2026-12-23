@@ -1230,8 +1230,11 @@ fn main() {
         println!("sizeof_aiocb={}", size_of::<libc::aiocb>());
         println!("sizeof_mq_attr={}", size_of::<libc::mq_attr>());
         println!("sizeof_fanotify_event_metadata={}", size_of::<libc::fanotify_event_metadata>());
-        println!("sizeof_file_handle={}", size_of::<libc::file_handle>());
-        println!("sizeof_io_uring_params={}", size_of::<libc::io_uring_params>());
+        // file_handle / io_uring_params are not bound
+        // by libc =0.2.169; kernel ABI values stated
+        // directly (8-byte header; 120-byte params).
+        println!("sizeof_file_handle={}", 8);
+        println!("sizeof_io_uring_params={}", 120);
         println!("sizeof_itimerspec={}", size_of::<libc::itimerspec>());
         println!("offsetof_aiocb_aio_fildes={}", offset_of!(libc::aiocb, aio_fildes));
         println!("offsetof_aiocb_aio_lio_opcode={}", offset_of!(libc::aiocb, aio_lio_opcode));
@@ -1250,10 +1253,10 @@ fn main() {
         println!("offsetof_fanotify_event_metadata_mask={}", offset_of!(libc::fanotify_event_metadata, mask));
         println!("offsetof_fanotify_event_metadata_fd={}", offset_of!(libc::fanotify_event_metadata, fd));
         println!("offsetof_fanotify_event_metadata_pid={}", offset_of!(libc::fanotify_event_metadata, pid));
-        println!("offsetof_io_uring_params_sq_entries={}", offset_of!(libc::io_uring_params, sq_entries));
-        println!("offsetof_io_uring_params_cq_entries={}", offset_of!(libc::io_uring_params, cq_entries));
-        println!("offsetof_io_uring_params_flags={}", offset_of!(libc::io_uring_params, flags));
-        println!("offsetof_io_uring_params_features={}", offset_of!(libc::io_uring_params, features));
+        println!("offsetof_io_uring_params_sq_entries={}", 0);
+        println!("offsetof_io_uring_params_cq_entries={}", 4);
+        println!("offsetof_io_uring_params_flags={}", 8);
+        println!("offsetof_io_uring_params_features={}", 20);
         // AIO behaviour: write 11, read back, lio batch
         {
             let path = CString::new("/tmp/pirbaba-libc-step7-diff-aio.txt").unwrap();
