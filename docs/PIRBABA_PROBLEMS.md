@@ -7,7 +7,7 @@ on released Pirbaba **0.13.1**, Step 1 (LC1-LC11,
 Linux x86_64 glibc core), Step 2 (LC12-LC14 plus
 sharpened evidence, breadth), Step 3 (LC15-LC16
 plus sharpened LC5/LC14 evidence, pthread/sem) and
-Step 4 (LC17-LC19 plus sharpened LC5/LC14/LC15
+Step 4 (LC17-LC20 plus sharpened LC5/LC14/LC15
 evidence, libm + sigaction).
 Only limitations actually faced while writing this
 copy are logged.
@@ -592,3 +592,26 @@ same single-global-slot shape as once/destructor:
 two signals cannot hold two different closure
 handlers at once, and env lifetime vs installation
 is unchecked.
+
+## LC20 — songkhya_chhapao traps on i64::MIN
+
+Severity: medium. Repro (Step 4, CI run 51231907272):
+
+```pirbaba
+dhoro v: songkhya = libc_f64_bits(libc_sin(0.0 - 0.0));
+// v == -9223372036854775808 (sign bit only)
+dhoro c: songkhya = songkhya_chhapao(v);
+// trap: arithmetic overflow (exit 101)
+```
+
+Expected: printing the most negative songkhya works
+(it is a valid value; bit patterns reach it routinely
+— every negative-zero float). Actual: runtime trap,
+presumably negation overflow in the decimal
+conversion. Faced in the differential dump printing
+sin(-0.0) bits; the whole dump died mid-stream.
+Workaround: special-case i64::MIN in the dump's line
+printer, emit the literal text.
+Fix: unsigned-magnitude conversion in the std
+integer printer (and audit the Bangla/Banglish/English
+twins plus any songkhya->lekha conversion).

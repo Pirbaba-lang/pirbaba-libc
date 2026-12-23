@@ -6,7 +6,13 @@ byabohar libc;
 kaj line(name: &lekha, v: songkhya) -> songkhya {
   dhoro a: songkhya = chhapao(name);
   dhoro b: songkhya = chhapao("=");
-  dhoro c: songkhya = songkhya_chhapao(v);
+  // songkhya_chhapao traps on i64::MIN (LC20); the
+  // sin(-0.0) bit pattern is exactly that value.
+  jodi v == 0 - 9223372036854775807 - 1 {
+    dhoro c0: songkhya = chhapao("-9223372036854775808");
+  } nahole {
+    dhoro c: songkhya = songkhya_chhapao(v);
+  }
   dhoro d: songkhya = chhapao_line("");
   ferot 0;
 }

@@ -1214,7 +1214,11 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eqb("malloc-usable-size", libc_malloc_usable_size(zz_ra) >= 128);
     dhoro zz_rafree: songkhya = libc_free(zz_ra);
     total = total + 1; pass = pass + eqb("mallopt-shape", libc_mallopt(0 - 1, 0) == 0 || libc_mallopt(0 - 1, 0) == 1);
-    total = total + 1; pass = pass + eqb("malloc-trim-shape", libc_malloc_trim(0) == 0 || libc_malloc_trim(0) == 1);
+    dhoro zz_mt: songkhya = libc_malloc_trim(0);
+    dhoro zz_mtp: songkhya = chhapao("malloc_trim=");
+    dhoro zz_mtv: songkhya = songkhya_chhapao(zz_mt);
+    dhoro zz_mtn: songkhya = chhapao_line("");
+    total = total + 1; pass = pass + eqb("malloc-trim-shape", zz_mt == 0 || zz_mt == 1);
     dhoro zz_valloc: songkhya = libc_valloc(100);
     total = total + 1; pass = pass + eq("valloc-align", zz_valloc % 4096, 0);
     dhoro zz_vfree: songkhya = libc_free(zz_valloc);
