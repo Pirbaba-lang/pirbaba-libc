@@ -4,18 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_janala_akar_sari(p: songkhya) -> songkhya { onirapod { ferot libc_winsize_row(p); } }
-onirapod kaj লিবসি_জানালা_আকার_সারি(p: songkhya) -> songkhya { onirapod { ferot libc_winsize_row(p); } }
-onirapod kaj libc_janala_akar_stombho_bosao(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_winsize_set_col(p, v); } }
-onirapod kaj লিবসি_জানালা_আকার_স্তম্ভ_বসাও(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_winsize_set_col(p, v); } }
-onirapod kaj libc_janala_akar_sari_bosao(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_winsize_set_row(p, v); } }
-onirapod kaj লিবসি_জানালা_আকার_সারি_বসাও(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_winsize_set_row(p, v); } }
-onirapod kaj libc_janala_akar_akar() -> songkhya { onirapod { ferot libc_winsize_size(); } }
-onirapod kaj লিবসি_জানালা_আকার_আকার() -> songkhya { onirapod { ferot libc_winsize_size(); } }
-onirapod kaj libc_janala_akar_onubhumik_pixel(p: songkhya) -> songkhya { onirapod { ferot libc_winsize_xpixel(p); } }
-onirapod kaj লিবসি_জানালা_আকার_অনুভূমিক_পিক্সেল(p: songkhya) -> songkhya { onirapod { ferot libc_winsize_xpixel(p); } }
-onirapod kaj libc_janala_akar_lomba_pixel(p: songkhya) -> songkhya { onirapod { ferot libc_winsize_ypixel(p); } }
-onirapod kaj লিবসি_জানালা_আকার_লম্বা_পিক্সেল(p: songkhya) -> songkhya { onirapod { ferot libc_winsize_ypixel(p); } }
 onirapod kaj libc_shobdo(p: songkhya, byte_off: songkhya) -> songkhya { onirapod { ferot libc_word(p, byte_off); } }
 onirapod kaj লিবসি_শব্দ(p: songkhya, byte_off: songkhya) -> songkhya { onirapod { ferot libc_word(p, byte_off); } }
 onirapod kaj libc_chhorano_lekho(fd: songkhya, iov: &bodlano iovec, iovcnt: songkhya) -> songkhya { onirapod { ferot libc_writev(fd, iov, iovcnt); } }
@@ -364,3 +352,17 @@ onirapod kaj libc_nam_mil_buffer_thikana(p: &glob_buf) -> songkhya { onirapod { 
 onirapod kaj লিবসি_নাম_মিল_বাফার_ঠিকানা(p: &glob_buf) -> songkhya { onirapod { ferot libc_glob_buf_ptr(p); } }
 onirapod kaj libc_nam_mil_buffer_mukto(p: &glob_buf) -> songkhya { onirapod { ferot libc_glob_buf_free(p); } }
 onirapod kaj লিবসি_নাম_মিল_বাফার_মুক্ত(p: &glob_buf) -> songkhya { onirapod { ferot libc_glob_buf_free(p); } }
+onirapod kaj libc_nam_mil_path_songkhya(p: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_pathc(p); } }
+onirapod kaj লিবসি_নাম_মিল_পথ_সংখ্যা(p: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_pathc(p); } }
+onirapod kaj libc_nam_mil_path_talika(p: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_pathv(p); } }
+onirapod kaj লিবসি_নাম_মিল_পথ_তালিকা(p: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_pathv(p); } }
+onirapod kaj libc_nam_mil_faka_ghor(p: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_offs(p); } }
+onirapod kaj লিবসি_নাম_মিল_ফাঁকা_ঘর(p: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_offs(p); } }
+onirapod kaj libc_nam_mil_faka_ghor_bosao(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_set_offs(p, v); } }
+onirapod kaj লিবসি_নাম_মিল_ফাঁকা_ঘর_বসাও(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_set_offs(p, v); } }
+onirapod kaj libc_nam_mil_potaka(p: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_flags(p); } }
+onirapod kaj লিবসি_নাম_মিল_পতাকা(p: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_flags(p); } }
+onirapod kaj libc_nam_mil_path_nao(p: songkhya, i: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_path_at(p, i); } }
+onirapod kaj লিবসি_নাম_মিল_পথ_নাও(p: songkhya, i: songkhya) -> songkhya { onirapod { ferot libc_glob_buf_path_at(p, i); } }
+onirapod kaj libc_shobdo_bistar_buffer_notun() -> wordexp_buf { onirapod { ferot libc_wordexp_buf_new(); } }
+onirapod kaj লিবসি_শব্দ_বিস্তার_বাফার_নতুন() -> wordexp_buf { onirapod { ferot libc_wordexp_buf_new(); } }

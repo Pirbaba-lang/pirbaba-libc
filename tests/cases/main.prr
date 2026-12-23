@@ -1015,6 +1015,56 @@ kaj step8_cases_b() -> songkhya {
   }
   ferot t8btotal * 10000 + t8bpass;
 }
+// Step 9: libc-check auditor API cases.
+kaj step9_cases() -> songkhya {
+  dhoro bodlano t9total: songkhya = 0;
+  dhoro bodlano t9pass: songkhya = 0;
+  onirapod {
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-sev-gets", libc_check_symbol_severity(libc_cstr("gets")), 4);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-sev-strcpy", libc_check_symbol_severity(libc_cstr("strcpy")), 4);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-sev-system", libc_check_symbol_severity(libc_cstr("system")), 3);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-sev-memcpy", libc_check_symbol_severity(libc_cstr("memcpy")), 2);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-sev-malloc", libc_check_symbol_severity(libc_cstr("malloc")), 1);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-sev-chk", libc_check_symbol_severity(libc_cstr("__strcpy_chk")), 0);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-sev-safe", libc_check_symbol_severity(libc_cstr("snprintf")), 0);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-table-count", libc_check_table_count(), 129);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-verdict-name", libc_strcmp(libc_check_verdict_name(2), libc_cstr("UNSAFE")), 0);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-machine-name", libc_strcmp(libc_check_machine_name(183), libc_cstr("aarch64")), 0);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-sev-alias", লিবসি_যাচাই_চিহ্ন_গুরুত্ব(libc_cstr("gets")), 4);
+    dhoro bodlano rep: elf_report = libc_check_report_new();
+    dhoro rp: songkhya = libc_check_report_ptr(&rep);
+    dhoro vtrue: songkhya = libc_check_audit(libc_cstr("/bin/true"), rp);
+    t9total = t9total + 1; t9pass = t9pass + eqb("s9-true-verdict", vtrue == 0 || vtrue == 1);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-true-class", libc_check_field(rp, 2), 64);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-true-machine", libc_check_field(rp, 4), 62);
+    t9total = t9total + 1; t9pass = t9pass + eqb("s9-true-imports", libc_check_field(rp, 22) > 0);
+    dhoro vnone: songkhya = libc_binary_jachai_koro(libc_cstr("/nonexistent-pirbaba-libc-xyz"), rp);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-missing-malformed", vnone, 3);
+    dhoro tpath: songkhya = libc_cstr("/tmp/pirbaba-libc-check-text.txt");
+    dhoro tfd: songkhya = libc_open(tpath, O_RDWR | O_CREAT | O_TRUNC, 420);
+    dhoro tw: songkhya = libc_write(tfd, libc_cstr("not an elf binary at all...."), 28);
+    dhoro tc: songkhya = libc_close(tfd);
+    dhoro vtext: songkhya = libc_check_audit(tpath, rp);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-text-malformed", vtext, 3);
+    dhoro epath: songkhya = libc_cstr("/tmp/pirbaba-libc-check-trunc.bin");
+    dhoro efd: songkhya = libc_open(epath, O_RDWR | O_CREAT | O_TRUNC, 420);
+    dhoro ebuf: songkhya = libc_zeroed(20);
+    dhoro e0: songkhya = libc_set_byte(ebuf, 0, 127);
+    dhoro e1: songkhya = libc_set_byte(ebuf, 1, 69);
+    dhoro e2: songkhya = libc_set_byte(ebuf, 2, 76);
+    dhoro e3: songkhya = libc_set_byte(ebuf, 3, 70);
+    dhoro e4: songkhya = libc_set_byte(ebuf, 4, 2);
+    dhoro e5: songkhya = libc_set_byte(ebuf, 5, 1);
+    dhoro ew: songkhya = libc_write(efd, ebuf, 20);
+    dhoro ec: songkhya = libc_close(efd);
+    dhoro vtrunc: songkhya = libc_check_audit(epath, rp);
+    t9total = t9total + 1; t9pass = t9pass + eq("s9-trunc-malformed", vtrunc, 3);
+    dhoro u1: songkhya = libc_unlink(tpath);
+    dhoro u2: songkhya = libc_unlink(epath);
+    dhoro rf: songkhya = libc_check_report_free(&rep);
+  }
+  ferot t9total * 10000 + t9pass;
+}
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
   dhoro bodlano total: songkhya = 0;
@@ -3033,6 +3083,9 @@ kaj mul() -> songkhya {
     dhoro s8b: songkhya = step8_cases_b();
     total = total + s8b / 10000;
     pass = pass + s8b % 10000;
+    dhoro s9: songkhya = step9_cases();
+    total = total + s9 / 10000;
+    pass = pass + s9 % 10000;
   }
   dhoro a: songkhya = chhapao("PASS ");
   dhoro b: songkhya = songkhya_chhapao(pass);

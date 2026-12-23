@@ -1,0 +1,56 @@
+byabohar io;
+byabohar libc;
+// libc-check: audit any C binary (ELF32/64, any
+// architecture/endian) and verdict SAFE / WARNING /
+// UNSAFE / MALFORMED. Written in Pirbaba on
+// pirbaba-libc itself. Exit code = worst verdict:
+// 0 SAFE, 1 WARNING, 2 UNSAFE, 3 MALFORMED.
+// Static analysis only: SAFE means no known-bad
+// imports + hardening mitigations present, not a
+// proof of no bugs or malware (docs/CHECK.md).
+kaj help() -> songkhya {
+  dhoro a: songkhya = chhapao_line("usage: libc-check [--json] <binary> [more binaries...]");
+  dhoro b: songkhya = chhapao_line("  verdict SAFE/WARNING/UNSAFE/MALFORMED, exit 0/1/2/3");
+  dhoro c: songkhya = chhapao_line("byabohar: libc-check [--json] <binary> [aro binary...]");
+  dhoro d: songkhya = chhapao_line("  raay SAFE/WARNING/UNSAFE/MALFORMED, ber howa 0/1/2/3");
+  dhoro e: songkhya = chhapao_line("ব্যবহার: libc-check [--json] <বাইনারি> [আরও বাইনারি...]");
+  dhoro f: songkhya = chhapao_line("  রায় SAFE/WARNING/UNSAFE/MALFORMED, বের হওয়া 0/1/2/3");
+  ferot 0;
+}
+kaj mul() -> songkhya {
+  onirapod {
+    dhoro n: songkhya = jukti_gona();
+    jodi n < 2 {
+      dhoro h: songkhya = help();
+      ferot 3;
+    }
+    dhoro bodlano json: songkhya = 0;
+    dhoro bodlano worst: songkhya = 0;
+    dhoro bodlano seen: songkhya = 0;
+    dhoro bodlano i: songkhya = 1;
+    jotokkhon i < n {
+      dhoro a: songkhya = jukti(i);
+      jodi libc_strcmp(a, libc_cstr("--json")) == 0 {
+        json = 1;
+      } nahole jodi libc_strcmp(a, libc_cstr("--help")) == 0
+          || libc_strcmp(a, libc_cstr("-h")) == 0 {
+        dhoro h2: songkhya = help();
+        ferot 0;
+      } nahole {
+        dhoro bodlano rep: elf_report = libc_check_report_new();
+        dhoro rp: songkhya = libc_check_report_ptr(&rep);
+        dhoro v: songkhya = libc_check_audit(a, rp);
+        dhoro p: songkhya = libc_check_print(a, rp, json);
+        dhoro fr: songkhya = libc_check_report_free(&rep);
+        seen = seen + 1;
+        jodi v > worst { worst = v; }
+      }
+      i = i + 1;
+    }
+    jodi seen == 0 {
+      dhoro h3: songkhya = help();
+      ferot 3;
+    }
+    ferot worst;
+  }
+}

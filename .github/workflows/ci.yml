@@ -167,3 +167,13 @@ jobs:
           cargo build --release --manifest-path tools/oracle/Cargo.toml --bin platform-oracle --target aarch64-unknown-linux-musl
           file tools/oracle/target/aarch64-unknown-linux-musl/release/platform-oracle
           sh scripts/platform_compare.sh aarch64-musl qemu-aarch64 tools/oracle/target/aarch64-unknown-linux-musl/release/platform-oracle
+      - name: Build libc-check + C fixture verdicts (aarch64 fixture included)
+        run: |
+          PIRBABA_BIN=$(ls "$HOME"/.local/share/pirbaba/*/pirbaba | head -n 1)
+          export PIRBABA_HOME=$(dirname "$PIRBABA_BIN")
+          cd tools/libc-check
+          rm -rf vendor pirbaba.lock
+          "$PIRBABA_BIN" fetch
+          "$PIRBABA_BIN" build
+          cd ../..
+          TOOL="$PWD/tools/libc-check/libc-check" sh scripts/check_fixtures.sh

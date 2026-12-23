@@ -1,0 +1,9 @@
+[package]
+name = "libc-check"
+version = "0.9.0"
+entry = "main.prr"
+output = "libc-check"
+link = "-lm -lrt"
+
+[dependencies]
+libc = { path = "../.." }

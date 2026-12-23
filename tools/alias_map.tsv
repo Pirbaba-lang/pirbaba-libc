@@ -1431,3 +1431,16 @@ libc_makecontext_trampoline_addr	prosongo_kaj_laf_thikana	প্রসঙ্গ_
 libc_makecontext_fn	prosongo_kaj_diye_toiri	প্রসঙ্গ_কাজ_দিয়ে_তৈরি
 libc_alphasort_addr	bornomala_sajano_tulona_thikana	বর্ণমালা_সাজানো_তুলনা_ঠিকানা
 libc_versionsort_addr	sangskaran_sajano_tulona_thikana	সংস্করণ_সাজানো_তুলনা_ঠিকানা
+libc_check_report_new	jachai_protibedon_banao	যাচাই_প্রতিবেদন_বানাও
+libc_check_report_ptr	jachai_protibedon_thikana	যাচাই_প্রতিবেদন_ঠিকানা
+libc_check_report_free	jachai_protibedon_mukto	যাচাই_প্রতিবেদন_মুক্ত
+libc_check_field	jachai_ghor	যাচাই_ঘর
+libc_check_verdict	jachai_raay	যাচাই_রায়
+libc_check_risk	jachai_jhuki	যাচাই_ঝুঁকি
+libc_check_verdict_name	jachai_raay_naam	যাচাই_রায়_নাম
+libc_check_machine_name	jachai_jontro_naam	যাচাই_যন্ত্র_নাম
+libc_check_type_name	jachai_prokar_naam	যাচাই_প্রকার_নাম
+libc_check_audit	binary_jachai_koro	বাইনারি_যাচাই_করো
+libc_check_print	jachai_protibedon_chhapao	যাচাই_প্রতিবেদন_ছাপাও
+libc_check_table_count	jachai_talika_gona	যাচাই_তালিকা_গণনা
+libc_check_symbol_severity	jachai_chinho_gurutto	যাচাই_চিহ্ন_গুরুত্ব

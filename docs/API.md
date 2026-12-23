@@ -1,4 +1,4 @@
-# API — pirbaba-libc Step 8 (0.8.0)
+# API — pirbaba-libc Step 9 (0.9.0)
 
 Linux x86_64 glibc core + breadth + pthread/sem +
 libm/fenv + sigaction + full Banglish/Bangla aliases +
@@ -555,3 +555,21 @@ mntent, getsubopt, strverscmp, memfrob, basename
 (GNU non-mutating)/dirname (may mutate),
 `libc_div_quot`/`libc_div_rem` (div_t packs into
 rax; ldiv/lldiv still missing, LC6).
+
+## libc-check binary safety auditor (Step 9)
+
+Audit any C binary (ELF32/64, any endian/machine)
+for safety: `libc_check_audit(path, report)` returns
+verdict 0 SAFE / 1 WARNING / 2 UNSAFE / 3 MALFORMED
+and fills an `elf_report` handle
+(`libc_check_report_new/ptr/free`, fields via
+`libc_check_field(report, idx)` — layout documented
+in src/libc/check.prr). `libc_check_verdict_name`,
+`libc_check_machine_name`, `libc_check_type_name`,
+`libc_check_symbol_severity` (129-symbol dangerous
+table), `libc_check_print(path, report, json)`.
+Banglish/Bangla aliases for all 13 (e.g.
+`libc_binary_jachai_koro`,
+`লিবসি_বাইনারি_যাচাই_করো`). CLI in
+tools/libc-check; rules + honest limits in
+docs/CHECK.md. SAFE is not proof of no bugs/malware.

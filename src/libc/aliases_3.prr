@@ -4,10 +4,6 @@
 // Thin wrappers, identical signature/semantics
 // to the libc_* target; float returns bind a
 // local first (RT5/LC21 shape).
-onirapod kaj libc_opekkha_chalu_bondho_man(p: songkhya) -> songkhya { onirapod { ferot libc_linger_onoff(p); } }
-onirapod kaj লিবসি_অপেক্ষা_চালু_বন্ধ_মান(p: songkhya) -> songkhya { onirapod { ferot libc_linger_onoff(p); } }
-onirapod kaj libc_opekkha_bikalpa_nirdeshok(p: &linger) -> songkhya { onirapod { ferot libc_linger_ptr(p); } }
-onirapod kaj লিবসি_অপেক্ষা_বিকল্প_নির্দেশক(p: &linger) -> songkhya { onirapod { ferot libc_linger_ptr(p); } }
 onirapod kaj libc_opekkha_second_man(p: songkhya) -> songkhya { onirapod { ferot libc_linger_secs(p); } }
 onirapod kaj লিবসি_অপেক্ষা_সেকেন্ড_মান(p: songkhya) -> songkhya { onirapod { ferot libc_linger_secs(p); } }
 onirapod kaj libc_opekkha_bikalpa_akar() -> songkhya { onirapod { ferot libc_linger_size(); } }
@@ -364,3 +360,9 @@ onirapod kaj libc_suta_shorter_bisheshotter_ghori_nao(attr: songkhya, clockid: s
 onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্যের_ঘড়ি_নাও(attr: songkhya, clockid: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_getclock(attr, clockid); } }
 onirapod kaj libc_suta_shorter_bisheshotter_prokriya_bhag_nao(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_getpshared(attr, pshared); } }
 onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্যের_প্রক্রিয়া_ভাগ_নাও(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_getpshared(attr, pshared); } }
+onirapod kaj libc_suta_shorter_bisheshotto_shuru_koro(attr: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_init(attr); } }
+onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্য_শুরু_করো(attr: songkhya) -> songkhya { onirapod { ferot libc_pthread_condattr_init(attr); } }
+onirapod kaj libc_notun_suta_shorter_bisheshotto() -> pthread_condattr_t { onirapod { ferot libc_pthread_condattr_new(); } }
+onirapod kaj লিবসি_নতুন_সুতা_শর্তের_বৈশিষ্ট্য() -> pthread_condattr_t { onirapod { ferot libc_pthread_condattr_new(); } }
+onirapod kaj libc_suta_shorter_bisheshotter_thikana(p: &pthread_condattr_t) -> songkhya { onirapod { ferot libc_pthread_condattr_ptr(p); } }
+onirapod kaj লিবসি_সুতা_শর্তের_বৈশিষ্ট্যের_ঠিকানা(p: &pthread_condattr_t) -> songkhya { onirapod { ferot libc_pthread_condattr_ptr(p); } }

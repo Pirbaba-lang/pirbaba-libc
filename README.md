@@ -11,12 +11,12 @@ compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md)
 (LC1-LC27) and forwarded to the Pirbaba creator chat.
 
-**Status: Step 8 (package 0.8.0, requires Pirbaba
+**Status: Step 9 (package 0.9.0, requires Pirbaba
 >= 0.13.1) — Linux x86_64 glibc core + breadth +
 pthread/semaphore + libm/fenv + sigaction + full
 Banglish/Bangla aliases over every wrapper +
 aarch64/musl platform data layer + POSIX
-AIO/mqueue/timers/rt + callback breadth (closure qsort/scandir/ftw, posix_spawn, ucontext, glob/wordexp) + const-fn alias layer.** Pirbaba programs
+AIO/mqueue/timers/rt + callback breadth (closure qsort/scandir/ftw, posix_spawn, ucontext, glob/wordexp) + const-fn alias layer + libc-check binary safety auditor (any C binary -> SAFE/WARNING/UNSAFE/MALFORMED, docs/CHECK.md).** Pirbaba programs
 still only compile/run on x86_64-glibc (LC22/LC23);
 Step 6-7 prove the per-platform values (562 x 4
 platforms) by cross-oracle const-asserts + qemu/

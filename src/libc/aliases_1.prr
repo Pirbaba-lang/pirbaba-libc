@@ -364,3 +364,5 @@ onirapod kaj libc_doshomik_gol_dik_bosao(mode: songkhya) -> songkhya { onirapod 
 onirapod kaj লিবসি_দশমিক_গোল_দিক_বসাও(mode: songkhya) -> songkhya { onirapod { ferot libc_fesetround(mode); } }
 onirapod kaj libc_doshomik_batikrom_jachai(excepts: songkhya) -> songkhya { onirapod { ferot libc_fetestexcept(excepts); } }
 onirapod kaj লিবসি_দশমিক_ব্যতিক্রম_যাচাই(excepts: songkhya) -> songkhya { onirapod { ferot libc_fetestexcept(excepts); } }
+onirapod kaj libc_doshomik_poribesh_nobayon(envp: songkhya) -> songkhya { onirapod { ferot libc_feupdateenv(envp); } }
+onirapod kaj লিবসি_দশমিক_পরিবেশ_নবায়ন(envp: songkhya) -> songkhya { onirapod { ferot libc_feupdateenv(envp); } }

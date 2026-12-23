@@ -135,6 +135,13 @@ kaj mul() -> songkhya {
     dhoro k19: songkhya = songkhya_chhapao(libc_word(sarr, 24));
     dhoro k20: songkhya = chhapao(" einval=");
     dhoro k21: songkhya = songkhya_chhapao(libc_bhul_jukti());
+    // Step 9: libc-check audit of /bin/true.
+    dhoro bodlano crep: elf_report = libc_check_report_new();
+    dhoro crp: songkhya = libc_check_report_ptr(&crep);
+    dhoro cv: songkhya = libc_check_audit(libc_cstr("/bin/true"), crp);
+    dhoro k22: songkhya = chhapao(" check=");
+    dhoro k23: songkhya = libc_write(STDOUT_FILENO, libc_check_verdict_name(cv), libc_strlen(libc_check_verdict_name(cv)));
+    dhoro crf: songkhya = libc_check_report_free(&crep);
     dhoro j: songkhya = chhapao_line("");
     dhoro f1: songkhya = libc_free(buf);
     dhoro f2: songkhya = libc_free(fds);

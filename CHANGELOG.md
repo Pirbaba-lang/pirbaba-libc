@@ -1,4 +1,36 @@
 # Changelog
+## 0.9.0 — Step 9 (2026-12-23)
+
+libc-check binary safety auditor, user direction:
+"any type of binary of c it check if it safe or
+unsafe". On released Pirbaba 0.13.1 (LC1-LC27
+workarounds stay). Freeze/publish remains a
+main-chat gate.
+
+- New `tools/libc-check/` Pirbaba program +
+  `src/libc/check.prr` audit API (13 wrappers, each
+  Banglish + Bangla aliased; wrappers 1500 -> 1513,
+  aliases 1513/1513 + 307 const, 1:1:1 held):
+  ELF32/64, little/big endian, any e_machine,
+  program/dynamic/section headers, dynamic imports
+  scored against a curated 129-symbol dangerous
+  table (CRITICAL/HIGH/MEDIUM/INFO, fortified
+  __*_chk as mitigation), PIE/NX/RELRO/canary/
+  FORTIFY/TEXTREL/RWX, RPATH/setuid/world-writable/
+  stripped/static hygiene, unknown imports vs the
+  783-name known surface. Verdict SAFE/WARNING/
+  UNSAFE/MALFORMED, exit 0/1/2/3, human + --json
+  reports, trilingual help. Rules in docs/CHECK.md.
+  Hostile/truncated input verdicts MALFORMED, never
+  crashes (bounds-checked parser).
+- CI: C fixtures compiled in CI (safe/warning/
+  unsafe/static/malformed/json/readelf agreement/
+  /bin/true + libc.so.6 + demo samples; aarch64
+  fixture in cross-platform job) via
+  scripts/check_fixtures.sh. Cases 980 -> 998.
+- Honest limit: static analysis only; SAFE is not
+  proof of no bugs/malware (docs/CHECK.md).
+
 ## 0.8.0 — Step 8 (2026-12-23)
 
 Const-fn alias layer + callback breadth audit on

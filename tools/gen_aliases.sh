@@ -35,7 +35,7 @@ grep -rhE '^(onirapod )?kaj (libc_[a-z0-9_]+|লিবসি_[^ (]+)' \
   src/libc/breadth_externs.prr src/libc/breadth_wrappers.prr \
   src/libc/breadth_wrappers2.prr src/libc/breadth_handles.prr \
   src/libc/breadth_handles2.prr src/libc/pthread.prr \
-  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr \
+  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr src/libc/check.prr \
   | sed -E 's/^(onirapod )?kaj ([^ (]+).*/\2/' | sort -u > "$OUT/.existing_names"
 awk -F '\t' -v names="$OUT/.existing_names" '
   BEGIN { while ((getline n < names) > 0) exist[n]=1 }
@@ -139,7 +139,7 @@ awk -F '\t' -v out="$OUT" '
   src/libc/breadth_externs.prr src/libc/breadth_wrappers.prr \
   src/libc/breadth_wrappers2.prr src/libc/breadth_handles.prr \
   src/libc/breadth_handles2.prr src/libc/pthread.prr \
-  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr
+  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr src/libc/check.prr
 
 # --- Step 8 const aliases ---
 # tools/const_alias_map.tsv (existing const-fns + core
@@ -168,7 +168,7 @@ grep -rhE '^(onirapod )?kaj (libc_[a-z0-9_]+|লিবসি_[^ (]+)' \
   src/libc/breadth_externs.prr src/libc/breadth_wrappers.prr \
   src/libc/breadth_wrappers2.prr src/libc/breadth_handles.prr \
   src/libc/breadth_handles2.prr src/libc/pthread.prr \
-  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr \
+  src/libc/libm.prr src/libc/sigaction.prr src/libc/platform.prr src/libc/rt.prr src/libc/callbacks.prr src/libc/check.prr \
   | sed -E 's/^(onirapod )?kaj ([^ (]+).*/\2/' | sort -u > "$OUT/.existing_names"
 # shellcheck disable=SC2086
 awk -F '\t' -v names="$OUT/.existing_names" '
@@ -228,7 +228,7 @@ awk -F '\t' -v out="$OUT" '
 ' $CMAPS \
   src/libc/core.prr src/libc/breadth.prr src/libc/breadth_consts.prr \
   src/libc/pthread.prr src/libc/libm.prr src/libc/sigaction.prr \
-  src/libc/rt.prr src/libc/callbacks.prr
+  src/libc/rt.prr src/libc/callbacks.prr src/libc/check.prr
 cat >> "$OUT/alias_check_main.prr" <<'EOF'
     dhoro a: songkhya = chhapao("alias_check: ");
     dhoro b: songkhya = songkhya_chhapao(cnt);

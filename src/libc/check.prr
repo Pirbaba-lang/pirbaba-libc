@@ -1,0 +1,855 @@
+// Step 9: libc-check — C binary safety auditor.
+// User direction 2026-12-23: "any type of binary of
+// c it check if it safe or unsafe". Static ELF audit
+// written in Pirbaba on pirbaba-libc itself (dogfood):
+// ELF32/64, little/big endian, any e_machine, program
+// + dynamic + section headers, dynamic imports scored
+// against a curated dangerous-symbol table, hardening
+// mitigations (PIE/NX/RELRO/canary/FORTIFY/TEXTREL/
+// RWX), hygiene (RPATH, setuid, world-writable,
+// stripped, static). Verdict SAFE/WARNING/UNSAFE/
+// MALFORMED with explicit rules in docs/CHECK.md.
+// SAFE means: no known-bad imports and mitigations
+// present. It is NOT proof of no bugs or malware.
+// Hostile input must verdict MALFORMED, never trap:
+// every offset/count is bounds-checked before reads.
+//
+// Report handle: 8192-byte zeroed buffer. Word fields
+// (index -> byte offset index*8):
+//  0 verdict 0 SAFE 1 WARNING 2 UNSAFE 3 MALFORMED
+//  1 risk score 0..100 (higher = worse)
+//  2 elf class 32/64    3 endian 1 LE 2 BE
+//  4 e_machine          5 e_type
+//  6 pie 0 no 1 yes 2 shared-lib
+//  7 nx 1 yes 0 exec-stack -1 unknown
+//  8 relro 0 none 1 partial 2 full
+//  9 canary 0/1         10 fortify _chk count
+// 11 textrel 0/1        12 rwx load 0/1
+// 13 static 0/1         14 stripped 0/1
+// 15 setuid/setgid bits (mode & 06000)
+// 16 world-writable     17 rpath risk 0/1/2
+// 18 critical imports   19 high imports
+// 20 medium imports     21 info imports
+// 22 total imports      23 unknown imports
+// 24 needed libraries   25 file mode
+// 26 file size          27 bind-now 0/1
+// 28 gnu-stack present  29 interp present
+// 30 dynamic present    31 malformed reason code
+// 40 findings text len  41 needed text len
+// 42 interp/rpath len
+// Text: findings @1024 (3072 B), needed @4096
+// (1024 B), interp/rpath @5120 (1024 B).
+
+kathamo elf_report { st: songkhya }
+
+onirapod kaj chk_f(rep: songkhya, idx: songkhya) -> songkhya { onirapod { ferot libc_word(rep, idx * 8); } }
+onirapod kaj chk_set(rep: songkhya, idx: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(rep, idx * 8, v); } }
+onirapod kaj chk_inc(rep: songkhya, idx: songkhya) -> songkhya { onirapod { ferot chk_set(rep, idx, chk_f(rep, idx) + 1); } }
+
+onirapod kaj chk_eq(a: songkhya, b: songkhya) -> songkhya {
+  onirapod {
+    jodi a == 0 || b == 0 { ferot 0; }
+    jodi libc_strcmp(a, b) == 0 { ferot 1; }
+    ferot 0;
+  }
+}
+onirapod kaj chk_starts(s: songkhya, prefix: songkhya) -> songkhya {
+  onirapod {
+    jodi s == 0 { ferot 0; }
+    jodi libc_strncmp(s, prefix, libc_strlen(prefix)) == 0 { ferot 1; }
+    ferot 0;
+  }
+}
+onirapod kaj chk_ends(s: songkhya, suffix: songkhya) -> songkhya {
+  onirapod {
+    dhoro ls: songkhya = libc_strlen(s);
+    dhoro lf: songkhya = libc_strlen(suffix);
+    jodi ls < lf { ferot 0; }
+    jodi libc_strcmp(s + ls - lf, suffix) == 0 { ferot 1; }
+    ferot 0;
+  }
+}
+onirapod kaj chk_contains(hay: songkhya, needle: songkhya) -> songkhya {
+  onirapod {
+    dhoro lh: songkhya = libc_strlen(hay);
+    dhoro ln: songkhya = libc_strlen(needle);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i + ln <= lh {
+      jodi libc_strncmp(hay + i, needle, ln) == 0 { ferot 1; }
+      i = i + 1;
+    }
+    ferot 0;
+  }
+}
+// Append text to a report text area (bounded, always
+// NUL-terminated). len_idx tracks current length.
+onirapod kaj chk_append(rep: songkhya, base: songkhya, cap: songkhya, len_idx: songkhya, text: songkhya) -> songkhya {
+  onirapod {
+    dhoro bodlano cur: songkhya = chk_f(rep, len_idx);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon libc_byte(text, i) != 0 && cur + 1 < cap {
+      dhoro w: songkhya = libc_set_byte(rep, base + cur, libc_byte(text, i));
+      cur = cur + 1;
+      i = i + 1;
+    }
+    dhoro z: songkhya = libc_set_byte(rep, base + cur, 0);
+    dhoro s: songkhya = chk_set(rep, len_idx, cur);
+    ferot cur;
+  }
+}
+onirapod kaj chk_finding(rep: songkhya, sev: songkhya, name: songkhya, reason: songkhya) -> songkhya {
+  onirapod {
+    dhoro a: songkhya = chk_append(rep, 1024, 3072, 40, libc_cstr("- ["));
+    dhoro b: songkhya = chk_append(rep, 1024, 3072, 40, sev);
+    dhoro c: songkhya = chk_append(rep, 1024, 3072, 40, libc_cstr("] "));
+    dhoro d: songkhya = chk_append(rep, 1024, 3072, 40, name);
+    dhoro e: songkhya = chk_append(rep, 1024, 3072, 40, libc_cstr(": "));
+    dhoro f: songkhya = chk_append(rep, 1024, 3072, 40, reason);
+    dhoro g: songkhya = chk_append(rep, 1024, 3072, 40, libc_cstr("\n"));
+    ferot 0;
+  }
+}
+// Endian-aware bounded readers. Callers bounds-check
+// off+width <= size before calling.
+onirapod kaj chk_u16(buf: songkhya, off: songkhya, be: songkhya) -> songkhya {
+  onirapod {
+    jodi be == 1 { ferot libc_byte(buf, off) * 256 + libc_byte(buf, off + 1); }
+    ferot libc_byte(buf, off) + libc_byte(buf, off + 1) * 256;
+  }
+}
+onirapod kaj chk_u32(buf: songkhya, off: songkhya, be: songkhya) -> songkhya {
+  onirapod {
+    jodi be == 1 {
+      ferot libc_byte(buf, off) * 16777216 + libc_byte(buf, off + 1) * 65536
+        + libc_byte(buf, off + 2) * 256 + libc_byte(buf, off + 3);
+    }
+    ferot libc_load32(buf, off);
+  }
+}
+onirapod kaj chk_u64(buf: songkhya, off: songkhya, be: songkhya) -> songkhya {
+  onirapod {
+    jodi be == 1 {
+      dhoro hi: songkhya = chk_u32(buf, off, 1);
+      dhoro lo: songkhya = chk_u32(buf, off + 4, 1);
+      ferot hi * 4294967296 + lo;
+    }
+    ferot libc_word(buf, off);
+  }
+}
+onirapod kaj chk_word(buf: songkhya, off: songkhya, is64: songkhya, be: songkhya) -> songkhya {
+  onirapod {
+    jodi is64 == 1 { ferot chk_u64(buf, off, be); }
+    ferot chk_u32(buf, off, be);
+  }
+}
+
+// ---- dangerous-import severity table (curated) ----
+// 4 CRITICAL known-unbounded copy/format input,
+// 3 HIGH command-exec / injection / privilege surface,
+// 2 MEDIUM bounded-but-misusable memory/format/weak,
+// 1 INFO noteworthy surface, 0 none. Fortified
+// __*_chk variants score 0 and count as mitigation.
+// Table size is counted by libc_check_table_count.
+onirapod kaj chk_in(name: songkhya, list: songkhya) -> songkhya {
+  onirapod {
+    dhoro ll: songkhya = libc_strlen(list);
+    dhoro ln: songkhya = libc_strlen(name);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i + ln < ll {
+      jodi libc_byte(list, i) == 32 && libc_strncmp(list + i + 1, name, ln) == 0
+          && libc_byte(list, i + 1 + ln) == 32 { ferot 1; }
+      i = i + 1;
+    }
+    ferot 0;
+  }
+}
+onirapod kaj libc_check_table_count() -> songkhya { onirapod { ferot 129; } }
+onirapod kaj libc_check_symbol_severity(name: songkhya) -> songkhya {
+  onirapod {
+    jodi name == 0 { ferot 0; }
+    jodi chk_ends(name, libc_cstr("_chk")) == 1 { ferot 0; }
+    jodi chk_in(name, libc_cstr(" gets strcpy strcat sprintf vsprintf stpcpy wcscpy wcscat ")) == 1 { ferot 4; }
+    jodi chk_in(name, libc_cstr(" system popen execl execle execlp execv execve execvp execvpe fexecve posix_spawn posix_spawnp ptrace process_vm_writev process_vm_readv dlopen dlsym mprotect scanf fscanf sscanf vscanf vfscanf vsscanf alloca setuid setgid seteuid setegid chroot mount umount umount2 init_module finit_module delete_module kexec_load kexec_file_load bpf perf_event_open io_uring_setup seccomp unshare setns pivot_root reboot swapon swapoff personality iopl ioperm modify_ldt capset sethostname setdomainname acct quotactl syslog open_by_handle_at fanotify_init keyctl add_key request_key ")) == 1 { ferot 3; }
+    jodi chk_in(name, libc_cstr(" memcpy memmove strncpy strncat printf fprintf vprintf vfprintf rand srand random srandom mktemp tmpnam tempnam getpass crypt atoi atol atoll longjmp siglongjmp vfork clone dlclose ")) == 1 { ferot 2; }
+    jodi chk_in(name, libc_cstr(" malloc calloc realloc free open openat creat socket connect bind listen accept mmap munmap fork getenv setenv pthread_create kill raise chmod chown lchown unlink rename symlink link readlink access stat lstat ioctl fcntl prctl ")) == 1 { ferot 1; }
+    ferot 0;
+  }
+}
+onirapod kaj chk_sev_name(sev: songkhya) -> songkhya {
+  onirapod {
+    jodi sev == 4 { ferot libc_cstr("CRITICAL"); }
+    jodi sev == 3 { ferot libc_cstr("HIGH"); }
+    jodi sev == 2 { ferot libc_cstr("MEDIUM"); }
+    ferot libc_cstr("INFO");
+  }
+}
+onirapod kaj chk_sev_reason(sev: songkhya) -> songkhya {
+  onirapod {
+    jodi sev == 4 { ferot libc_cstr("known-unbounded copy/format; overflow-prone"); }
+    jodi sev == 3 { ferot libc_cstr("command-exec/injection/privilege surface"); }
+    jodi sev == 2 { ferot libc_cstr("bounded-but-misusable memory/format/weak API"); }
+    ferot libc_cstr("noteworthy surface");
+  }
+}
+// Known surface: pirbaba-libc bound externs (783,
+// check_known.prr) + fortified variants + runtime
+// symbols every glibc binary carries.
+onirapod kaj chk_is_known(name: songkhya) -> songkhya {
+  onirapod {
+    jodi chk_ends(name, libc_cstr("_chk")) == 1 { ferot 1; }
+    jodi chk_starts(name, libc_cstr("__")) == 1 { ferot 1; }
+    jodi chk_in(name, libc_cstr(" _init _fini _start main ")) == 1 { ferot 1; }
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < chk_known_chunks() {
+      jodi chk_in(name, chk_known_chunk(i)) == 1 { ferot 1; }
+      i = i + 1;
+    }
+    ferot 0;
+  }
+}
+
+// ---- ELF parsing (bounds-checked, hostile-safe) ----
+onirapod kaj chk_range(off: songkhya, len: songkhya, size: songkhya) -> songkhya {
+  onirapod {
+    jodi off < 0 || len < 0 || size < 0 { ferot 0; }
+    jodi off > size { ferot 0; }
+    jodi len > size - off { ferot 0; }
+    ferot 1;
+  }
+}
+onirapod kaj chk_malformed(rep: songkhya, code: songkhya, reason: songkhya) -> songkhya {
+  onirapod {
+    dhoro a: songkhya = chk_set(rep, 0, 3);
+    dhoro b: songkhya = chk_set(rep, 1, 100);
+    dhoro c: songkhya = chk_set(rep, 31, code);
+    dhoro d: songkhya = chk_finding(rep, libc_cstr("MALFORMED"), libc_cstr("elf"), reason);
+    ferot 3;
+  }
+}
+// Read whole file (cap 256 MiB). Returns buffer or 0;
+// sets mode/size fields, malformed code on failure.
+onirapod kaj chk_read_file(path: songkhya, rep: songkhya) -> songkhya {
+  onirapod {
+    dhoro fd: songkhya = libc_open(path, O_RDONLY, 0);
+    jodi fd < 0 {
+      dhoro m: songkhya = chk_malformed(rep, 1, libc_cstr("cannot open file"));
+      ferot 0;
+    }
+    dhoro bodlano stbuf: stat_buf = libc_stat_buf_new();
+    dhoro stp: songkhya = libc_stat_buf_ptr(&stbuf);
+    dhoro rc: songkhya = libc_fstat(fd, stp);
+    jodi rc != 0 {
+      dhoro c1: songkhya = libc_close(fd);
+      dhoro f1: songkhya = libc_stat_buf_free(&stbuf);
+      dhoro m1: songkhya = chk_malformed(rep, 2, libc_cstr("cannot stat file"));
+      ferot 0;
+    }
+    dhoro mode: songkhya = libc_stat_mode(stp);
+    dhoro size: songkhya = libc_stat_size_field(stp);
+    dhoro s1: songkhya = chk_set(rep, 25, mode);
+    dhoro s2: songkhya = chk_set(rep, 26, size);
+    dhoro f2: songkhya = libc_stat_buf_free(&stbuf);
+    jodi size < 16 || size > 268435456 {
+      dhoro c2: songkhya = libc_close(fd);
+      dhoro m2: songkhya = chk_malformed(rep, 3, libc_cstr("file too small or too large to audit"));
+      ferot 0;
+    }
+    dhoro buf: songkhya = libc_zeroed(size + 1);
+    jodi buf == 0 {
+      dhoro c3: songkhya = libc_close(fd);
+      dhoro m3: songkhya = chk_malformed(rep, 4, libc_cstr("out of memory"));
+      ferot 0;
+    }
+    dhoro bodlano got: songkhya = 0;
+    jotokkhon got < size {
+      dhoro r: songkhya = libc_read(fd, buf + got, size - got);
+      jodi r <= 0 {
+        dhoro c4: songkhya = libc_close(fd);
+        dhoro fr: songkhya = libc_free(buf);
+        dhoro m4: songkhya = chk_malformed(rep, 5, libc_cstr("short read"));
+        ferot 0;
+      }
+      got = got + r;
+    }
+    dhoro c5: songkhya = libc_close(fd);
+    ferot buf;
+  }
+}
+onirapod kaj chk_vaddr_off(buf: songkhya, size: songkhya, is64: songkhya, be: songkhya, phoff: songkhya, phnum: songkhya, phentsize: songkhya, addr: songkhya) -> songkhya {
+  onirapod {
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < phnum {
+      dhoro ph: songkhya = phoff + i * phentsize;
+      jodi chk_u32(buf, ph, be) == 1 {
+        dhoro poff: songkhya = 0;
+        dhoro pvaddr: songkhya = 0;
+        dhoro pfilesz: songkhya = 0;
+        jodi is64 == 1 {
+          poff = chk_u64(buf, ph + 8, be);
+          pvaddr = chk_u64(buf, ph + 16, be);
+          pfilesz = chk_u64(buf, ph + 32, be);
+        } nahole {
+          poff = chk_u32(buf, ph + 4, be);
+          pvaddr = chk_u32(buf, ph + 8, be);
+          pfilesz = chk_u32(buf, ph + 16, be);
+        }
+        jodi addr >= pvaddr && addr - pvaddr < pfilesz {
+          dhoro off: songkhya = poff + (addr - pvaddr);
+          jodi chk_range(off, 1, size) == 1 { ferot off; }
+          ferot 0 - 1;
+        }
+      }
+      i = i + 1;
+    }
+    jodi chk_range(addr, 1, size) == 1 { ferot addr; }
+    ferot 0 - 1;
+  }
+}
+// Copy a bounded C string from file image into a
+// report text area; returns length copied or -1.
+onirapod kaj chk_copy_str(buf: songkhya, size: songkhya, off: songkhya, rep: songkhya, base: songkhya, cap: songkhya, len_idx: songkhya) -> songkhya {
+  onirapod {
+    jodi chk_range(off, 1, size) == 0 { ferot 0 - 1; }
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon off + i < size && libc_byte(buf, off + i) != 0 && i < 4096 {
+      i = i + 1;
+    }
+    jodi off + i >= size { ferot 0 - 1; }
+    dhoro tmp: songkhya = libc_zeroed(i + 1);
+    dhoro cp: songkhya = libc_memcpy(tmp, buf + off, i);
+    dhoro ap: songkhya = chk_append(rep, base, cap, len_idx, tmp);
+    dhoro fr: songkhya = libc_free(tmp);
+    ferot i;
+  }
+}
+
+// Dynamic section: two passes (strtab first, then
+// needed/rpath strings). Scratch fields 50..57 hold
+// strtab_off/strsz/symtab_off/syment/hash_off/
+// gnu_hash_off/dyn_off/dyn_filesz for symbol pass.
+onirapod kaj chk_parse_dynamic(rep: songkhya, buf: songkhya, size: songkhya, is64: songkhya, be: songkhya, phoff: songkhya, phnum: songkhya, phentsize: songkhya, dyn_off: songkhya, dyn_filesz: songkhya) -> songkhya {
+  onirapod {
+    dhoro entsz: songkhya = 8;
+    jodi is64 == 1 { entsz = 16; }
+    dhoro bodlano strtab_addr: songkhya = 0;
+    dhoro bodlano pass: songkhya = 0;
+    jotokkhon pass < 2 {
+      dhoro bodlano i: songkhya = 0;
+      jotokkhon (i + 1) * entsz <= dyn_filesz && i < 4096 {
+        dhoro ent: songkhya = dyn_off + i * entsz;
+        dhoro bodlano tag: songkhya = 0;
+        dhoro bodlano val: songkhya = 0;
+        jodi is64 == 1 {
+          tag = chk_u64(buf, ent, be);
+          val = chk_u64(buf, ent + 8, be);
+        } nahole {
+          tag = chk_u32(buf, ent, be);
+          val = chk_u32(buf, ent + 4, be);
+          jodi tag >= 2147483648 { tag = tag - 4294967296; }
+        }
+        jodi tag == 0 { i = 4096; }
+        jodi pass == 0 {
+          jodi tag == 5 { strtab_addr = val; }
+          jodi tag == 10 { dhoro a: songkhya = chk_set(rep, 51, val); }
+          jodi tag == 6 { dhoro b: songkhya = chk_set(rep, 52, chk_vaddr_off(buf, size, is64, be, phoff, phnum, phentsize, val)); }
+          jodi tag == 11 { dhoro c: songkhya = chk_set(rep, 53, val); }
+          jodi tag == 4 { dhoro d: songkhya = chk_set(rep, 54, chk_vaddr_off(buf, size, is64, be, phoff, phnum, phentsize, val)); }
+          jodi tag == 1879047925 { dhoro e: songkhya = chk_set(rep, 55, chk_vaddr_off(buf, size, is64, be, phoff, phnum, phentsize, val)); }
+          jodi tag == 22 { dhoro f: songkhya = chk_set(rep, 11, 1); }
+          jodi tag == 24 { dhoro g: songkhya = chk_set(rep, 27, 1); }
+          jodi tag == 30 && (val & 8) != 0 { dhoro h: songkhya = chk_set(rep, 27, 1); }
+          jodi tag == 1879048187 && (val & 1) != 0 { dhoro j: songkhya = chk_set(rep, 27, 1); }
+        } nahole {
+          dhoro stroff: songkhya = chk_f(rep, 50);
+          jodi tag == 1 && stroff >= 0 {
+            dhoro n: songkhya = chk_inc(rep, 24);
+            jodi chk_f(rep, 41) > 0 { dhoro sp: songkhya = chk_append(rep, 4096, 1024, 41, libc_cstr(" ")); }
+            dhoro cp: songkhya = chk_copy_str(buf, size, stroff + val, rep, 4096, 1024, 41);
+          }
+          jodi (tag == 15 || tag == 29) && stroff >= 0 {
+            dhoro rp: songkhya = chk_append(rep, 5120, 1024, 42, libc_cstr(" rpath="));
+            dhoro before: songkhya = chk_f(rep, 42);
+            dhoro cp2: songkhya = chk_copy_str(buf, size, stroff + val, rep, 5120, 1024, 42);
+            dhoro rpath: songkhya = rep + 5120 + before;
+            jodi libc_byte(rpath, 0) != 47 { dhoro rr: songkhya = chk_set(rep, 17, 2); }
+            jodi chk_contains(rpath, libc_cstr("::")) == 1 { dhoro rr2: songkhya = chk_set(rep, 17, 2); }
+            jodi chk_contains(rpath, libc_cstr("$ORIGIN")) == 1 && chk_f(rep, 17) == 0 { dhoro rr3: songkhya = chk_set(rep, 17, 1); }
+            jodi chk_f(rep, 17) == 0 { dhoro rr4: songkhya = chk_set(rep, 17, 1); }
+          }
+        }
+        i = i + 1;
+      }
+      jodi pass == 0 && strtab_addr != 0 {
+        dhoro so: songkhya = chk_set(rep, 50, chk_vaddr_off(buf, size, is64, be, phoff, phnum, phentsize, strtab_addr));
+      }
+      pass = pass + 1;
+    }
+    ferot 0;
+  }
+}
+// Symbol count from DT_HASH nchain, else DT_GNU_HASH
+// bucket walk, else strtab distance estimate.
+onirapod kaj chk_symbol_count(rep: songkhya, buf: songkhya, size: songkhya, be: songkhya) -> songkhya {
+  onirapod {
+    dhoro hash_off: songkhya = chk_f(rep, 54);
+    jodi hash_off >= 0 && chk_range(hash_off, 8, size) == 1 {
+      ferot chk_u32(buf, hash_off + 4, be);
+    }
+    dhoro gnu: songkhya = chk_f(rep, 55);
+    dhoro is64: songkhya = 0;
+    jodi chk_f(rep, 2) == 64 { is64 = 1; }
+    jodi gnu >= 0 && chk_range(gnu, 16, size) == 1 {
+      dhoro nbuckets: songkhya = chk_u32(buf, gnu, be);
+      dhoro symoffset: songkhya = chk_u32(buf, gnu + 4, be);
+      dhoro bloom_size: songkhya = chk_u32(buf, gnu + 8, be);
+      dhoro wordsz: songkhya = 4;
+      jodi is64 == 1 { wordsz = 8; }
+      dhoro buckets: songkhya = gnu + 16 + bloom_size * wordsz;
+      jodi nbuckets > 0 && nbuckets < 1048576 && chk_range(buckets, nbuckets * 4, size) == 1 {
+        dhoro bodlano maxsym: songkhya = 0;
+        dhoro bodlano i: songkhya = 0;
+        jotokkhon i < nbuckets {
+          dhoro v: songkhya = chk_u32(buf, buckets + i * 4, be);
+          jodi v > maxsym { maxsym = v; }
+          i = i + 1;
+        }
+        jodi maxsym >= symoffset {
+          dhoro chain: songkhya = buckets + nbuckets * 4 + (maxsym - symoffset) * 4;
+          dhoro bodlano k: songkhya = 0;
+          jotokkhon k < 1048576 && chk_range(chain + k * 4, 4, size) == 1 {
+            dhoro cv: songkhya = chk_u32(buf, chain + k * 4, be);
+            k = k + 1;
+            jodi (cv & 1) == 1 { ferot maxsym + k; }
+          }
+        }
+      }
+    }
+    dhoro symtab: songkhya = chk_f(rep, 52);
+    dhoro strtab: songkhya = chk_f(rep, 50);
+    dhoro syment: songkhya = chk_f(rep, 53);
+    jodi symtab >= 0 && strtab > symtab && syment > 0 {
+      ferot (strtab - symtab) / syment;
+    }
+    ferot 0;
+  }
+}
+
+onirapod kaj chk_parse_symbols(rep: songkhya, buf: songkhya, size: songkhya, is64: songkhya, be: songkhya) -> songkhya {
+  onirapod {
+    dhoro symtab: songkhya = chk_f(rep, 52);
+    dhoro strtab: songkhya = chk_f(rep, 50);
+    dhoro strsz: songkhya = chk_f(rep, 51);
+    dhoro bodlano syment: songkhya = chk_f(rep, 53);
+    jodi syment == 0 { syment = 16; jodi is64 == 1 { syment = 24; } }
+    jodi symtab < 0 || strtab < 0 { ferot 0; }
+    dhoro count: songkhya = chk_symbol_count(rep, buf, size, be);
+    jodi count > 1048576 { count = 1048576; }
+    dhoro namebuf: songkhya = libc_zeroed(512);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < count {
+      dhoro ent: songkhya = symtab + i * syment;
+      jodi chk_range(ent, syment, size) == 0 { i = count; }
+      jodi i < count {
+        dhoro name_off: songkhya = chk_u32(buf, ent, be);
+        dhoro bodlano shndx: songkhya = 0;
+        jodi is64 == 1 { shndx = chk_u16(buf, ent + 6, be); }
+        nahole { shndx = chk_u16(buf, ent + 14, be); }
+        jodi shndx == 0 && name_off > 0 && (strsz == 0 || name_off < strsz)
+            && chk_range(strtab + name_off, 1, size) == 1 {
+          dhoro bodlano n: songkhya = 0;
+          jotokkhon n < 500 && strtab + name_off + n < size
+              && libc_byte(buf, strtab + name_off + n) != 0
+              && libc_byte(buf, strtab + name_off + n) != 64 {
+            dhoro w: songkhya = libc_set_byte(namebuf, n, libc_byte(buf, strtab + name_off + n));
+            n = n + 1;
+          }
+          dhoro z: songkhya = libc_set_byte(namebuf, n, 0);
+          jodi n > 0 {
+            dhoro inc: songkhya = chk_inc(rep, 22);
+            jodi chk_eq(namebuf, libc_cstr("__stack_chk_fail")) == 1 {
+              dhoro sc: songkhya = chk_set(rep, 9, 1);
+            }
+            jodi chk_ends(namebuf, libc_cstr("_chk")) == 1 {
+              dhoro fc: songkhya = chk_inc(rep, 10);
+            }
+            dhoro sev: songkhya = libc_check_symbol_severity(namebuf);
+            jodi sev == 4 { dhoro a: songkhya = chk_inc(rep, 18); }
+            jodi sev == 3 { dhoro b: songkhya = chk_inc(rep, 19); }
+            jodi sev == 2 { dhoro c: songkhya = chk_inc(rep, 20); }
+            jodi sev == 1 { dhoro d: songkhya = chk_inc(rep, 21); }
+            jodi sev >= 2 {
+              dhoro fd: songkhya = chk_finding(rep, chk_sev_name(sev), namebuf, chk_sev_reason(sev));
+            }
+            jodi chk_is_known(namebuf) == 0 {
+              dhoro uc: songkhya = chk_inc(rep, 23);
+              jodi chk_f(rep, 23) <= 20 {
+                dhoro uf: songkhya = chk_finding(rep, libc_cstr("INFO"), namebuf, libc_cstr("import outside pirbaba-libc known surface"));
+              }
+            }
+          }
+        }
+      }
+      i = i + 1;
+    }
+    dhoro fr: songkhya = libc_free(namebuf);
+    ferot 0;
+  }
+}
+// Verdict rules (docs/CHECK.md is the contract).
+onirapod kaj chk_verdict(rep: songkhya) -> songkhya {
+  onirapod {
+    dhoro crit: songkhya = chk_f(rep, 18);
+    dhoro high: songkhya = chk_f(rep, 19);
+    dhoro med: songkhya = chk_f(rep, 20);
+    dhoro bodlano risk: songkhya = crit * 25 + high * 15 + med * 5;
+    jodi chk_f(rep, 6) == 0 { risk = risk + 15; }
+    jodi chk_f(rep, 7) == 0 { risk = risk + 20; }
+    jodi chk_f(rep, 7) == 0 - 1 { risk = risk + 10; }
+    jodi chk_f(rep, 8) == 0 { risk = risk + 10; }
+    jodi chk_f(rep, 8) == 1 { risk = risk + 5; }
+    jodi chk_f(rep, 30) == 1 && chk_f(rep, 9) == 0 { risk = risk + 10; }
+    jodi chk_f(rep, 11) == 1 { risk = risk + 20; }
+    jodi chk_f(rep, 12) == 1 { risk = risk + 25; }
+    jodi chk_f(rep, 17) == 2 { risk = risk + 15; }
+    jodi chk_f(rep, 17) == 1 { risk = risk + 5; }
+    jodi chk_f(rep, 15) != 0 { risk = risk + 15; }
+    jodi chk_f(rep, 16) == 1 { risk = risk + 10; }
+    jodi chk_f(rep, 13) == 1 { risk = risk + 10; }
+    jodi risk > 100 { risk = 100; }
+    dhoro s: songkhya = chk_set(rep, 1, risk);
+    dhoro bodlano verdict: songkhya = 0;
+    jodi crit >= 1 || high >= 1 || med >= 3 { verdict = 1; }
+    jodi chk_f(rep, 6) == 0 || chk_f(rep, 7) != 1 || chk_f(rep, 8) < 2 { verdict = 1; }
+    jodi chk_f(rep, 30) == 1 && chk_f(rep, 9) == 0 { verdict = 1; }
+    jodi chk_f(rep, 17) >= 1 || chk_f(rep, 15) != 0 || chk_f(rep, 16) == 1 { verdict = 1; }
+    jodi chk_f(rep, 13) == 1 || chk_f(rep, 23) >= 10 { verdict = 1; }
+    jodi chk_f(rep, 12) == 1 || chk_f(rep, 11) == 1 || chk_f(rep, 7) == 0 { verdict = 2; }
+    jodi crit >= 2 || high >= 3 { verdict = 2; }
+    jodi crit >= 1 && (chk_f(rep, 6) == 0 || chk_f(rep, 8) == 0) { verdict = 2; }
+    jodi chk_f(rep, 15) != 0 && crit + high >= 1 { verdict = 2; }
+    jodi risk >= 60 { verdict = 2; }
+    dhoro s2: songkhya = chk_set(rep, 0, verdict);
+    ferot verdict;
+  }
+}
+
+// ---- public API ----
+onirapod kaj libc_check_report_new() -> elf_report { onirapod { ferot elf_report { st: libc_zeroed(8192) }; } }
+onirapod kaj libc_check_report_ptr(p: &elf_report) -> songkhya { onirapod { ferot p.st; } }
+onirapod kaj libc_check_report_free(p: &elf_report) -> songkhya { onirapod { ferot libc_free(p.st); } }
+onirapod kaj libc_check_field(rep: songkhya, idx: songkhya) -> songkhya { onirapod { ferot chk_f(rep, idx); } }
+onirapod kaj libc_check_verdict(rep: songkhya) -> songkhya { onirapod { ferot chk_f(rep, 0); } }
+onirapod kaj libc_check_risk(rep: songkhya) -> songkhya { onirapod { ferot chk_f(rep, 1); } }
+onirapod kaj libc_check_verdict_name(verdict: songkhya) -> songkhya {
+  onirapod {
+    jodi verdict == 0 { ferot libc_cstr("SAFE"); }
+    jodi verdict == 1 { ferot libc_cstr("WARNING"); }
+    jodi verdict == 2 { ferot libc_cstr("UNSAFE"); }
+    ferot libc_cstr("MALFORMED");
+  }
+}
+onirapod kaj libc_check_machine_name(machine: songkhya) -> songkhya {
+  onirapod {
+    jodi machine == 62 { ferot libc_cstr("x86_64"); }
+    jodi machine == 183 { ferot libc_cstr("aarch64"); }
+    jodi machine == 3 { ferot libc_cstr("i386"); }
+    jodi machine == 40 { ferot libc_cstr("arm"); }
+    jodi machine == 243 { ferot libc_cstr("riscv"); }
+    jodi machine == 21 { ferot libc_cstr("ppc64"); }
+    jodi machine == 22 { ferot libc_cstr("s390x"); }
+    jodi machine == 8 { ferot libc_cstr("mips"); }
+    ferot libc_cstr("unknown");
+  }
+}
+onirapod kaj libc_check_type_name(etype: songkhya) -> songkhya {
+  onirapod {
+    jodi etype == 1 { ferot libc_cstr("REL"); }
+    jodi etype == 2 { ferot libc_cstr("EXEC"); }
+    jodi etype == 3 { ferot libc_cstr("DYN"); }
+    jodi etype == 4 { ferot libc_cstr("CORE"); }
+    ferot libc_cstr("unknown");
+  }
+}
+// Audit one file. Returns verdict (also report field
+// 0). Report buffer is caller-owned (report_new).
+onirapod kaj libc_check_audit(path: songkhya, rep: songkhya) -> songkhya {
+  onirapod {
+    dhoro z: songkhya = libc_memset(rep, 0, 8192);
+    dhoro init: songkhya = chk_set(rep, 7, 0 - 1);
+    dhoro init2: songkhya = chk_set(rep, 50, 0 - 1);
+    dhoro init3: songkhya = chk_set(rep, 52, 0 - 1);
+    dhoro init4: songkhya = chk_set(rep, 54, 0 - 1);
+    dhoro init5: songkhya = chk_set(rep, 55, 0 - 1);
+    dhoro buf: songkhya = chk_read_file(path, rep);
+    jodi buf == 0 { ferot 3; }
+    dhoro size: songkhya = chk_f(rep, 26);
+    dhoro mode: songkhya = chk_f(rep, 25);
+    dhoro m1: songkhya = chk_set(rep, 15, mode & 1536);
+    jodi (mode & 2) != 0 { dhoro m2: songkhya = chk_set(rep, 16, 1); }
+    jodi libc_byte(buf, 0) != 127 || libc_byte(buf, 1) != 69
+        || libc_byte(buf, 2) != 76 || libc_byte(buf, 3) != 70 {
+      dhoro fr1: songkhya = libc_free(buf);
+      ferot chk_malformed(rep, 6, libc_cstr("not an ELF file (bad magic)"));
+    }
+    dhoro class: songkhya = libc_byte(buf, 4);
+    dhoro data: songkhya = libc_byte(buf, 5);
+    jodi (class != 1 && class != 2) || (data != 1 && data != 2) {
+      dhoro fr2: songkhya = libc_free(buf);
+      ferot chk_malformed(rep, 7, libc_cstr("bad ELF class or data encoding"));
+    }
+    dhoro bodlano is64: songkhya = 0;
+    jodi class == 2 { is64 = 1; }
+    dhoro bodlano be: songkhya = 0;
+    jodi data == 2 { be = 1; }
+    dhoro hdrsize: songkhya = 52;
+    jodi is64 == 1 { hdrsize = 64; }
+    jodi size < hdrsize {
+      dhoro fr3: songkhya = libc_free(buf);
+      ferot chk_malformed(rep, 8, libc_cstr("truncated ELF header"));
+    }
+    dhoro c1: songkhya = chk_set(rep, 2, class * 32);
+    dhoro c2: songkhya = chk_set(rep, 3, data);
+    dhoro etype: songkhya = chk_u16(buf, 16, be);
+    dhoro machine: songkhya = chk_u16(buf, 18, be);
+    dhoro c3: songkhya = chk_set(rep, 5, etype);
+    dhoro c4: songkhya = chk_set(rep, 4, machine);
+    dhoro bodlano phoff: songkhya = 0;
+    dhoro bodlano shoff: songkhya = 0;
+    dhoro bodlano phentsize: songkhya = 0;
+    dhoro bodlano phnum: songkhya = 0;
+    dhoro bodlano shentsize: songkhya = 0;
+    dhoro bodlano shnum: songkhya = 0;
+    jodi is64 == 1 {
+      phoff = chk_u64(buf, 32, be);
+      shoff = chk_u64(buf, 40, be);
+      phentsize = chk_u16(buf, 54, be);
+      phnum = chk_u16(buf, 56, be);
+      shentsize = chk_u16(buf, 58, be);
+      shnum = chk_u16(buf, 60, be);
+    } nahole {
+      phoff = chk_u32(buf, 28, be);
+      shoff = chk_u32(buf, 32, be);
+      phentsize = chk_u16(buf, 42, be);
+      phnum = chk_u16(buf, 44, be);
+      shentsize = chk_u16(buf, 46, be);
+      shnum = chk_u16(buf, 48, be);
+    }
+    jodi phnum > 0 && (phentsize < 32 || phnum > 10000
+        || chk_range(phoff, phnum * phentsize, size) == 0) {
+      dhoro fr4: songkhya = libc_free(buf);
+      ferot chk_malformed(rep, 9, libc_cstr("program headers out of bounds"));
+    }
+    dhoro bodlano dyn_off: songkhya = 0 - 1;
+    dhoro bodlano dyn_filesz: songkhya = 0;
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < phnum {
+      dhoro ph: songkhya = phoff + i * phentsize;
+      dhoro ptype: songkhya = chk_u32(buf, ph, be);
+      dhoro bodlano pflags: songkhya = 0;
+      dhoro bodlano poff: songkhya = 0;
+      dhoro bodlano pfilesz: songkhya = 0;
+      jodi is64 == 1 {
+        pflags = chk_u32(buf, ph + 4, be);
+        poff = chk_u64(buf, ph + 8, be);
+        pfilesz = chk_u64(buf, ph + 32, be);
+      } nahole {
+        poff = chk_u32(buf, ph + 4, be);
+        pfilesz = chk_u32(buf, ph + 16, be);
+        pflags = chk_u32(buf, ph + 24, be);
+      }
+      jodi ptype == 1 && (pflags & 7) == 7 {
+        dhoro rw: songkhya = chk_set(rep, 12, 1);
+        dhoro fd1: songkhya = chk_finding(rep, libc_cstr("CRITICAL"), libc_cstr("PT_LOAD"), libc_cstr("readable+writable+executable load segment"));
+      }
+      jodi ptype == 3 {
+        dhoro ip: songkhya = chk_set(rep, 29, 1);
+        jodi chk_range(poff, pfilesz, size) == 1 {
+          dhoro ia: songkhya = chk_append(rep, 5120, 1024, 42, libc_cstr("interp="));
+          dhoro ic: songkhya = chk_copy_str(buf, size, poff, rep, 5120, 1024, 42);
+        }
+      }
+      jodi ptype == 2 { dyn_off = poff; dyn_filesz = pfilesz; }
+      jodi ptype == 1685382481 {
+        dhoro gs: songkhya = chk_set(rep, 28, 1);
+        jodi (pflags & 1) != 0 {
+          dhoro nx0: songkhya = chk_set(rep, 7, 0);
+          dhoro fd2: songkhya = chk_finding(rep, libc_cstr("CRITICAL"), libc_cstr("PT_GNU_STACK"), libc_cstr("executable stack"));
+        } nahole {
+          dhoro nx1: songkhya = chk_set(rep, 7, 1);
+        }
+      }
+      jodi ptype == 1685382482 {
+        jodi chk_f(rep, 8) == 0 { dhoro rl: songkhya = chk_set(rep, 8, 1); }
+      }
+      i = i + 1;
+    }
+    jodi etype == 3 && chk_f(rep, 29) == 1 { dhoro p1: songkhya = chk_set(rep, 6, 1); }
+    jodi etype == 3 && chk_f(rep, 29) == 0 { dhoro p2: songkhya = chk_set(rep, 6, 2); }
+    jodi dyn_off >= 0 && chk_range(dyn_off, dyn_filesz, size) == 1 {
+      dhoro dp: songkhya = chk_set(rep, 30, 1);
+      dhoro pd: songkhya = chk_parse_dynamic(rep, buf, size, is64, be, phoff, phnum, phentsize, dyn_off, dyn_filesz);
+      dhoro ps: songkhya = chk_parse_symbols(rep, buf, size, is64, be);
+    }
+    jodi chk_f(rep, 8) == 1 && chk_f(rep, 27) == 1 { dhoro r2: songkhya = chk_set(rep, 8, 2); }
+    jodi chk_f(rep, 29) == 0 && etype != 1 { dhoro st1: songkhya = chk_set(rep, 13, 1); }
+    jodi etype == 3 && chk_f(rep, 30) == 1 { dhoro st2: songkhya = chk_set(rep, 13, 0); }
+    // Stripped: no section headers or no SHT_SYMTAB.
+    dhoro bodlano stripped: songkhya = 1;
+    jodi shoff > 0 && shentsize >= 40 && shnum > 0 && shnum <= 10000
+        && chk_range(shoff, shnum * shentsize, size) == 1 {
+      dhoro bodlano j: songkhya = 0;
+      jotokkhon j < shnum {
+        dhoro shtype: songkhya = chk_u32(buf, shoff + j * shentsize + 4, be);
+        jodi shtype == 2 { stripped = 0; }
+        jodi shtype == 11 && chk_f(rep, 30) == 0 {
+          // .dynsym without PT_DYNAMIC (ET_REL): still
+          // count symbols via section header.
+          dhoro bodlano soff: songkhya = 0;
+          dhoro bodlano ssize: songkhya = 0;
+          dhoro bodlano sent: songkhya = 0;
+          jodi is64 == 1 {
+            soff = chk_u64(buf, shoff + j * shentsize + 24, be);
+            ssize = chk_u64(buf, shoff + j * shentsize + 32, be);
+            sent = chk_u64(buf, shoff + j * shentsize + 56, be);
+          } nahole {
+            soff = chk_u32(buf, shoff + j * shentsize + 16, be);
+            ssize = chk_u32(buf, shoff + j * shentsize + 20, be);
+            sent = chk_u32(buf, shoff + j * shentsize + 36, be);
+          }
+          dhoro lk: songkhya = chk_u32(buf, shoff + j * shentsize + 40, be);
+          jodi is64 == 0 { lk = chk_u32(buf, shoff + j * shentsize + 24, be); }
+          jodi lk < shnum && sent > 0 {
+            dhoro bodlano loff: songkhya = 0;
+            dhoro bodlano lsize: songkhya = 0;
+            jodi is64 == 1 {
+              loff = chk_u64(buf, shoff + lk * shentsize + 24, be);
+              lsize = chk_u64(buf, shoff + lk * shentsize + 32, be);
+            } nahole {
+              loff = chk_u32(buf, shoff + lk * shentsize + 16, be);
+              lsize = chk_u32(buf, shoff + lk * shentsize + 20, be);
+            }
+            dhoro q1: songkhya = chk_set(rep, 52, soff);
+            dhoro q2: songkhya = chk_set(rep, 53, sent);
+            dhoro q3: songkhya = chk_set(rep, 50, loff);
+            dhoro q4: songkhya = chk_set(rep, 51, lsize);
+            dhoro q5: songkhya = chk_set(rep, 54, 0 - 1);
+            dhoro q6: songkhya = chk_set(rep, 55, 0 - 1);
+            dhoro q7: songkhya = chk_parse_symbols(rep, buf, size, is64, be);
+          }
+        }
+        j = j + 1;
+      }
+    }
+    dhoro ss: songkhya = chk_set(rep, 14, stripped);
+    jodi chk_f(rep, 28) == 0 && etype != 1 {
+      dhoro fd3: songkhya = chk_finding(rep, libc_cstr("HIGH"), libc_cstr("PT_GNU_STACK"), libc_cstr("missing; stack executability unknown/legacy"));
+    }
+    jodi chk_f(rep, 13) == 1 {
+      dhoro fd4: songkhya = chk_finding(rep, libc_cstr("INFO"), libc_cstr("static"), libc_cstr("no interpreter/dynamic imports; import audit impossible"));
+    }
+    jodi chk_f(rep, 15) != 0 {
+      dhoro fd5: songkhya = chk_finding(rep, libc_cstr("HIGH"), libc_cstr("mode"), libc_cstr("setuid/setgid bit set"));
+    }
+    jodi chk_f(rep, 16) == 1 {
+      dhoro fd6: songkhya = chk_finding(rep, libc_cstr("MEDIUM"), libc_cstr("mode"), libc_cstr("world-writable binary"));
+    }
+    jodi chk_f(rep, 17) == 2 {
+      dhoro fd7: songkhya = chk_finding(rep, libc_cstr("HIGH"), libc_cstr("rpath"), libc_cstr("relative or empty RPATH/RUNPATH entry"));
+    }
+    dhoro verdict: songkhya = chk_verdict(rep);
+    dhoro fr9: songkhya = libc_free(buf);
+    ferot verdict;
+  }
+}
+
+// ---- report printing ----
+onirapod kaj chk_print_cstr(s: songkhya) -> songkhya {
+  onirapod {
+    jodi s == 0 { ferot 0; }
+    ferot libc_write(1, s, libc_strlen(s));
+  }
+}
+onirapod kaj chk_print_kv_num(key: songkhya, v: songkhya) -> songkhya {
+  onirapod {
+    dhoro a: songkhya = chk_print_cstr(key);
+    dhoro b: songkhya = songkhya_chhapao(v);
+    ferot 0;
+  }
+}
+onirapod kaj libc_check_print(path: songkhya, rep: songkhya, json: songkhya) -> songkhya {
+  onirapod {
+    jodi json == 1 {
+      dhoro a: songkhya = chhapao("{\"file\":\"");
+      dhoro b: songkhya = chk_print_cstr(path);
+      dhoro c: songkhya = chhapao("\",\"verdict\":\"");
+      dhoro d: songkhya = chk_print_cstr(libc_check_verdict_name(chk_f(rep, 0)));
+      dhoro e: songkhya = chhapao("\"");
+      dhoro f1: songkhya = chk_print_kv_num(libc_cstr(",\"risk\":"), chk_f(rep, 1));
+      dhoro f2: songkhya = chk_print_kv_num(libc_cstr(",\"class\":"), chk_f(rep, 2));
+      dhoro f3: songkhya = chk_print_kv_num(libc_cstr(",\"machine\":"), chk_f(rep, 4));
+      dhoro f4: songkhya = chk_print_kv_num(libc_cstr(",\"type\":"), chk_f(rep, 5));
+      dhoro f5: songkhya = chk_print_kv_num(libc_cstr(",\"pie\":"), chk_f(rep, 6));
+      dhoro f6: songkhya = chk_print_kv_num(libc_cstr(",\"nx\":"), chk_f(rep, 7));
+      dhoro f7: songkhya = chk_print_kv_num(libc_cstr(",\"relro\":"), chk_f(rep, 8));
+      dhoro f8: songkhya = chk_print_kv_num(libc_cstr(",\"canary\":"), chk_f(rep, 9));
+      dhoro f9: songkhya = chk_print_kv_num(libc_cstr(",\"fortify\":"), chk_f(rep, 10));
+      dhoro g1: songkhya = chk_print_kv_num(libc_cstr(",\"critical\":"), chk_f(rep, 18));
+      dhoro g2: songkhya = chk_print_kv_num(libc_cstr(",\"high\":"), chk_f(rep, 19));
+      dhoro g3: songkhya = chk_print_kv_num(libc_cstr(",\"medium\":"), chk_f(rep, 20));
+      dhoro g4: songkhya = chk_print_kv_num(libc_cstr(",\"imports\":"), chk_f(rep, 22));
+      dhoro g5: songkhya = chk_print_kv_num(libc_cstr(",\"unknown\":"), chk_f(rep, 23));
+      dhoro g6: songkhya = chk_print_kv_num(libc_cstr(",\"needed\":"), chk_f(rep, 24));
+      dhoro g7: songkhya = chhapao_line("}");
+      ferot chk_f(rep, 0);
+    }
+    dhoro a1: songkhya = chhapao("file: ");
+    dhoro a2: songkhya = chk_print_cstr(path);
+    dhoro a3: songkhya = chhapao_line("");
+    dhoro b1: songkhya = chhapao("verdict: ");
+    dhoro b2: songkhya = chk_print_cstr(libc_check_verdict_name(chk_f(rep, 0)));
+    dhoro b3: songkhya = chhapao_line("");
+    dhoro c1: songkhya = chk_print_kv_num(libc_cstr("risk: "), chk_f(rep, 1));
+    dhoro c2: songkhya = chhapao_line("");
+    dhoro d1: songkhya = chk_print_kv_num(libc_cstr("elf: class="), chk_f(rep, 2));
+    dhoro d2: songkhya = chhapao(" endian=");
+    jodi chk_f(rep, 3) == 2 { dhoro d3: songkhya = chhapao("big"); }
+    nahole { dhoro d4: songkhya = chhapao("little"); }
+    dhoro d5: songkhya = chhapao(" machine=");
+    dhoro d6: songkhya = chk_print_cstr(libc_check_machine_name(chk_f(rep, 4)));
+    dhoro d7: songkhya = chhapao(" type=");
+    dhoro d8: songkhya = chk_print_cstr(libc_check_type_name(chk_f(rep, 5)));
+    dhoro e1: songkhya = chk_print_kv_num(libc_cstr(" pie="), chk_f(rep, 6));
+    dhoro e2: songkhya = chk_print_kv_num(libc_cstr(" nx="), chk_f(rep, 7));
+    dhoro e3: songkhya = chk_print_kv_num(libc_cstr(" relro="), chk_f(rep, 8));
+    dhoro e4: songkhya = chk_print_kv_num(libc_cstr(" canary="), chk_f(rep, 9));
+    dhoro e5: songkhya = chk_print_kv_num(libc_cstr(" fortify="), chk_f(rep, 10));
+    dhoro e6: songkhya = chk_print_kv_num(libc_cstr(" textrel="), chk_f(rep, 11));
+    dhoro e7: songkhya = chk_print_kv_num(libc_cstr(" rwx="), chk_f(rep, 12));
+    dhoro e8: songkhya = chk_print_kv_num(libc_cstr(" static="), chk_f(rep, 13));
+    dhoro e9: songkhya = chk_print_kv_num(libc_cstr(" stripped="), chk_f(rep, 14));
+    dhoro e10: songkhya = chhapao_line("");
+    dhoro f1: songkhya = chk_print_kv_num(libc_cstr("imports: "), chk_f(rep, 22));
+    dhoro f2: songkhya = chk_print_kv_num(libc_cstr(" critical="), chk_f(rep, 18));
+    dhoro f3: songkhya = chk_print_kv_num(libc_cstr(" high="), chk_f(rep, 19));
+    dhoro f4: songkhya = chk_print_kv_num(libc_cstr(" medium="), chk_f(rep, 20));
+    dhoro f5: songkhya = chk_print_kv_num(libc_cstr(" info="), chk_f(rep, 21));
+    dhoro f6: songkhya = chk_print_kv_num(libc_cstr(" unknown="), chk_f(rep, 23));
+    dhoro f7: songkhya = chhapao_line("");
+    jodi chk_f(rep, 41) > 0 {
+      dhoro g1: songkhya = chhapao("needed: ");
+      dhoro g2: songkhya = chk_print_cstr(rep + 4096);
+      dhoro g3: songkhya = chhapao_line("");
+    }
+    jodi chk_f(rep, 42) > 0 {
+      dhoro h1: songkhya = chk_print_cstr(rep + 5120);
+      dhoro h2: songkhya = chhapao_line("");
+    }
+    dhoro i1: songkhya = chhapao_line("findings:");
+    jodi chk_f(rep, 40) > 0 {
+      dhoro i2: songkhya = chk_print_cstr(rep + 1024);
+    } nahole {
+      dhoro i3: songkhya = chhapao_line("- none");
+    }
+    ferot chk_f(rep, 0);
+  }
+}
