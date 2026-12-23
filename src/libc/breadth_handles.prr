@@ -17,8 +17,14 @@ onirapod kaj libc_load64_bytes(p: songkhya, byte_off: songkhya) -> songkhya {
     dhoro bodlano place: songkhya = 1;
     dhoro bodlano i: songkhya = 0;
     jotokkhon i < 8 {
-      v = v + poro8(p, byte_off + i) * place;
-      place = place * 256;
+      dhoro bodlano byte: songkhya = poro8(p, byte_off + i);
+      // Top byte signed: a u64 with bit 63 set is a
+      // negative songkhya; unsigned accumulation would
+      // overflow-trap. place also must not multiply
+      // past 256^7 (256^8 overflows i64).
+      jodi i == 7 && byte >= 128 { byte = byte - 256; }
+      v = v + byte * place;
+      jodi i < 7 { place = place * 256; }
       i = i + 1;
     }
     ferot v;
@@ -29,8 +35,10 @@ onirapod kaj libc_store64_bytes(p: songkhya, byte_off: songkhya, v: songkhya) ->
     dhoro bodlano rest: songkhya = v;
     dhoro bodlano i: songkhya = 0;
     jotokkhon i < 8 {
-      dhoro w: songkhya = lekho8(p, byte_off + i, rest % 256);
-      rest = rest / 256;
+      dhoro bodlano byte: songkhya = rest % 256;
+      jodi byte < 0 { byte = byte + 256; }
+      dhoro w: songkhya = lekho8(p, byte_off + i, byte);
+      rest = (rest - byte) / 256;
       i = i + 1;
     }
     ferot 0;

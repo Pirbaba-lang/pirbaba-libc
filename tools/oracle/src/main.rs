@@ -656,7 +656,7 @@ fn main() {
         libc::epoll_ctl(ep, libc::EPOLL_CTL_ADD, fds[0], &mut ev);
         let mut evbuf = libc::epoll_event { events: 0, u64: 0 };
         println!("epoll_ready={}", libc::epoll_wait(ep, &mut evbuf, 1, 1000));
-        println!("epoll_data={}", evbuf.u64);
+        println!("epoll_data={}", { let d = evbuf.u64; d });
         libc::close(ep);
         let mut ws: libc::winsize = std::mem::zeroed();
         libc::ioctl(fds[0], libc::TIOCGWINSZ, &mut ws);
