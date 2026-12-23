@@ -954,7 +954,7 @@ kaj mul() -> songkhya {
     dhoro zz_errbuf: songkhya = libc_zeroed(128);
     total = total + 1; pass = pass + eq("strerror-r", libc_strerror_r(EINVAL, zz_errbuf, 128), 0);
     total = total + 1; pass = pass + gt("strerror-r-len", libc_strlen(zz_errbuf), 0);
-    total = total + 1; pass = pass + eq("strsignal-len", libc_strlen(libc_strsignal(SIGTERM)) > 0, 1);
+    total = total + 1; pass = pass + eqb("strsignal-len", libc_strlen(libc_strsignal(SIGTERM)) > 0);
     total = total + 1; pass = pass + eq("sigabbrev", libc_strcmp(libc_sigabbrev_np(SIGTERM), libc_cstr("TERM")), 0);
     total = total + 1; pass = pass + gt("sigdescr-len", libc_strlen(libc_sigdescr_np(SIGTERM)), 0);
     total = total + 1; pass = pass + eq("strtod-int", rupantor::<songkhya>(libc_strtod(libc_cstr("2.5"), 0)), 2);

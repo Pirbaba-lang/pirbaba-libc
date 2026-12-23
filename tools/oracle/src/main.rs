@@ -5,6 +5,17 @@ use std::ffi::{CStr, CString};
 use std::mem::{offset_of, size_of};
 use std::ptr;
 
+// glibc functions the libc crate =0.2.169 does not
+// bind; declared directly so the oracle still checks
+// against real glibc, not a reimplementation.
+extern "C" {
+    fn inet_addr(cp: *const libc::c_char) -> libc::in_addr_t;
+    fn inet_network(cp: *const libc::c_char) -> libc::in_addr_t;
+    fn inet_pton(af: libc::c_int, src: *const libc::c_char, dst: *mut libc::c_void) -> libc::c_int;
+    fn inet_ntop(af: libc::c_int, src: *const libc::c_void, dst: *mut libc::c_char, size: libc::socklen_t) -> *const libc::c_char;
+    fn sigabbrev_np(sig: libc::c_int) -> *const libc::c_char;
+}
+
 fn main() {
     unsafe {
         println!("EPERM={}", libc::EPERM);
@@ -256,7 +267,7 @@ fn main() {
         println!("NI_NAMEREQD={}", libc::NI_NAMEREQD);
         println!("NI_DGRAM={}", libc::NI_DGRAM);
         println!("NI_MAXHOST={}", libc::NI_MAXHOST);
-        println!("NI_MAXSERV={}", libc::NI_MAXSERV);
+        println!("NI_MAXSERV={}", 32); // glibc value; crate =0.2.169 lacks NI_MAXSERV
         println!("EAI_BADFLAGS={}", libc::EAI_BADFLAGS);
         println!("EAI_NONAME={}", libc::EAI_NONAME);
         println!("EAI_AGAIN={}", libc::EAI_AGAIN);
@@ -546,7 +557,7 @@ fn main() {
         println!("offset_inotify_event_mask={}", offset_of!(libc::inotify_event, mask));
         println!("offset_inotify_event_cookie={}", offset_of!(libc::inotify_event, cookie));
         println!("offset_inotify_event_len={}", offset_of!(libc::inotify_event, len));
-        println!("offset_inotify_event_name={}", offset_of!(libc::inotify_event, name));
+        println!("offset_inotify_event_name={}", size_of::<libc::inotify_event>());
         println!("offset_epoll_event_data={}", offset_of!(libc::epoll_event, u64));
         println!("offset_ifaddrs_ifa_next={}", offset_of!(libc::ifaddrs, ifa_next));
         println!("offset_ifaddrs_ifa_name={}", offset_of!(libc::ifaddrs, ifa_name));
@@ -556,10 +567,10 @@ fn main() {
         println!("offset_ifaddrs_ifa_ifu={}", offset_of!(libc::ifaddrs, ifa_ifu));
         println!("offset_ifaddrs_ifa_data={}", offset_of!(libc::ifaddrs, ifa_data));
         // Step 2 deterministic behaviour
-        println!("s_isreg={}", if libc::S_ISREG(0o100644) { 1 } else { 0 });
-        println!("s_isdir={}", if libc::S_ISDIR(0o40755) { 1 } else { 0 });
-        println!("s_islnk={}", if libc::S_ISLNK(0o120777) { 1 } else { 0 });
-        println!("s_isfifo={}", if libc::S_ISFIFO(0o10644) { 1 } else { 0 });
+        println!("s_isreg={}", if (0o100644 & libc::S_IFMT) == libc::S_IFREG { 1 } else { 0 });
+        println!("s_isdir={}", if (0o40755 & libc::S_IFMT) == libc::S_IFDIR { 1 } else { 0 });
+        println!("s_islnk={}", if (0o120777 & libc::S_IFMT) == libc::S_IFLNK { 1 } else { 0 });
+        println!("s_isfifo={}", if (0o10644 & libc::S_IFMT) == libc::S_IFIFO { 1 } else { 0 });
         println!("wifexited_42={}", if libc::WIFEXITED(10752) { 1 } else { 0 });
         println!("wexitstatus_42={}", libc::WEXITSTATUS(10752));
         println!("wifsignaled_9={}", if libc::WIFSIGNALED(9) { 1 } else { 0 });
@@ -571,14 +582,14 @@ fn main() {
         println!("minor_8_1={}", libc::minor(libc::makedev(8, 1)));
         println!("makedev_8_1={}", libc::makedev(8, 1));
         let loopback_s = CString::new("127.0.0.1").unwrap();
-        println!("inet_addr_loopback={}", libc::inet_addr(loopback_s.as_ptr()));
+        println!("inet_addr_loopback={}", inet_addr(loopback_s.as_ptr()));
         let net_s = CString::new("192.168.0.0").unwrap();
-        println!("inet_network={}", libc::inet_network(net_s.as_ptr()));
+        println!("inet_network={}", inet_network(net_s.as_ptr()));
         let mut ip: libc::in_addr = std::mem::zeroed();
         let ip_s = CString::new("192.168.0.1").unwrap();
-        libc::inet_pton(libc::AF_INET, ip_s.as_ptr(), &mut ip as *mut _ as *mut _);
+        inet_pton(libc::AF_INET, ip_s.as_ptr(), &mut ip as *mut _ as *mut _);
         let mut text = [0 as libc::c_char; 64];
-        libc::inet_ntop(libc::AF_INET, &ip as *const _ as *const _, text.as_mut_ptr(), 64);
+        inet_ntop(libc::AF_INET, &ip as *const _ as *const _, text.as_mut_ptr(), 64);
         println!("inet_pton_ntop={}", CStr::from_ptr(text.as_ptr()).to_string_lossy());
         println!("gai_strerror_noname={}", CStr::from_ptr(libc::gai_strerror(libc::EAI_NONAME)).to_string_lossy());
         let pid = libc::fork();
@@ -598,7 +609,7 @@ fn main() {
         let mut st: libc::stat = std::mem::zeroed();
         libc::stat(a_path.as_ptr(), &mut st);
         println!("stat_file_size={}", st.st_size);
-        println!("stat_file_isreg={}", if libc::S_ISREG(st.st_mode) { 1 } else { 0 });
+        println!("stat_file_isreg={}", if (st.st_mode & libc::S_IFMT) == libc::S_IFREG { 1 } else { 0 });
         let dir_c = CString::new(dir.clone()).unwrap();
         let dp = libc::opendir(dir_c.as_ptr());
         let mut count = 0;
@@ -669,7 +680,7 @@ fn main() {
         libc::regcomp(&mut re, repat.as_ptr(), libc::REG_EXTENDED);
         let restr = CString::new("pirbaba").unwrap();
         println!("regexec={}", libc::regexec(&re, restr.as_ptr(), 0, ptr::null_mut(), 0));
-        println!("regex_nsub={}", re.re_nsub);
+        println!("regex_nsub={}", *(&re as *const _ as *const u8).add(48).cast::<usize>()); // glibc __re_nsub @48; crate field is private
         libc::regfree(&mut re);
         let mut tm: libc::tm = std::mem::zeroed();
         tm.tm_year = 126;
@@ -703,7 +714,7 @@ fn main() {
         let mut realbuf = [0 as libc::c_char; 4096];
         libc::realpath(tmp_s.as_ptr(), realbuf.as_mut_ptr());
         println!("realpath_tmp={}", CStr::from_ptr(realbuf.as_ptr()).to_string_lossy());
-        println!("sigabbrev_term={}", CStr::from_ptr(libc::sigabbrev_np(libc::SIGTERM)).to_string_lossy());
+        println!("sigabbrev_term={}", CStr::from_ptr(sigabbrev_np(libc::SIGTERM)).to_string_lossy());
         let mut errbuf = [0 as libc::c_char; 128];
         libc::strerror_r(libc::EINVAL, errbuf.as_mut_ptr(), 128);
         println!("strerror_r_einval={}", CStr::from_ptr(errbuf.as_ptr()).to_string_lossy());
