@@ -1,0 +1,244 @@
+// pirbaba-libc internal module: sigaction
+// Step 4 (0.4.0) — sigaction family + dladdr/getauxval
+// riders, Linux x86_64 glibc. Spliced by src/lib.prr
+// after libm; names are global after splicing. Handle
+// `st` fields are not `gopon` (CL53). sigset_t /
+// siginfo_t handles and sigemptyset..sigwait already
+// landed in Step 2; this module adds the action side.
+//
+// Layouts (glibc x86_64, oracle size/offset-proven):
+//   struct sigaction (152 B): sa_handler @0,
+//     sa_mask @8 (128 B sigset_t), sa_flags @136,
+//     sa_restorer @144. glibc's sigaction() wrapper
+//     installs its own restorer when the caller leaves
+//     it NULL — the handle is zeroed, so restorer
+//     stays 0 and live handler delivery proves it.
+//   stack_t (24 B): ss_sp @0, ss_flags @8, ss_size @16.
+//   Dl_info (32 B): dli_fname @0, dli_fbase @8,
+//     dli_sname @16, dli_saddr @24.
+// The C struct and function share the name sigaction,
+// so the handle is sigaction_buf (LC12).
+//
+// Handler mechanism (LC5 bridge, Step 3 trampoline
+// shape): glibc calls a bare C code pointer; a
+// Pirbaba fn value is fat code+env. One trampoline
+// per form + one global dispatch slot each:
+//   libc_sigaction_set_handler_fn(act, f) — plain
+//     form, f: kaj(songkhya) -> songkhya gets signo.
+//   libc_sigaction_set_siginfo_fn(act, f) — sets
+//     SA_SIGINFO, f gets the siginfo_t pointer word
+//     (read it with libc_siginfo_* accessors).
+// Raw-word forms take any C address (SIG_DFL/SIG_IGN
+// or fn_addr of a plain Pirbaba fn). Limits: the
+// slot is global, so two signals cannot hold two
+// different closure handlers at once (LC15 shape);
+// the closure env must outlive the installation;
+// handler bodies run in async-signal context — only
+// async-signal-safe work is sound there (write() to
+// a self-pipe, store to a word). Allocation, locks,
+// Pirbaba std IO and panic inside a handler are
+// undefined; the tests only bump counters and write
+// one byte to a pipe. ucontext_t/mcontext_t are
+// MISSING (huge arch layout, no clean subset).
+//
+// Constants: LC14 — zero new `sthir` (500/512 kept,
+// 12 headroom). SA_NODEFER/SA_RESETHAND/SS_*/SI_*/
+// CLD_*/AT_* auxv values are const-fns, oracle-
+// diffed. SA_NOCLDSTOP/SA_NOCLDWAIT/SA_SIGINFO/
+// SA_ONSTACK/SA_RESTART and SIG_BLOCK/UNBLOCK/
+// SETMASK are Step 2 `sthir` already.
+
+prokashyo prokar sighandler_t = songkhya;
+prokashyo prokar sig_atomic_t = songkhya32;
+kathamo sigaction_buf { st: songkhya }
+kathamo stack_t { st: songkhya }
+kathamo Dl_info { st: songkhya }
+kaj libc_sigaction_size() -> songkhya { ferot 152; }
+kaj libc_stack_size() -> songkhya { ferot 24; }
+kaj libc_dl_info_size() -> songkhya { ferot 32; }
+
+// ---- const-fns (LC14: no new sthir) ----
+kaj SA_NODEFER() -> songkhya { ferot 1073741824; }
+kaj SA_RESETHAND() -> songkhya { ferot 0 - 2147483648; }
+kaj SA_RESTORER() -> songkhya { ferot 67108864; }
+kaj SS_ONSTACK() -> songkhya { ferot 1; }
+kaj SS_DISABLE() -> songkhya { ferot 2; }
+kaj SS_AUTODISARM() -> songkhya { ferot 0 - 2147483648; }
+kaj SI_USER() -> songkhya { ferot 0; }
+kaj SI_KERNEL() -> songkhya { ferot 128; }
+kaj SI_QUEUE() -> songkhya { ferot 0 - 1; }
+kaj SI_TIMER() -> songkhya { ferot 0 - 2; }
+kaj SI_MESGQ() -> songkhya { ferot 0 - 3; }
+kaj SI_ASYNCIO() -> songkhya { ferot 0 - 4; }
+kaj SI_SIGIO() -> songkhya { ferot 0 - 5; }
+kaj SI_TKILL() -> songkhya { ferot 0 - 6; }
+kaj CLD_EXITED() -> songkhya { ferot 1; }
+kaj CLD_KILLED() -> songkhya { ferot 2; }
+kaj CLD_DUMPED() -> songkhya { ferot 3; }
+kaj CLD_TRAPPED() -> songkhya { ferot 4; }
+kaj CLD_STOPPED() -> songkhya { ferot 5; }
+kaj CLD_CONTINUED() -> songkhya { ferot 6; }
+kaj RTLD_DL_SYMENT() -> songkhya { ferot 1; }
+kaj RTLD_DL_LINKMAP() -> songkhya { ferot 2; }
+// getauxval AT_* (AT_PAGESZ/AT_RANDOM/AT_EXECFN are
+// Step 2 sthir; the rest are const-fns here)
+kaj AT_NULL() -> songkhya { ferot 0; }
+kaj AT_IGNORE() -> songkhya { ferot 1; }
+kaj AT_EXECFD() -> songkhya { ferot 2; }
+kaj AT_PHDR() -> songkhya { ferot 3; }
+kaj AT_PHENT() -> songkhya { ferot 4; }
+kaj AT_PHNUM() -> songkhya { ferot 5; }
+kaj AT_BASE() -> songkhya { ferot 7; }
+kaj AT_FLAGS() -> songkhya { ferot 8; }
+kaj AT_ENTRY() -> songkhya { ferot 9; }
+kaj AT_NOTELF() -> songkhya { ferot 10; }
+kaj AT_UID() -> songkhya { ferot 11; }
+kaj AT_EUID() -> songkhya { ferot 12; }
+kaj AT_GID() -> songkhya { ferot 13; }
+kaj AT_EGID() -> songkhya { ferot 14; }
+kaj AT_PLATFORM() -> songkhya { ferot 15; }
+kaj AT_HWCAP() -> songkhya { ferot 16; }
+kaj AT_CLKTCK() -> songkhya { ferot 17; }
+kaj AT_FPUCW() -> songkhya { ferot 18; }
+kaj AT_SECURE() -> songkhya { ferot 23; }
+kaj AT_BASE_PLATFORM() -> songkhya { ferot 24; }
+kaj AT_HWCAP2() -> songkhya { ferot 26; }
+kaj AT_SYSINFO() -> songkhya { ferot 32; }
+kaj AT_SYSINFO_EHDR() -> songkhya { ferot 33; }
+
+// ---- extern "C" bindings ----
+bahir "C" {
+  kaj sigaction(signum: c_int, act: songkhya, oldact: songkhya) -> c_int;
+  kaj sigwaitinfo(set: songkhya, info: songkhya) -> c_int;
+  kaj sigtimedwait(set: songkhya, info: songkhya, timeout: songkhya) -> c_int;
+  kaj sigqueue(pid: c_int, sig: c_int, value: songkhya) -> c_int;
+  kaj pthread_sigqueue(thread: songkhya, sig: c_int, value: songkhya) -> c_int;
+  kaj sigaltstack(ss: songkhya, oss: songkhya) -> c_int;
+  kaj psiginfo(info: songkhya, msg: *sthir osongkhya8) -> songkhya;
+  kaj siginterrupt(sig: c_int, flag: c_int) -> c_int;
+  kaj sighold(sig: c_int) -> c_int;
+  kaj sigrelse(sig: c_int) -> c_int;
+  kaj sigignore(sig: c_int) -> c_int;
+  kaj sigpause(sig: c_int) -> c_int;
+  kaj dladdr(addr: songkhya, info: songkhya) -> c_int;
+  kaj dladdr1(addr: songkhya, info: songkhya, extra: songkhya, flags: c_int) -> c_int;
+}
+
+// ---- word wrappers ----
+onirapod kaj libc_sigaction(signum: songkhya, act: songkhya, oldact: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigaction(rupantor::<songkhya32>(signum), act, oldact)); } }
+onirapod kaj libc_sigwaitinfo(set: songkhya, info: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigwaitinfo(set, info)); } }
+onirapod kaj libc_sigtimedwait(set: songkhya, info: songkhya, timeout: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigtimedwait(set, info, timeout)); } }
+onirapod kaj libc_sigqueue(pid: songkhya, sig: songkhya, value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigqueue(rupantor::<songkhya32>(pid), rupantor::<songkhya32>(sig), value)); } }
+onirapod kaj libc_pthread_sigqueue(thread: songkhya, sig: songkhya, value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_sigqueue(thread, rupantor::<songkhya32>(sig), value)); } }
+onirapod kaj libc_sigaltstack(ss: songkhya, oss: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigaltstack(ss, oss)); } }
+onirapod kaj libc_psiginfo(info: songkhya, msg: songkhya) -> songkhya { onirapod { ferot psiginfo(info, rupantor::<*sthir osongkhya8>(msg)); } }
+onirapod kaj libc_siginterrupt(sig: songkhya, flag: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(siginterrupt(rupantor::<songkhya32>(sig), rupantor::<songkhya32>(flag))); } }
+onirapod kaj libc_sighold(sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sighold(rupantor::<songkhya32>(sig))); } }
+onirapod kaj libc_sigrelse(sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigrelse(rupantor::<songkhya32>(sig))); } }
+onirapod kaj libc_sigignore(sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigignore(rupantor::<songkhya32>(sig))); } }
+onirapod kaj libc_sigpause(sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sigpause(rupantor::<songkhya32>(sig))); } }
+onirapod kaj libc_dladdr(addr: songkhya, info: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(dladdr(addr, info)); } }
+onirapod kaj libc_dladdr1(addr: songkhya, info: songkhya, extra: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(dladdr1(addr, info, extra, rupantor::<songkhya32>(flags))); } }
+
+// ---- sigaction_buf handle + accessors ----
+onirapod kaj libc_sigaction_new() -> sigaction_buf { onirapod { ferot sigaction_buf { st: libc_zeroed(152) }; } }
+onirapod kaj libc_sigaction_ptr(p: &sigaction_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_sigaction_free(p: &sigaction_buf) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_sigaction_handler(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_sigaction_set_handler(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 0, v); } }
+kaj libc_sigaction_mask(p: songkhya) -> songkhya { ferot p + 8; }
+onirapod kaj libc_sigaction_flags(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 136); } }
+onirapod kaj libc_sigaction_set_flags(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 136, v); } }
+onirapod kaj libc_sigaction_restorer(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 144); } }
+onirapod kaj libc_sigaction_set_restorer(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 144, v); } }
+
+// ---- stack_t handle + accessors ----
+onirapod kaj libc_stack_new() -> stack_t { onirapod { ferot stack_t { st: libc_zeroed(24) }; } }
+onirapod kaj libc_stack_ptr(p: &stack_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_stack_free(p: &stack_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_stack_sp(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_stack_set_sp(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 0, v); } }
+onirapod kaj libc_stack_flags(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 8); } }
+onirapod kaj libc_stack_set_flags(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 8, v); } }
+onirapod kaj libc_stack_size_at(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_stack_set_size(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 16, v); } }
+
+// ---- Dl_info handle + accessors ----
+onirapod kaj libc_dl_info_new() -> Dl_info { onirapod { ferot Dl_info { st: libc_zeroed(32) }; } }
+onirapod kaj libc_dl_info_ptr(p: &Dl_info) -> songkhya { ferot p.st; }
+onirapod kaj libc_dl_info_free(p: &Dl_info) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_dl_info_fname(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_dl_info_fbase(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_dl_info_sname(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_dl_info_saddr(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
+
+// ---- siginfo_t extra accessors (union arms) ----
+// Step 2 landed signo/errno/code/pid/uid/status.
+onirapod kaj libc_siginfo_value(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
+onirapod kaj libc_siginfo_addr(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_siginfo_utime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 32); } }
+onirapod kaj libc_siginfo_stime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 40); } }
+onirapod kaj libc_siginfo_band(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_siginfo_fd(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 24); } }
+onirapod kaj libc_siginfo_tid(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 16); } }
+onirapod kaj libc_siginfo_overrun(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 20); } }
+
+// ---- handler trampolines (LC5 bridge) ----
+sthayi bodlano LIBC_SIG_CODE: songkhya = 0;
+sthayi bodlano LIBC_SIG_ENV: songkhya = 0;
+sthayi bodlano LIBC_SIGINFO_CODE: songkhya = 0;
+sthayi bodlano LIBC_SIGINFO_ENV: songkhya = 0;
+onirapod kaj libc_signal_trampoline(sig: songkhya) -> songkhya {
+  onirapod { ferot thikana_dako2(LIBC_SIG_CODE, LIBC_SIG_ENV, sig); }
+}
+onirapod kaj libc_signal_trampoline_addr() -> songkhya {
+  onirapod { ferot fn_addr(libc_signal_trampoline); }
+}
+onirapod kaj libc_siginfo_trampoline(sig: songkhya, info: songkhya, ctx: songkhya) -> songkhya {
+  onirapod { ferot thikana_dako2(LIBC_SIGINFO_CODE, LIBC_SIGINFO_ENV, info); }
+}
+onirapod kaj libc_siginfo_trampoline_addr() -> songkhya {
+  onirapod { ferot fn_addr(libc_siginfo_trampoline); }
+}
+// Install Pirbaba fn f as the handler in act (plain
+// form: f receives signo). One global slot: a second
+// set_handler_fn replaces the fn for every signal
+// using the trampoline. Env must outlive install.
+onirapod kaj libc_sigaction_set_handler_fn(act: songkhya, f: kaj(songkhya) -> songkhya) -> songkhya {
+  onirapod {
+    LIBC_SIG_CODE = kaj_code(f);
+    LIBC_SIG_ENV = kaj_poribesh(f);
+    ferot libc_sigaction_set_handler(act, fn_addr(libc_signal_trampoline));
+  }
+}
+// SA_SIGINFO form: f receives the siginfo_t pointer;
+// sets SA_SIGINFO in act flags (keeps other flags).
+onirapod kaj libc_sigaction_set_siginfo_fn(act: songkhya, f: kaj(songkhya) -> songkhya) -> songkhya {
+  onirapod {
+    LIBC_SIGINFO_CODE = kaj_code(f);
+    LIBC_SIGINFO_ENV = kaj_poribesh(f);
+    dhoro fl: songkhya = libc_sigaction_set_flags(act, libc_sigaction_flags(act) | SA_SIGINFO);
+    ferot libc_sigaction_set_handler(act, fn_addr(libc_siginfo_trampoline));
+  }
+}
+// signal() with a Pirbaba fn (same global slot).
+onirapod kaj libc_signal_fn(sig: songkhya, f: kaj(songkhya) -> songkhya) -> songkhya {
+  onirapod {
+    LIBC_SIG_CODE = kaj_code(f);
+    LIBC_SIG_ENV = kaj_poribesh(f);
+    ferot libc_signal(sig, fn_addr(libc_signal_trampoline));
+  }
+}
+
+// ---- Banglish descriptive aliases (Step 4 sig) ----
+onirapod kaj libc_sanket_dhorar_bebostha(sig: songkhya, act: songkhya, oldact: songkhya) -> songkhya { onirapod { ferot libc_sigaction(sig, act, oldact); } }
+onirapod kaj libc_sanket_opekkha(set: songkhya, info: songkhya) -> songkhya { onirapod { ferot libc_sigwaitinfo(set, info); } }
+onirapod kaj libc_sanket_man_pathao(pid: songkhya, sig: songkhya, value: songkhya) -> songkhya { onirapod { ferot libc_sigqueue(pid, sig, value); } }
+onirapod kaj libc_sanket_naam(sig: songkhya) -> songkhya { onirapod { ferot libc_strsignal(sig); } }
+onirapod kaj libc_bikalpa_stack(ss: songkhya, oss: songkhya) -> songkhya { onirapod { ferot libc_sigaltstack(ss, oss); } }
+// ---- Bangla descriptive aliases (Step 4 sig) ----
+onirapod kaj লিবসি_সংকেত_ধরার_ব্যবস্থা(sig: songkhya, act: songkhya, oldact: songkhya) -> songkhya { onirapod { ferot libc_sigaction(sig, act, oldact); } }
+onirapod kaj লিবসি_সংকেত_অপেক্ষা(set: songkhya, info: songkhya) -> songkhya { onirapod { ferot libc_sigwaitinfo(set, info); } }
+onirapod kaj লিবসি_সংকেত_মান_পাঠাও(pid: songkhya, sig: songkhya, value: songkhya) -> songkhya { onirapod { ferot libc_sigqueue(pid, sig, value); } }
+onirapod kaj লিবসি_সংকেত_নাম(sig: songkhya) -> songkhya { onirapod { ferot libc_strsignal(sig); } }
+onirapod kaj লিবসি_বিকল্প_স্ট্যাক(ss: songkhya, oss: songkhya) -> songkhya { onirapod { ferot libc_sigaltstack(ss, oss); } }

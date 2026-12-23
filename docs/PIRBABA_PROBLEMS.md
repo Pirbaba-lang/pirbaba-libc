@@ -5,8 +5,10 @@ severity, workaround. Parent forwards to the Pirbaba
 creator chat; this repo never patches the compiler. All
 on released Pirbaba **0.13.1**, Step 1 (LC1-LC11,
 Linux x86_64 glibc core), Step 2 (LC12-LC14 plus
-sharpened evidence, breadth) and Step 3 (LC15-LC16
-plus sharpened LC5/LC14 evidence, pthread/sem).
+sharpened evidence, breadth), Step 3 (LC15-LC16
+plus sharpened LC5/LC14 evidence, pthread/sem) and
+Step 4 (LC17-LC18 plus sharpened LC5/LC14/LC15
+evidence, libm + sigaction).
 Only limitations actually faced while writing this
 copy are logged.
 
@@ -487,3 +489,86 @@ not usable as a static.
 Fix: const byte-array/struct values + static storage
 for them, or an extern-static form (LC9) that can
 name the initializer pattern.
+
+## LC17 — No long double type / FFI spelling (libm *l family)
+
+Severity: medium. Repro (Step 4):
+
+```pirbaba
+bahir "C" { kaj sqrtl(x: ???) -> ???; }
+// x86_64 long double is x87 80-bit in a 16-byte
+// slot, passed/returned on the x87 stack — Pirbaba
+// has doshomik32/doshomik64 only, no 80-bit type,
+// no FFI spelling, no literal form.
+```
+
+Expected: a `doshomik80`-class type (or an opaque
+16-byte FFI slot type) so the libm `*l` family
+(`sinl`, `sqrtl`, `powl`, `fabsl`, `strtold`, ...)
+and `printf %Lf`-adjacent surface can be bound like
+the f32/f64 families. Actual: no type exists; the
+whole `*l` family is unbindable. Faced writing
+Step 4 libm: f64 (124 externs incl. f32 twins and
+fenv) bound and bit-proven, `*l` left MISSING in
+docs/PARITY.md rather than faked through f64
+(which would silently change precision/semantics).
+Workaround: none; consumers needing long double
+cannot use this copy for it.
+Fix: an 80-bit float type with SysV x87 FFI
+(arg/return via x87 stack per psABI), literals,
+bitcast to/from a 16-byte slot, and classification
+helpers — or at minimum an opaque slot type so
+values can round-trip through C untouched.
+
+## LC18 — Dependency manifest `link` propagation undocumented
+
+Severity: low. Repro (Step 4):
+
+```toml
+# pirbaba-libc/pirbaba.toml (library)
+link = "-lm"
+# examples/consumer/pirbaba.toml: no link flag.
+# Does the consumer build inherit -lm from the
+# dependency manifest? LANGUAGE.md section 9
+# documents manifest `link` for the package being
+# built, and is silent on dependencies.
+```
+
+Expected: documented semantics — either dependency
+link flags propagate to the final binary (like
+Cargo `links`/rustc-link-lib), or they do not and
+every consumer must repeat them. Actual: unknown
+from the docs; and on glibc >= 2.34 libm is merged
+into libc, so the Step 4 consumer proof passes
+either way and cannot distinguish the two semantics
+on a current runner. Faced adding libm: demo/cases/
+dump manifests carry `link = "-lm"` explicitly, the
+library manifest declares it, consumer deliberately
+omits it — but that only proves the merged-glibc
+path, not propagation.
+Workaround: explicit link flag in every first-party
+binary manifest; consumers on old glibc told in
+docs/API.md to add `link = "-lm"` themselves.
+Fix: document + implement dependency link-flag
+propagation (deduplicated, ordered after objects),
+with a test that fails when the flag is dropped.
+
+Step 4 sharpened evidence: LC5 — the trampoline
+bridge now also carries signal handlers (plain and
+SA_SIGINFO forms, capturing closure proven live);
+the fn_addr C-ABI contract ask from Step 3 now
+covers async-signal context too (handler runs with
+the signal masked, on an alternate stack under
+SA_ONSTACK — both live-proven — but nothing in the
+language states what a Pirbaba fn may safely do
+there: allocation/locks/panic in a handler are
+undefined by silence). LC14 — const-fns grew
+29 -> 109 (M_*/FP_*/FE_*/SA_*/SS_*/SI_*/CLD_*/AT_*);
+the API now has three kinds of "constant" (sthir,
+songkhya const-fn, doshomik64 const-fn) and M_PI()
+cannot be used where a compile-time float constant
+is required. LC15 — signal handler dispatch is the
+same single-global-slot shape as once/destructor:
+two signals cannot hold two different closure
+handlers at once, and env lifetime vs installation
+is unchecked.

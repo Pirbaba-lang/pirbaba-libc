@@ -2,9 +2,12 @@ byabohar io;
 byabohar libc;
 // Consumer proof: a downstream program using pirbaba-libc
 // as a path dependency (strlen + errno + clock +
-// getaddrinfo numeric + pthread create/join).
+// getaddrinfo numeric + pthread create/join + libm
+// sqrt). This manifest deliberately carries NO link
+// flag: libm symbols resolve via the library's
+// link = "-lm" and/or glibc >= 2.34's merged libm.
 // Expected output:
-// consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42
+// consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5
 kaj consumer_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
 kaj mul() -> songkhya {
   onirapod {
@@ -48,6 +51,9 @@ kaj mul() -> songkhya {
     dhoro tj: songkhya = লিবসি_সুতা_যোগ(libc_word(tid, 0), retval);
     dhoro h2: songkhya = chhapao(" thread=");
     dhoro h3: songkhya = songkhya_chhapao(libc_word(retval, 0));
+    dhoro sq: doshomik64 = লিবসি_বর্গমূল(25.0);
+    dhoro h4: songkhya = chhapao(" sqrt=");
+    dhoro h5: songkhya = songkhya_chhapao(rupantor::<songkhya>(sq));
     dhoro h: songkhya = chhapao_line("");
   }
   ferot 0;

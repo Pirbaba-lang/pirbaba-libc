@@ -1,6 +1,6 @@
 byabohar io;
 byabohar libc;
-// In-binary cases for pirbaba-libc Step 1+2+3. Prints
+// In-binary cases for pirbaba-libc Step 1+2+3+4. Prints
 // PASS n/n, exit 0 only when every case passes. All
 // checks call real glibc through the bindings.
 kaj eq(name: &lekha, got: songkhya, want: songkhya) -> songkhya {
@@ -181,6 +181,39 @@ kaj pt_self_check(block: songkhya) -> songkhya {
     }
     ferot 0;
   }
+}
+// ---- Step 4 signal handlers (async-signal context:
+// only counter stores + one write() to a self-pipe) ----
+sthayi bodlano SG_COUNT: songkhya = 0;
+sthayi bodlano SG_LAST: songkhya = 0;
+sthayi bodlano SG_PIPE_W: songkhya = 0;
+sthayi bodlano SG_BYTE: songkhya = 0;
+sthayi bodlano SG_INFO_SIGNO: songkhya = 0;
+sthayi bodlano SG_INFO_CODE: songkhya = 0;
+sthayi bodlano SG_INFO_VALUE: songkhya = 0;
+sthayi bodlano SG_INFO_PID: songkhya = 0;
+kaj sg_handler(sig: songkhya) -> songkhya {
+  onirapod {
+    SG_COUNT = SG_COUNT + 1;
+    SG_LAST = sig;
+    jodi SG_PIPE_W > 0 {
+      dhoro w: songkhya = libc_write(SG_PIPE_W, SG_BYTE, 1);
+    }
+  }
+  ferot 0;
+}
+kaj sg_info_handler(info: songkhya) -> songkhya {
+  onirapod {
+    SG_COUNT = SG_COUNT + 1;
+    SG_INFO_SIGNO = libc_siginfo_signo(info);
+    SG_INFO_CODE = libc_siginfo_code(info);
+    SG_INFO_VALUE = libc_siginfo_value(info);
+    SG_INFO_PID = libc_siginfo_pid(info);
+    jodi SG_PIPE_W > 0 {
+      dhoro w: songkhya = libc_write(SG_PIPE_W, SG_BYTE, 1);
+    }
+  }
+  ferot 0;
 }
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
@@ -1756,6 +1789,267 @@ kaj mul() -> songkhya {
     dhoro pt_aj: songkhya = লিবসি_সুতা_যোগ(libc_word(pt_tid, 0), pt_retval);
     total = total + 1; pass = pass + eq("alias-step3-join-retval", libc_word(pt_retval, 0), 42);
     dhoro pt_amf: songkhya = libc_pthread_mutex_free(&pt_amutex);
+    // ---- Step 4: libm exact identities + classification ----
+    total = total + 1; pass = pass + eq("sqrt4", rupantor::<songkhya>(libc_sqrt(4.0)), 2);
+    total = total + 1; pass = pass + eq("sin0-bits", libc_f64_bits(libc_sin(0.0)), 0);
+    total = total + 1; pass = pass + eq("cos0", rupantor::<songkhya>(libc_cos(0.0)), 1);
+    total = total + 1; pass = pass + eq("hypot34", rupantor::<songkhya>(libc_hypot(3.0, 4.0)), 5);
+    total = total + 1; pass = pass + eq("pow2-10", rupantor::<songkhya>(libc_pow(2.0, 10.0)), 1024);
+    total = total + 1; pass = pass + eq("exp0", rupantor::<songkhya>(libc_exp(0.0)), 1);
+    total = total + 1; pass = pass + eq("log1-bits", libc_f64_bits(libc_log(1.0)), 0);
+    total = total + 1; pass = pass + eq("ceil-edge", rupantor::<songkhya>(libc_ceil(2.0)), 2);
+    total = total + 1; pass = pass + eq("ceil-up", rupantor::<songkhya>(libc_ceil(2.1)), 3);
+    total = total + 1; pass = pass + eq("floor-down", rupantor::<songkhya>(libc_floor(0.0 - 2.1)), 0 - 3);
+    total = total + 1; pass = pass + eq("trunc-neg", rupantor::<songkhya>(libc_trunc(0.0 - 2.9)), 0 - 2);
+    total = total + 1; pass = pass + eq("round-half", rupantor::<songkhya>(libc_round(2.5)), 3);
+    total = total + 1; pass = pass + eq("fabs-neg", rupantor::<songkhya>(libc_fabs(0.0 - 7.0)), 7);
+    total = total + 1; pass = pass + eq("fmax", rupantor::<songkhya>(libc_fmax(3.0, 9.0)), 9);
+    total = total + 1; pass = pass + eq("fmin", rupantor::<songkhya>(libc_fmin(3.0, 9.0)), 3);
+    total = total + 1; pass = pass + eq("copysign-sign", libc_signbit(libc_copysign(5.0, 0.0 - 1.0)), 1);
+    total = total + 1; pass = pass + eq("ldexp", rupantor::<songkhya>(libc_ldexp(1.5, 4)), 24);
+    total = total + 1; pass = pass + eq("cbrt27", rupantor::<songkhya>(libc_cbrt(27.0)), 3);
+    total = total + 1; pass = pass + eq("atan2-quad", rupantor::<songkhya>(libc_atan2(1.0, 0.0 - 1.0) * 1000.0), 2356);
+    total = total + 1; pass = pass + eq("m-pi-bits", libc_f64_bits(M_PI()), 4614256656552045848);
+    total = total + 1; pass = pass + eq("isnan-nan", libc_isnan(NAN()), 1);
+    total = total + 1; pass = pass + eq("isinf-inf", libc_isinf(INFINITY()), 1);
+    total = total + 1; pass = pass + eq("isfinite-pi", libc_isfinite(M_PI()), 1);
+    total = total + 1; pass = pass + eq("fpclassify-zero", libc_fpclassify(0.0), FP_ZERO());
+    total = total + 1; pass = pass + eq("fpclassify-negzero", libc_fpclassify(libc_bits_f64(0 - 9223372036854775807 - 1)), FP_ZERO());
+    total = total + 1; pass = pass + eq("fpclassify-subnormal", libc_fpclassify(libc_bits_f64(1)), FP_SUBNORMAL());
+    total = total + 1; pass = pass + eq("fpclassify-normal", libc_fpclassify(1.5), FP_NORMAL());
+    total = total + 1; pass = pass + eq("signbit-negzero", libc_signbit(libc_bits_f64(0 - 9223372036854775807 - 1)), 1);
+    total = total + 1; pass = pass + eq("finite-inf", libc_finite(INFINITY()), 0);
+    dhoro lm_exp_out: songkhya = libc_zeroed(8);
+    dhoro lm_frac: doshomik64 = libc_frexp(12.0, lm_exp_out);
+    total = total + 1; pass = pass + eq("frexp-exp", libc_load_i32(lm_exp_out, 0), 4);
+    total = total + 1; pass = pass + eq("frexp-frac", rupantor::<songkhya>(lm_frac * 4.0), 3);
+    dhoro lm_int_out: songkhya = libc_zeroed(8);
+    dhoro lm_modf_frac: doshomik64 = libc_modf(3.75, lm_int_out);
+    total = total + 1; pass = pass + eq("modf-int", rupantor::<songkhya>(libc_bits_f64(libc_word(lm_int_out, 0))), 3);
+    total = total + 1; pass = pass + eq("modf-frac", rupantor::<songkhya>(lm_modf_frac * 4.0), 3);
+    // f32 twins (result bound to local in wrapper, RT5)
+    dhoro lm_sqrtf: doshomik32 = libc_sqrtf(9.0);
+    total = total + 1; pass = pass + eq("sqrtf9", rupantor::<songkhya>(lm_sqrtf), 3);
+    dhoro lm_powf: doshomik32 = libc_powf(2.0, 8.0);
+    total = total + 1; pass = pass + eq("powf2-8", rupantor::<songkhya>(lm_powf), 256);
+    dhoro lm_sinf0: doshomik32 = libc_sinf(0.0);
+    total = total + 1; pass = pass + eq("sinf0-bits", libc_f32_bits(lm_sinf0), 0);
+    total = total + 1; pass = pass + eq("isnanf", libc_isnanf(libc_bits_f32(2143289344)), 1);
+    total = total + 1; pass = pass + eq("fpclassifyf-subnormal", libc_fpclassifyf(libc_bits_f32(1)), FP_SUBNORMAL());
+    // errno + FE flags on domain/pole/overflow
+    dhoro lm_clr: songkhya = libc_feclearexcept(FE_ALL_EXCEPT());
+    dhoro lm_se0: songkhya = libc_set_errno(0);
+    dhoro lm_sqrt_neg: doshomik64 = libc_sqrt(0.0 - 1.0);
+    total = total + 1; pass = pass + eq("sqrt-neg-isnan", libc_isnan(lm_sqrt_neg), 1);
+    total = total + 1; pass = pass + eq("sqrt-neg-errno", libc_errno(), EDOM);
+    total = total + 1; pass = pass + eqb("sqrt-neg-fe-invalid", libc_fetestexcept(FE_INVALID()) != 0);
+    dhoro lm_clr2: songkhya = libc_feclearexcept(FE_ALL_EXCEPT());
+    dhoro lm_se1: songkhya = libc_set_errno(0);
+    dhoro lm_log0: doshomik64 = libc_log(0.0);
+    total = total + 1; pass = pass + eq("log0-isinf", libc_isinf(lm_log0), 1);
+    total = total + 1; pass = pass + eq("log0-errno", libc_errno(), ERANGE);
+    total = total + 1; pass = pass + eqb("log0-fe-divbyzero", libc_fetestexcept(FE_DIVBYZERO()) != 0);
+    dhoro lm_clr3: songkhya = libc_feclearexcept(FE_ALL_EXCEPT());
+    dhoro lm_pow_big: doshomik64 = libc_pow(10.0, 400.0);
+    total = total + 1; pass = pass + eq("pow-overflow-isinf", libc_isinf(lm_pow_big), 1);
+    total = total + 1; pass = pass + eqb("pow-overflow-fe", libc_fetestexcept(FE_OVERFLOW()) != 0);
+    // fenv rounding modes + env save/restore
+    total = total + 1; pass = pass + eq("fegetround-default", libc_fegetround(), FE_TONEAREST());
+    total = total + 1; pass = pass + eq("fesetround-down", libc_fesetround(FE_DOWNWARD()), 0);
+    total = total + 1; pass = pass + eq("rint-downward", rupantor::<songkhya>(libc_rint(2.9)), 2);
+    total = total + 1; pass = pass + eq("fesetround-up", libc_fesetround(FE_UPWARD()), 0);
+    total = total + 1; pass = pass + eq("rint-upward", rupantor::<songkhya>(libc_rint(2.1)), 3);
+    dhoro lm_restore_round: songkhya = libc_fesetround(FE_TONEAREST());
+    dhoro bodlano lm_env: fenv_t = libc_fenv_new();
+    dhoro lm_envp: songkhya = libc_fenv_ptr(&lm_env);
+    total = total + 1; pass = pass + eq("fegetenv", libc_fegetenv(lm_envp), 0);
+    dhoro lm_raise: songkhya = libc_feraiseexcept(FE_INEXACT());
+    total = total + 1; pass = pass + eqb("feraiseexcept-inexact", libc_fetestexcept(FE_INEXACT()) != 0);
+    total = total + 1; pass = pass + eq("fesetenv", libc_fesetenv(lm_envp), 0);
+    total = total + 1; pass = pass + eq("fesetenv-clears", libc_fetestexcept(FE_INEXACT()), 0);
+    dhoro lm_envf: songkhya = libc_fenv_free(&lm_env);
+    total = total + 1; pass = pass + eq("fenv-size", libc_fenv_size(), 32);
+    // Step 4 libm aliases
+    total = total + 1; pass = pass + eq("alias-libm-banglish", rupantor::<songkhya>(libc_borgomul(16.0)), 4);
+    total = total + 1; pass = pass + eq("alias-libm-bangla", rupantor::<songkhya>(লিবসি_বর্গমূল(25.0)), 5);
+    // ---- Step 4: sigaction family ----
+    dhoro sg_fds: songkhya = libc_zeroed(8);
+    dhoro sg_pipe_rc: songkhya = libc_pipe(sg_fds);
+    dhoro sg_rfd: songkhya = libc_load_i32(sg_fds, 0);
+    dhoro sg_wfd: songkhya = libc_load_i32(sg_fds, 4);
+    dhoro sg_bytebuf: songkhya = libc_zeroed(1);
+    dhoro sg_byte_set: songkhya = libc_set_byte(sg_bytebuf, 0, 120);
+    onirapod { SG_PIPE_W = sg_wfd; SG_BYTE = sg_bytebuf; SG_COUNT = 0; SG_LAST = 0; }
+    dhoro bodlano sg_act: sigaction_buf = libc_sigaction_new();
+    dhoro sg_actp: songkhya = libc_sigaction_ptr(&sg_act);
+    dhoro bodlano sg_old: sigaction_buf = libc_sigaction_new();
+    dhoro sg_oldp: songkhya = libc_sigaction_ptr(&sg_old);
+    dhoro sg_seth: songkhya = libc_sigaction_set_handler_fn(sg_actp, sg_handler);
+    dhoro sg_setfl: songkhya = libc_sigaction_set_flags(sg_actp, SA_RESTART);
+    total = total + 1; pass = pass + eq("sigaction-install", libc_sigaction(SIGUSR1, sg_actp, sg_oldp), 0);
+    total = total + 1; pass = pass + eq("sigaction-old-handler", libc_sigaction_handler(sg_oldp), SIG_DFL);
+    dhoro sg_raise1: songkhya = libc_raise(SIGUSR1);
+    dhoro sg_rbuf: songkhya = libc_zeroed(8);
+    dhoro sg_read1: songkhya = libc_read(sg_rfd, sg_rbuf, 1);
+    total = total + 1; pass = pass + eq("handler-count-1", SG_COUNT, 1);
+    total = total + 1; pass = pass + eq("handler-signo", SG_LAST, SIGUSR1);
+    total = total + 1; pass = pass + eq("handler-pipe-byte", libc_byte(sg_rbuf, 0), 120);
+    dhoro sg_raise2: songkhya = libc_raise(SIGUSR1);
+    dhoro sg_read2: songkhya = libc_read(sg_rfd, sg_rbuf, 1);
+    total = total + 1; pass = pass + eq("handler-count-2", SG_COUNT, 2);
+    // query current action: handler is the trampoline
+    dhoro sg_query: songkhya = libc_sigaction(SIGUSR1, 0, sg_oldp);
+    total = total + 1; pass = pass + eq("sigaction-query-handler", libc_sigaction_handler(sg_oldp), libc_signal_trampoline_addr());
+    total = total + 1; pass = pass + eq("sigaction-query-flags", libc_sigaction_flags(sg_oldp) & SA_RESTART, SA_RESTART);
+    // capturing closure handler (env outlives install)
+    dhoro sg_base: songkhya = 100;
+    dhoro sg_closure: kaj(songkhya) -> songkhya = |sig: songkhya| -> songkhya { onirapod { SG_COUNT = SG_COUNT + 1; SG_LAST = sig + sg_base; } ferot 0; };
+    dhoro sg_seth2: songkhya = libc_sigaction_set_handler_fn(sg_actp, sg_closure);
+    dhoro sg_install2: songkhya = libc_sigaction(SIGUSR1, sg_actp, 0);
+    dhoro sg_raise3: songkhya = libc_raise(SIGUSR1);
+    total = total + 1; pass = pass + eq("handler-closure-count", SG_COUNT, 3);
+    total = total + 1; pass = pass + eq("handler-closure-capture", SG_LAST, SIGUSR1 + 100);
+    // restore plain handler for the rest
+    dhoro sg_seth3: songkhya = libc_sigaction_set_handler_fn(sg_actp, sg_handler);
+    dhoro sg_install3: songkhya = libc_sigaction(SIGUSR1, sg_actp, 0);
+    // blocked signal: pending, then delivered on unblock
+    dhoro bodlano sg_set: sigset_t = libc_sigset_new();
+    dhoro sg_setp: songkhya = libc_sigset_ptr(&sg_set);
+    dhoro sg_e1: songkhya = libc_sigemptyset(sg_setp);
+    dhoro sg_a1: songkhya = libc_sigaddset(sg_setp, SIGUSR1);
+    total = total + 1; pass = pass + eq("sigprocmask-block", libc_sigprocmask(SIG_BLOCK, sg_setp, 0), 0);
+    dhoro sg_raise4: songkhya = libc_raise(SIGUSR1);
+    total = total + 1; pass = pass + eq("blocked-not-delivered", SG_COUNT, 3);
+    dhoro bodlano sg_pend: sigset_t = libc_sigset_new();
+    dhoro sg_pendp: songkhya = libc_sigset_ptr(&sg_pend);
+    dhoro sg_pend_rc: songkhya = libc_sigpending(sg_pendp);
+    total = total + 1; pass = pass + eq("sigpending-usr1", libc_sigismember(sg_pendp, SIGUSR1), 1);
+    total = total + 1; pass = pass + eq("sigprocmask-unblock", libc_sigprocmask(SIG_UNBLOCK, sg_setp, 0), 0);
+    dhoro sg_read3: songkhya = libc_read(sg_rfd, sg_rbuf, 1);
+    total = total + 1; pass = pass + eq("unblocked-delivered", SG_COUNT, 4);
+    // sigwait synchronous receipt (SIGUSR2 blocked)
+    dhoro sg_e2: songkhya = libc_sigemptyset(sg_setp);
+    dhoro sg_a2: songkhya = libc_sigaddset(sg_setp, SIGUSR2);
+    dhoro sg_block2: songkhya = libc_sigprocmask(SIG_BLOCK, sg_setp, 0);
+    dhoro sg_raise5: songkhya = libc_raise(SIGUSR2);
+    dhoro sg_sig_out: songkhya = libc_zeroed(8);
+    total = total + 1; pass = pass + eq("sigwait-rc", libc_sigwait(sg_setp, sg_sig_out), 0);
+    total = total + 1; pass = pass + eq("sigwait-signo", libc_load_i32(sg_sig_out, 0), SIGUSR2);
+    // sigqueue + sigwaitinfo: value round-trips
+    dhoro sg_q1: songkhya = libc_sigqueue(libc_getpid(), SIGUSR2, 4242);
+    dhoro bodlano sg_info: siginfo_t = libc_siginfo_new();
+    dhoro sg_infop: songkhya = libc_siginfo_ptr(&sg_info);
+    total = total + 1; pass = pass + eq("sigwaitinfo-signo", libc_sigwaitinfo(sg_setp, sg_infop), SIGUSR2);
+    total = total + 1; pass = pass + eq("sigwaitinfo-code", libc_siginfo_code(sg_infop), SI_QUEUE());
+    total = total + 1; pass = pass + eq("sigwaitinfo-value", libc_siginfo_value(sg_infop), 4242);
+    total = total + 1; pass = pass + eq("sigwaitinfo-pid", libc_siginfo_pid(sg_infop), libc_getpid());
+    // sigtimedwait expiry: zero timeout, nothing pending
+    dhoro sg_ts0: songkhya = libc_zeroed(16);
+    dhoro sg_tw: songkhya = libc_sigtimedwait(sg_setp, sg_infop, sg_ts0);
+    total = total + 1; pass = pass + eq("sigtimedwait-timeout", sg_tw, 0 - 1);
+    total = total + 1; pass = pass + eq("sigtimedwait-errno", libc_errno(), EAGAIN);
+    dhoro sg_unblock2: songkhya = libc_sigprocmask(SIG_UNBLOCK, sg_setp, 0);
+    // SA_SIGINFO handler via sigqueue
+    dhoro sg_seti: songkhya = libc_sigaction_set_siginfo_fn(sg_actp, sg_info_handler);
+    total = total + 1; pass = pass + eqb("siginfo-flag-set", (libc_sigaction_flags(sg_actp) & SA_SIGINFO) != 0);
+    dhoro sg_install4: songkhya = libc_sigaction(SIGUSR2, sg_actp, 0);
+    onirapod { SG_INFO_SIGNO = 0; SG_INFO_VALUE = 0; }
+    dhoro sg_q2: songkhya = libc_sigqueue(libc_getpid(), SIGUSR2, 777);
+    dhoro sg_read4: songkhya = libc_read(sg_rfd, sg_rbuf, 1);
+    total = total + 1; pass = pass + eq("siginfo-handler-signo", SG_INFO_SIGNO, SIGUSR2);
+    total = total + 1; pass = pass + eq("siginfo-handler-code", SG_INFO_CODE, SI_QUEUE());
+    total = total + 1; pass = pass + eq("siginfo-handler-value", SG_INFO_VALUE, 777);
+    total = total + 1; pass = pass + eq("siginfo-handler-pid", SG_INFO_PID, libc_getpid());
+    // sigsuspend wakeup: block USR1, raise, suspend empty
+    dhoro sg_e3: songkhya = libc_sigemptyset(sg_setp);
+    dhoro sg_a3: songkhya = libc_sigaddset(sg_setp, SIGUSR1);
+    dhoro sg_block3: songkhya = libc_sigprocmask(SIG_BLOCK, sg_setp, 0);
+    dhoro sg_raise6: songkhya = libc_raise(SIGUSR1);
+    dhoro bodlano sg_empty: sigset_t = libc_sigset_new();
+    dhoro sg_emptyp: songkhya = libc_sigset_ptr(&sg_empty);
+    dhoro sg_e4: songkhya = libc_sigemptyset(sg_emptyp);
+    dhoro sg_susp: songkhya = libc_sigsuspend(sg_emptyp);
+    total = total + 1; pass = pass + eq("sigsuspend-rc", sg_susp, 0 - 1);
+    total = total + 1; pass = pass + eq("sigsuspend-errno", libc_errno(), EINTR);
+    dhoro sg_read5: songkhya = libc_read(sg_rfd, sg_rbuf, 1);
+    total = total + 1; pass = pass + eq("sigsuspend-delivered", SG_COUNT, 6);
+    dhoro sg_unblock3: songkhya = libc_sigprocmask(SIG_UNBLOCK, sg_setp, 0);
+    // sigaltstack + SA_ONSTACK handler
+    dhoro sg_altmem: songkhya = libc_malloc(65536);
+    dhoro bodlano sg_stack: stack_t = libc_stack_new();
+    dhoro sg_stackp: songkhya = libc_stack_ptr(&sg_stack);
+    dhoro sg_ss1: songkhya = libc_stack_set_sp(sg_stackp, sg_altmem);
+    dhoro sg_ss2: songkhya = libc_stack_set_size(sg_stackp, 65536);
+    dhoro sg_ss3: songkhya = libc_stack_set_flags(sg_stackp, 0);
+    total = total + 1; pass = pass + eq("sigaltstack-set", libc_sigaltstack(sg_stackp, 0), 0);
+    dhoro bodlano sg_oldstack: stack_t = libc_stack_new();
+    dhoro sg_oldstackp: songkhya = libc_stack_ptr(&sg_oldstack);
+    dhoro sg_altq: songkhya = libc_sigaltstack(0, sg_oldstackp);
+    total = total + 1; pass = pass + eq("sigaltstack-query-sp", libc_stack_sp(sg_oldstackp), sg_altmem);
+    total = total + 1; pass = pass + eq("sigaltstack-query-size", libc_stack_size_at(sg_oldstackp), 65536);
+    dhoro sg_setfl2: songkhya = libc_sigaction_set_flags(sg_actp, SA_ONSTACK | SA_RESTART);
+    dhoro sg_seth4: songkhya = libc_sigaction_set_handler_fn(sg_actp, sg_handler);
+    dhoro sg_install5: songkhya = libc_sigaction(SIGUSR1, sg_actp, 0);
+    dhoro sg_raise7: songkhya = libc_raise(SIGUSR1);
+    dhoro sg_read6: songkhya = libc_read(sg_rfd, sg_rbuf, 1);
+    total = total + 1; pass = pass + eq("onstack-delivered", SG_COUNT, 7);
+    dhoro sg_ss4: songkhya = libc_stack_set_flags(sg_stackp, SS_DISABLE());
+    total = total + 1; pass = pass + eq("sigaltstack-disable", libc_sigaltstack(sg_stackp, 0), 0);
+    // SIGCHLD + SA_NOCLDWAIT: child auto-reaped
+    dhoro sg_setfl3: songkhya = libc_sigaction_set_flags(sg_actp, SA_NOCLDWAIT);
+    dhoro sg_seth5: songkhya = libc_sigaction_set_handler(sg_actp, SIG_DFL);
+    dhoro sg_install6: songkhya = libc_sigaction(SIGCHLD, sg_actp, 0);
+    dhoro sg_child: songkhya = libc_fork();
+    jodi sg_child == 0 {
+      dhoro sg_cexit: songkhya = libc__exit(7);
+    }
+    dhoro sg_status: songkhya = libc_zeroed(8);
+    dhoro bodlano sg_reaped: songkhya = 0;
+    dhoro bodlano sg_tries: songkhya = 0;
+    jotokkhon sg_tries < 200 {
+      dhoro sg_wp: songkhya = libc_waitpid(0 - 1, sg_status, WNOHANG);
+      jodi sg_wp == 0 - 1 {
+        jodi libc_errno() == ECHILD { sg_reaped = 1; sg_tries = 200; }
+      }
+      jodi sg_reaped == 0 {
+        dhoro bodlano sg_nap: timespec = timespec { tv_sec: 0, tv_nsec: 10000000 };
+        dhoro sg_nap_rc: songkhya = libc_nanosleep(&bodlano sg_nap);
+        sg_tries = sg_tries + 1;
+      }
+    }
+    total = total + 1; pass = pass + eq("nocldwait-auto-reap", sg_reaped, 1);
+    dhoro sg_setfl4: songkhya = libc_sigaction_set_flags(sg_actp, 0);
+    dhoro sg_install7: songkhya = libc_sigaction(SIGCHLD, sg_actp, 0);
+    // alarm via ualarm + sigtimedwait (SIGALRM blocked)
+    dhoro sg_e5: songkhya = libc_sigemptyset(sg_setp);
+    dhoro sg_a5: songkhya = libc_sigaddset(sg_setp, SIGALRM);
+    dhoro sg_block5: songkhya = libc_sigprocmask(SIG_BLOCK, sg_setp, 0);
+    dhoro sg_ualarm: songkhya = libc_ualarm(50000, 0);
+    dhoro sg_ts2: songkhya = libc_zeroed(16); dhoro sg_ts2w: songkhya = libc_set_word(sg_ts2, 0, 2);
+    total = total + 1; pass = pass + eq("alarm-sigtimedwait", libc_sigtimedwait(sg_setp, sg_infop, sg_ts2), SIGALRM);
+    dhoro sg_unblock5: songkhya = libc_sigprocmask(SIG_UNBLOCK, sg_setp, 0);
+    // strsignal text + sizes + dladdr/getauxval riders
+    total = total + 1; pass = pass + eq("strsignal-term", libc_strcmp(libc_strsignal(SIGTERM), libc_cstr("Terminated")), 0);
+    total = total + 1; pass = pass + eq("sigaction-size", libc_sigaction_size(), 152);
+    total = total + 1; pass = pass + eq("stack-size", libc_stack_size(), 24);
+    total = total + 1; pass = pass + eq("dl-info-size", libc_dl_info_size(), 32);
+    dhoro bodlano sg_dl: Dl_info = libc_dl_info_new();
+    dhoro sg_dlp: songkhya = libc_dl_info_ptr(&sg_dl);
+    dhoro sg_dlrc: songkhya = libc_dladdr(libc_signal_trampoline_addr(), sg_dlp);
+    total = total + 1; pass = pass + eqb("dladdr-self", sg_dlrc != 0);
+    total = total + 1; pass = pass + gt("dladdr-fname", libc_dl_info_fname(sg_dlp), 0);
+    total = total + 1; pass = pass + eq("getauxval-clktck", libc_getauxval(AT_CLKTCK()), 100);
+    total = total + 1; pass = pass + gt("getauxval-phdr", libc_getauxval(AT_PHDR()), 0);
+    total = total + 1; pass = pass + eq("getauxval-secure", libc_getauxval(AT_SECURE()), 0);
+    // restore default dispositions, close pipe
+    dhoro sg_rest1: songkhya = libc_signal(SIGUSR1, SIG_DFL);
+    dhoro sg_rest2: songkhya = libc_signal(SIGUSR2, SIG_DFL);
+    onirapod { SG_PIPE_W = 0; }
+    dhoro sg_c1: songkhya = libc_close(sg_rfd);
+    dhoro sg_c2: songkhya = libc_close(sg_wfd);
+    // Step 4 sig aliases
+    total = total + 1; pass = pass + eq("alias-sig-banglish", libc_strcmp(libc_sanket_naam(SIGKILL), libc_cstr("Killed")), 0);
+    total = total + 1; pass = pass + eq("alias-sig-bangla", libc_strcmp(লিবসি_সংকেত_নাম(SIGKILL), libc_cstr("Killed")), 0);
     // Banglish + Bangla aliases
     total = total + 1; pass = pass + eq("alias-banglish", libc_doirgho(libc_cstr("alias")), 5);
     total = total + 1; pass = pass + eq("alias-bangla", লিবসি_দৈর্ঘ্য(libc_cstr("alias")), 5);

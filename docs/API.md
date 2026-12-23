@@ -1,6 +1,7 @@
-# API — pirbaba-libc Step 3 (0.3.0)
+# API — pirbaba-libc Step 4 (0.4.0)
 
-Linux x86_64 glibc core + breadth + pthread/sem. Import as a path
+Linux x86_64 glibc core + breadth + pthread/sem +
+libm/fenv + sigaction. Import as a path
 dependency:
 
 ```toml
@@ -26,11 +27,12 @@ kaj mul() -> songkhya {
 ## Three layers
 
 1. **Extern declarations** — the C names themselves
-   (`stat`, `fork`, `getaddrinfo`, `pthread_create`, ... 546 of them) are
+   (`stat`, `fork`, `getaddrinfo`, `pthread_create`,
+   `sin`, `sigaction`, ... 684 of them) are
    `bahir "C"` imports with C-typed signatures.
    Calling them is `onirapod`, exactly like upstream
    `unsafe`.
-2. **Word wrappers** — `libc_*` (923 wrappers, helpers
+2. **Word wrappers** — `libc_*` (1125 wrappers, helpers
    and accessors) take/return plain `songkhya` words:
    pointers are addresses, `c_int` results
    sign-extended, flags are the constants. This is the
@@ -38,9 +40,9 @@ kaj mul() -> songkhya {
    wrappers (`libc_strtod`, `libc_atof`,
    `libc_difftime`, `libc_drand48`) return `doshomik64`,
    `libc_strtof` returns `doshomik32`.
-3. **Descriptive aliases** — 52 Banglish (`libc_kholo`,
+3. **Descriptive aliases** — 67 Banglish (`libc_kholo`,
    `libc_prokriya_bhago`, `libc_thikana_khojo`, ...) and
-   52 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
+   67 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
    `লিবসি_ঠিকানা_খোঁজো`, ...) over core entry points.
 
 Helpers: `libc_cstr(&lekha)`, `libc_byte`/`libc_set_byte`,
@@ -56,7 +58,7 @@ wexitstatus/wifsignaled/wtermsig/wcoredump/wifstopped/
 wstopsig/wifcontinued(status)`, `libc_major/minor/
 makedev`, `libc_fd_zero/set/clr/isset(set, fd)`.
 
-## Types (47 aliases)
+## Types (50 aliases)
 
 `c_char c_schar c_uchar c_short c_ushort c_int c_uint
 c_long c_ulong c_longlong c_ulonglong c_float c_double
@@ -65,10 +67,12 @@ time_t clock_t clockid_t socklen_t sa_family_t in_port_t
 in_addr_t dev_t ino_t nlink_t blksize_t blkcnt_t
 suseconds_t useconds_t key_t pthread_t rlim_t id_t
 fsblkcnt_t fsfilcnt_t tcflag_t speed_t cc_t nfds_t
-timer_t` — Linux x86_64 widths, oracle size-proven.
+timer_t pthread_key_t fexcept_t sighandler_t
+sig_atomic_t` — Linux x86_64 widths, oracle
+size-proven.
 `c_char` is signed i8 (LC7).
 
-## Structs (51)
+## Structs (55)
 
 Real word-field structs (C layout, oracle-proven):
 `timespec`, `timeval`, `iovec`, `rusage` (144 B),
@@ -95,7 +99,8 @@ Handles: `pollfd`, `sockaddr_in`, `in_addr`,
 `pthread_condattr_t`, `pthread_rwlock_t`,
 `pthread_rwlockattr_t`, `pthread_barrier_t`,
 `pthread_barrierattr_t`, `pthread_spinlock_t`,
-`pthread_once_t`, `sem_t`, `sched_param`.
+`pthread_once_t`, `sem_t`, `sched_param`, `fenv_t`,
+`sigaction_buf` (LC12), `stack_t`, `Dl_info`.
 Accessor-only (borrowed): `dirent`,
 `passwd`, `group`, `hostent`, `ifaddrs`,
 `inotify_event`.
@@ -146,6 +151,14 @@ Step 3 const-fns (29, LC14 — zero new `sthir`, the
 `PTHREAD_CANCELED()`, `SEM_FAILED()`. Parentheses
 required; not usable in const contexts.
 
+Step 4 const-fns (80 more, 109 total, still zero new
+`sthir`): `M_E()`..`M_SQRT1_2()`, `HUGE_VAL()`,
+`INFINITY()`, `NAN()` (doshomik64, exact bits),
+`FP_*()`, `MATH_ERRNO()`/`MATH_ERREXCEPT()`,
+`FE_*()` rounding/exception, `SA_NODEFER()`/
+`SA_RESETHAND()`/`SA_RESTORER()`, `SS_*()`, `SI_*()`,
+`CLD_*()`, `RTLD_DL_*()`, auxv `AT_*()`.
+
 ## Thread entry (Step 3)
 
 ```pirbaba
@@ -178,7 +191,7 @@ with different fns races); raw forms
 `libc_pthread_create(thread, attr, addr, arg)` take
 any C address word, e.g. `fn_addr(my_plain_fn)`.
 
-## Functions by area (546 externs)
+## Functions by area (684 externs)
 
 - String/memory: Step 1 + strndup strnlen strcasestr
   strtok_r strsep memccpy rawmemchr stpcpy stpncpy
@@ -276,6 +289,21 @@ any C address word, e.g. `fn_addr(my_plain_fn)`.
   init/wait/destroy + attr, spin init/lock/trylock/
   unlock/destroy, once, key_create/delete,
   setspecific/getspecific
+- libm: sin cos tan asin acos atan sinh cosh tanh
+  asinh acosh atanh exp exp2 expm1 log log2 log10
+  log1p pow sqrt cbrt hypot ceil floor trunc round
+  rint nearbyint fabs fmod remainder fmax fmin fdim
+  copysign ldexp scalbn nextafter erf erfc tgamma
+  lgamma j0 j1 jn y0 y1 yn frexp modf remquo nan
+  finite + f32 twins + fenv fegetround fesetround
+  fetestexcept feclearexcept feraiseexcept
+  fegetexceptflag fesetexceptflag fegetenv fesetenv
+  feholdexcept feupdateenv feenableexcept
+  fedisableexcept fegetexcept
+- Signals: sigaction sigwaitinfo sigtimedwait
+  sigqueue pthread_sigqueue sigaltstack psiginfo
+  siginterrupt sighold sigrelse sigignore sigpause
+  dladdr dladdr1 (+ Step 2 sigset ops, signalfd)
 - Semaphore/sched: sem_init destroy wait trywait
   timedwait clockwait post getvalue open close unlink,
   sched_get_priority_max/min getscheduler setscheduler
@@ -285,5 +313,71 @@ Not bound (see docs/PARITY.md +
 docs/PIRBABA_PROBLEMS.md): printf/scanf/execl*
 (varargs, LC1), div/ldiv/inet_ntoa (struct by value,
 LC6), posix_spawn (opaque layout, LC4), basename/
-dirname, sigaction, libm, pthread_atfork, attr
-affinity (cpu_set_t), dlopen (std `dl`).
+dirname, pthread_atfork, attr
+affinity (cpu_set_t), libm *l long-double family
+(LC17), ucontext_t/mcontext_t, dlopen (std `dl`).
+
+## libm + fenv (Step 4)
+
+f64 surface (`libc_sin` ... `libc_jn`/`libc_yn`,
+`libc_frexp`/`libc_modf`/`libc_remquo` out-params,
+`libc_nan(tag)`, `libc_finite`) and f32 twins
+(`libc_sinf` ... `libc_nanf`/`libc_finitef`) are real
+glibc libm calls; wrappers bind the result to a
+local before returning (RT5 shape). Classification
+macros are bit-pattern functions: `libc_isnan`,
+`libc_isinf`, `libc_isfinite`, `libc_isnormal`,
+`libc_signbit`, `libc_fpclassify` (+ `f` twins),
+`libc_f64_bits`/`libc_bits_f64`,
+`libc_f32_bits`/`libc_bits_f32`. Constants are
+const-fns: `M_PI()` ... `HUGE_VAL()`/`INFINITY()`/
+`NAN()` return `doshomik64` from exact bit patterns;
+`FP_*()`/`MATH_*()`/`FE_*()` return words. fenv:
+`libc_fegetround`/`libc_fesetround`,
+`libc_fetestexcept`/`libc_feclearexcept`/
+`libc_feraiseexcept`, exceptflag get/set,
+`libc_fegetenv`/`libc_fesetenv`/`libc_feholdexcept`/
+`libc_feupdateenv` over an `fenv_t` handle (32 B),
+`libc_feenableexcept`/`libc_fedisableexcept`/
+`libc_fegetexcept`. Linking: the library manifest
+declares `link = "-lm"`; glibc >= 2.34 merged libm
+into libc so current distros need no flag, older
+glibc consumers should add `link = "-lm"` to their
+own manifest (dependency propagation undocumented,
+LC18). The `*l` long-double family is MISSING
+(no 80-bit type, LC17).
+
+## Signal handlers (Step 4)
+
+```pirbaba
+kaj handler(sig: songkhya) -> songkhya { ... }
+// in mul, onirapod:
+dhoro bodlano act: sigaction_buf = libc_sigaction_new();
+dhoro actp: songkhya = libc_sigaction_ptr(&act);
+dhoro s: songkhya = libc_sigaction_set_handler_fn(actp, handler);
+dhoro rc: songkhya = libc_sigaction(SIGUSR1, actp, 0);
+```
+
+`libc_sigaction_set_handler_fn(act, f)` installs
+Pirbaba fn `f` (plain or capturing closure, receives
+signo) via the library trampoline;
+`libc_sigaction_set_siginfo_fn(act, f)` sets
+SA_SIGINFO and `f` receives the `siginfo_t` pointer
+(read with `libc_siginfo_signo/code/value/pid/...`).
+`libc_signal_fn(sig, f)` is the `signal()` form.
+Limits, honestly: one global dispatch slot per form
+(two signals cannot hold two different closure
+handlers at once, LC15 shape); the closure env must
+outlive the installation; handler bodies run in
+async-signal context — only async-signal-safe work
+is sound (counter stores, `write()` to a self-pipe);
+allocation, locks, std IO and panic in a handler
+are undefined. Raw forms take any C address word
+(`SIG_DFL`/`SIG_IGN`/`fn_addr(plain_fn)`).
+Also bound: `libc_sigwaitinfo`, `libc_sigtimedwait`,
+`libc_sigqueue`, `libc_pthread_sigqueue`,
+`libc_sigaltstack` + `stack_t`, `libc_psiginfo`,
+`libc_siginterrupt`, `libc_sighold`/`sigrelse`/
+`sigignore`/`sigpause`, `libc_dladdr`/`libc_dladdr1`
++ `Dl_info`, AT_* auxv const-fns for `libc_getauxval`.
+`ucontext_t`/`mcontext_t` MISSING.

@@ -1,11 +1,17 @@
 byabohar io;
 byabohar libc;
 // Demo: file IO + clock + pipe + malloc + stat +
-// fork/wait + pthread create/join through the
-// pirbaba-libc bindings (real glibc calls).
+// fork/wait + pthread create/join + libm sqrt +
+// sigaction handler through the pirbaba-libc
+// bindings (real glibc calls).
 // Deterministic output:
-// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42
+// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1
 kaj demo_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
+sthayi bodlano DEMO_SIG_COUNT: songkhya = 0;
+kaj demo_handler(sig: songkhya) -> songkhya {
+  onirapod { DEMO_SIG_COUNT = DEMO_SIG_COUNT + 1; }
+  ferot 0;
+}
 kaj mul() -> songkhya {
   onirapod {
     dhoro path: songkhya = libc_cstr("/tmp/pirbaba-libc-demo.txt");
@@ -72,6 +78,18 @@ kaj mul() -> songkhya {
     dhoro tj: songkhya = libc_pthread_join(libc_word(tid, 0), retval);
     dhoro k6: songkhya = chhapao(" thread=");
     dhoro k7: songkhya = songkhya_chhapao(libc_word(retval, 0));
+    dhoro sq: doshomik64 = libc_sqrt(25.0);
+    dhoro k8: songkhya = chhapao(" sqrt=");
+    dhoro k9: songkhya = songkhya_chhapao(rupantor::<songkhya>(sq));
+    dhoro bodlano act: sigaction_buf = libc_sigaction_new();
+    dhoro actp: songkhya = libc_sigaction_ptr(&act);
+    dhoro seth: songkhya = libc_sigaction_set_handler_fn(actp, demo_handler);
+    dhoro inst: songkhya = libc_sigaction(SIGUSR1, actp, 0);
+    dhoro r1: songkhya = libc_raise(SIGUSR1);
+    dhoro k10: songkhya = chhapao(" sig=");
+    dhoro k11: songkhya = songkhya_chhapao(DEMO_SIG_COUNT);
+    dhoro rest: songkhya = libc_signal(SIGUSR1, SIG_DFL);
+    dhoro actf: songkhya = libc_sigaction_free(&act);
     dhoro j: songkhya = chhapao_line("");
     dhoro f1: songkhya = libc_free(buf);
     dhoro f2: songkhya = libc_free(fds);

@@ -1,0 +1,446 @@
+// pirbaba-libc internal module: libm
+// Step 4 (0.4.0) — libm + fenv slice, Linux x86_64
+// glibc. Spliced by src/lib.prr after pthread; names
+// are global after splicing. Handle `st` fields are
+// not `gopon` (CL53).
+//
+// Linking: glibc >= 2.34 merged libm into libc, so
+// these symbols resolve with no extra flag on current
+// distros; the package manifest still declares
+// link = "-lm" explicitly (older glibc needs it).
+// Consumer proof (examples/consumer) deliberately
+// carries no link flag of its own.
+//
+// Float FFI: doshomik64 crosses in xmm0.. (SysV),
+// doshomik32 in the low half. Every wrapper binds the
+// extern result to a local before returning (RT5
+// cast-x-call silent-miscompile shape from
+// pirbaba-ratatui: never cast a float call result
+// inline). Differential prints exact bit patterns
+// (doshomik64_bit) for a fixed input table — same
+// glibc libm both sides, bit-exact is the bar.
+//
+// long double (x87 80-bit, 16-byte slot) has no
+// Pirbaba type and no FFI spelling: the *l family
+// (sinl, sqrtl, ...) is MISSING, not faked (LC17).
+// isinf/isnan/signbit/fpclassify are C macros, not
+// symbols: implemented from the bit pattern below,
+// matching glibc FP_* classification exactly.
+//
+// Constants: LC14 caps `sthir` at 512 program-wide,
+// Step 2 uses 500. Step 4 adds ZERO new `sthir`:
+// M_*/HUGE_VAL/INFINITY/NAN are const-fns returning
+// doshomik64 from exact bit patterns, FP_*/FE_*/
+// MATH_* are zero-arg songkhya const-fns, all
+// oracle-diffed. 12-const consumer headroom kept.
+
+prokashyo prokar fexcept_t = osongkhya16;
+kathamo fenv_t { st: songkhya }
+kaj libc_fenv_size() -> songkhya { ferot 32; }
+
+// ---- const-fns: math constants (exact bits, LC14) ----
+kaj M_E() -> doshomik64 { ferot bit_doshomik64(0x4005BF0A8B145769); }
+kaj M_LOG2E() -> doshomik64 { ferot bit_doshomik64(0x3FF71547652B82FE); }
+kaj M_LOG10E() -> doshomik64 { ferot bit_doshomik64(0x3FDBCB7B1526E50E); }
+kaj M_LN2() -> doshomik64 { ferot bit_doshomik64(0x3FE62E42FEFA39EF); }
+kaj M_LN10() -> doshomik64 { ferot bit_doshomik64(0x40026BB1BBB55516); }
+kaj M_PI() -> doshomik64 { ferot bit_doshomik64(0x400921FB54442D18); }
+kaj M_PI_2() -> doshomik64 { ferot bit_doshomik64(0x3FF921FB54442D18); }
+kaj M_PI_4() -> doshomik64 { ferot bit_doshomik64(0x3FE921FB54442D18); }
+kaj M_1_PI() -> doshomik64 { ferot bit_doshomik64(0x3FD45F306DC9C883); }
+kaj M_2_PI() -> doshomik64 { ferot bit_doshomik64(0x3FE45F306DC9C883); }
+kaj M_2_SQRTPI() -> doshomik64 { ferot bit_doshomik64(0x3FF20DD750429B6D); }
+kaj M_SQRT2() -> doshomik64 { ferot bit_doshomik64(0x3FF6A09E667F3BCD); }
+kaj M_SQRT1_2() -> doshomik64 { ferot bit_doshomik64(0x3FE6A09E667F3BCD); }
+kaj HUGE_VAL() -> doshomik64 { ferot bit_doshomik64(0x7FF0000000000000); }
+kaj INFINITY() -> doshomik64 { ferot bit_doshomik64(0x7FF0000000000000); }
+kaj NAN() -> doshomik64 { ferot bit_doshomik64(0x7FF8000000000000); }
+// ---- const-fns: FP class / math error / fenv ----
+kaj FP_NAN() -> songkhya { ferot 0; }
+kaj FP_INFINITE() -> songkhya { ferot 1; }
+kaj FP_ZERO() -> songkhya { ferot 2; }
+kaj FP_SUBNORMAL() -> songkhya { ferot 3; }
+kaj FP_NORMAL() -> songkhya { ferot 4; }
+kaj MATH_ERRNO() -> songkhya { ferot 1; }
+kaj MATH_ERREXCEPT() -> songkhya { ferot 2; }
+kaj FE_INVALID() -> songkhya { ferot 1; }
+kaj FE_DENORMAL() -> songkhya { ferot 2; }
+kaj FE_DIVBYZERO() -> songkhya { ferot 4; }
+kaj FE_OVERFLOW() -> songkhya { ferot 8; }
+kaj FE_UNDERFLOW() -> songkhya { ferot 16; }
+kaj FE_INEXACT() -> songkhya { ferot 32; }
+kaj FE_ALL_EXCEPT() -> songkhya { ferot 63; }
+kaj FE_TONEAREST() -> songkhya { ferot 0; }
+kaj FE_DOWNWARD() -> songkhya { ferot 1024; }
+kaj FE_UPWARD() -> songkhya { ferot 2048; }
+kaj FE_TOWARDZERO() -> songkhya { ferot 3072; }
+kaj FE_DFL_ENV() -> songkhya { ferot 0 - 1; }
+
+// ---- extern "C" bindings: libm f64 ----
+bahir "C" {
+  kaj sin(x: doshomik64) -> doshomik64;
+  kaj cos(x: doshomik64) -> doshomik64;
+  kaj tan(x: doshomik64) -> doshomik64;
+  kaj asin(x: doshomik64) -> doshomik64;
+  kaj acos(x: doshomik64) -> doshomik64;
+  kaj atan(x: doshomik64) -> doshomik64;
+  kaj sinh(x: doshomik64) -> doshomik64;
+  kaj cosh(x: doshomik64) -> doshomik64;
+  kaj tanh(x: doshomik64) -> doshomik64;
+  kaj asinh(x: doshomik64) -> doshomik64;
+  kaj acosh(x: doshomik64) -> doshomik64;
+  kaj atanh(x: doshomik64) -> doshomik64;
+  kaj exp(x: doshomik64) -> doshomik64;
+  kaj exp2(x: doshomik64) -> doshomik64;
+  kaj expm1(x: doshomik64) -> doshomik64;
+  kaj log(x: doshomik64) -> doshomik64;
+  kaj log2(x: doshomik64) -> doshomik64;
+  kaj log10(x: doshomik64) -> doshomik64;
+  kaj log1p(x: doshomik64) -> doshomik64;
+  kaj sqrt(x: doshomik64) -> doshomik64;
+  kaj cbrt(x: doshomik64) -> doshomik64;
+  kaj ceil(x: doshomik64) -> doshomik64;
+  kaj floor(x: doshomik64) -> doshomik64;
+  kaj trunc(x: doshomik64) -> doshomik64;
+  kaj round(x: doshomik64) -> doshomik64;
+  kaj rint(x: doshomik64) -> doshomik64;
+  kaj nearbyint(x: doshomik64) -> doshomik64;
+  kaj fabs(x: doshomik64) -> doshomik64;
+  kaj erf(x: doshomik64) -> doshomik64;
+  kaj erfc(x: doshomik64) -> doshomik64;
+  kaj tgamma(x: doshomik64) -> doshomik64;
+  kaj lgamma(x: doshomik64) -> doshomik64;
+  kaj j0(x: doshomik64) -> doshomik64;
+  kaj j1(x: doshomik64) -> doshomik64;
+  kaj y0(x: doshomik64) -> doshomik64;
+  kaj y1(x: doshomik64) -> doshomik64;
+  kaj atan2(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj pow(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj hypot(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj fmod(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj remainder(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj fmax(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj fmin(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj fdim(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj copysign(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj nextafter(x: doshomik64, y: doshomik64) -> doshomik64;
+  kaj ldexp(x: doshomik64, n: c_int) -> doshomik64;
+  kaj scalbn(x: doshomik64, n: c_int) -> doshomik64;
+  kaj jn(n: c_int, x: doshomik64) -> doshomik64;
+  kaj yn(n: c_int, x: doshomik64) -> doshomik64;
+  kaj frexp(x: doshomik64, exp: songkhya) -> doshomik64;
+  kaj modf(x: doshomik64, iptr: songkhya) -> doshomik64;
+  kaj remquo(x: doshomik64, y: doshomik64, quo: songkhya) -> doshomik64;
+  kaj nan(tagp: *sthir osongkhya8) -> doshomik64;
+  kaj finite(x: doshomik64) -> c_int;
+  // ---- libm f32 twins ----
+  kaj sinf(x: doshomik32) -> doshomik32;
+  kaj cosf(x: doshomik32) -> doshomik32;
+  kaj tanf(x: doshomik32) -> doshomik32;
+  kaj asinf(x: doshomik32) -> doshomik32;
+  kaj acosf(x: doshomik32) -> doshomik32;
+  kaj atanf(x: doshomik32) -> doshomik32;
+  kaj sinhf(x: doshomik32) -> doshomik32;
+  kaj coshf(x: doshomik32) -> doshomik32;
+  kaj tanhf(x: doshomik32) -> doshomik32;
+  kaj asinhf(x: doshomik32) -> doshomik32;
+  kaj acoshf(x: doshomik32) -> doshomik32;
+  kaj atanhf(x: doshomik32) -> doshomik32;
+  kaj expf(x: doshomik32) -> doshomik32;
+  kaj exp2f(x: doshomik32) -> doshomik32;
+  kaj expm1f(x: doshomik32) -> doshomik32;
+  kaj logf(x: doshomik32) -> doshomik32;
+  kaj log2f(x: doshomik32) -> doshomik32;
+  kaj log10f(x: doshomik32) -> doshomik32;
+  kaj log1pf(x: doshomik32) -> doshomik32;
+  kaj sqrtf(x: doshomik32) -> doshomik32;
+  kaj cbrtf(x: doshomik32) -> doshomik32;
+  kaj ceilf(x: doshomik32) -> doshomik32;
+  kaj floorf(x: doshomik32) -> doshomik32;
+  kaj truncf(x: doshomik32) -> doshomik32;
+  kaj roundf(x: doshomik32) -> doshomik32;
+  kaj rintf(x: doshomik32) -> doshomik32;
+  kaj nearbyintf(x: doshomik32) -> doshomik32;
+  kaj fabsf(x: doshomik32) -> doshomik32;
+  kaj erff(x: doshomik32) -> doshomik32;
+  kaj erfcf(x: doshomik32) -> doshomik32;
+  kaj tgammaf(x: doshomik32) -> doshomik32;
+  kaj lgammaf(x: doshomik32) -> doshomik32;
+  kaj j0f(x: doshomik32) -> doshomik32;
+  kaj j1f(x: doshomik32) -> doshomik32;
+  kaj y0f(x: doshomik32) -> doshomik32;
+  kaj y1f(x: doshomik32) -> doshomik32;
+  kaj atan2f(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj powf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj hypotf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj fmodf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj remainderf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj fmaxf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj fminf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj fdimf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj copysignf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj nextafterf(x: doshomik32, y: doshomik32) -> doshomik32;
+  kaj ldexpf(x: doshomik32, n: c_int) -> doshomik32;
+  kaj scalbnf(x: doshomik32, n: c_int) -> doshomik32;
+  kaj jnf(n: c_int, x: doshomik32) -> doshomik32;
+  kaj ynf(n: c_int, x: doshomik32) -> doshomik32;
+  kaj frexpf(x: doshomik32, exp: songkhya) -> doshomik32;
+  kaj modff(x: doshomik32, iptr: songkhya) -> doshomik32;
+  kaj remquof(x: doshomik32, y: doshomik32, quo: songkhya) -> doshomik32;
+  kaj nanf(tagp: *sthir osongkhya8) -> doshomik32;
+  kaj finitef(x: doshomik32) -> c_int;
+  // ---- fenv ----
+  kaj fegetround() -> c_int;
+  kaj fesetround(mode: c_int) -> c_int;
+  kaj fetestexcept(excepts: c_int) -> c_int;
+  kaj feclearexcept(excepts: c_int) -> c_int;
+  kaj feraiseexcept(excepts: c_int) -> c_int;
+  kaj fegetexceptflag(flagp: songkhya, excepts: c_int) -> c_int;
+  kaj fesetexceptflag(flagp: songkhya, excepts: c_int) -> c_int;
+  kaj fegetenv(envp: songkhya) -> c_int;
+  kaj fesetenv(envp: songkhya) -> c_int;
+  kaj feholdexcept(envp: songkhya) -> c_int;
+  kaj feupdateenv(envp: songkhya) -> c_int;
+  kaj feenableexcept(excepts: c_int) -> c_int;
+  kaj fedisableexcept(excepts: c_int) -> c_int;
+  kaj fegetexcept() -> c_int;
+}
+
+// ---- word wrappers (libc_*): result bound to a
+// local first, never cast inline (RT5) ----
+onirapod kaj libc_sin(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = sin(x); ferot r; } }
+onirapod kaj libc_cos(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = cos(x); ferot r; } }
+onirapod kaj libc_tan(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = tan(x); ferot r; } }
+onirapod kaj libc_asin(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = asin(x); ferot r; } }
+onirapod kaj libc_acos(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = acos(x); ferot r; } }
+onirapod kaj libc_atan(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = atan(x); ferot r; } }
+onirapod kaj libc_sinh(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = sinh(x); ferot r; } }
+onirapod kaj libc_cosh(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = cosh(x); ferot r; } }
+onirapod kaj libc_tanh(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = tanh(x); ferot r; } }
+onirapod kaj libc_asinh(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = asinh(x); ferot r; } }
+onirapod kaj libc_acosh(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = acosh(x); ferot r; } }
+onirapod kaj libc_atanh(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = atanh(x); ferot r; } }
+onirapod kaj libc_exp(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = exp(x); ferot r; } }
+onirapod kaj libc_exp2(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = exp2(x); ferot r; } }
+onirapod kaj libc_expm1(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = expm1(x); ferot r; } }
+onirapod kaj libc_log(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = log(x); ferot r; } }
+onirapod kaj libc_log2(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = log2(x); ferot r; } }
+onirapod kaj libc_log10(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = log10(x); ferot r; } }
+onirapod kaj libc_log1p(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = log1p(x); ferot r; } }
+onirapod kaj libc_sqrt(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = sqrt(x); ferot r; } }
+onirapod kaj libc_cbrt(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = cbrt(x); ferot r; } }
+onirapod kaj libc_ceil(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = ceil(x); ferot r; } }
+onirapod kaj libc_floor(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = floor(x); ferot r; } }
+onirapod kaj libc_trunc(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = trunc(x); ferot r; } }
+onirapod kaj libc_round(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = round(x); ferot r; } }
+onirapod kaj libc_rint(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = rint(x); ferot r; } }
+onirapod kaj libc_nearbyint(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = nearbyint(x); ferot r; } }
+onirapod kaj libc_fabs(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = fabs(x); ferot r; } }
+onirapod kaj libc_erf(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = erf(x); ferot r; } }
+onirapod kaj libc_erfc(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = erfc(x); ferot r; } }
+onirapod kaj libc_tgamma(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = tgamma(x); ferot r; } }
+onirapod kaj libc_lgamma(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = lgamma(x); ferot r; } }
+onirapod kaj libc_j0(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = j0(x); ferot r; } }
+onirapod kaj libc_j1(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = j1(x); ferot r; } }
+onirapod kaj libc_y0(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = y0(x); ferot r; } }
+onirapod kaj libc_y1(x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = y1(x); ferot r; } }
+onirapod kaj libc_atan2(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = atan2(x, y); ferot r; } }
+onirapod kaj libc_pow(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = pow(x, y); ferot r; } }
+onirapod kaj libc_hypot(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = hypot(x, y); ferot r; } }
+onirapod kaj libc_fmod(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = fmod(x, y); ferot r; } }
+onirapod kaj libc_remainder(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = remainder(x, y); ferot r; } }
+onirapod kaj libc_fmax(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = fmax(x, y); ferot r; } }
+onirapod kaj libc_fmin(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = fmin(x, y); ferot r; } }
+onirapod kaj libc_fdim(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = fdim(x, y); ferot r; } }
+onirapod kaj libc_copysign(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = copysign(x, y); ferot r; } }
+onirapod kaj libc_nextafter(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = nextafter(x, y); ferot r; } }
+onirapod kaj libc_ldexp(x: doshomik64, n: songkhya) -> doshomik64 { onirapod { dhoro r: doshomik64 = ldexp(x, rupantor::<songkhya32>(n)); ferot r; } }
+onirapod kaj libc_scalbn(x: doshomik64, n: songkhya) -> doshomik64 { onirapod { dhoro r: doshomik64 = scalbn(x, rupantor::<songkhya32>(n)); ferot r; } }
+onirapod kaj libc_jn(n: songkhya, x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = jn(rupantor::<songkhya32>(n), x); ferot r; } }
+onirapod kaj libc_yn(n: songkhya, x: doshomik64) -> doshomik64 { onirapod { dhoro r: doshomik64 = yn(rupantor::<songkhya32>(n), x); ferot r; } }
+onirapod kaj libc_frexp(x: doshomik64, exp: songkhya) -> doshomik64 { onirapod { dhoro r: doshomik64 = frexp(x, exp); ferot r; } }
+onirapod kaj libc_modf(x: doshomik64, iptr: songkhya) -> doshomik64 { onirapod { dhoro r: doshomik64 = modf(x, iptr); ferot r; } }
+onirapod kaj libc_remquo(x: doshomik64, y: doshomik64, quo: songkhya) -> doshomik64 { onirapod { dhoro r: doshomik64 = remquo(x, y, quo); ferot r; } }
+onirapod kaj libc_nan(tagp: songkhya) -> doshomik64 { onirapod { dhoro r: doshomik64 = nan(rupantor::<*sthir osongkhya8>(tagp)); ferot r; } }
+onirapod kaj libc_finite(x: doshomik64) -> songkhya { onirapod { dhoro r: songkhya32 = finite(x); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_sinf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = sinf(x); ferot r; } }
+onirapod kaj libc_cosf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = cosf(x); ferot r; } }
+onirapod kaj libc_tanf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = tanf(x); ferot r; } }
+onirapod kaj libc_asinf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = asinf(x); ferot r; } }
+onirapod kaj libc_acosf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = acosf(x); ferot r; } }
+onirapod kaj libc_atanf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = atanf(x); ferot r; } }
+onirapod kaj libc_sinhf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = sinhf(x); ferot r; } }
+onirapod kaj libc_coshf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = coshf(x); ferot r; } }
+onirapod kaj libc_tanhf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = tanhf(x); ferot r; } }
+onirapod kaj libc_asinhf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = asinhf(x); ferot r; } }
+onirapod kaj libc_acoshf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = acoshf(x); ferot r; } }
+onirapod kaj libc_atanhf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = atanhf(x); ferot r; } }
+onirapod kaj libc_expf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = expf(x); ferot r; } }
+onirapod kaj libc_exp2f(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = exp2f(x); ferot r; } }
+onirapod kaj libc_expm1f(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = expm1f(x); ferot r; } }
+onirapod kaj libc_logf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = logf(x); ferot r; } }
+onirapod kaj libc_log2f(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = log2f(x); ferot r; } }
+onirapod kaj libc_log10f(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = log10f(x); ferot r; } }
+onirapod kaj libc_log1pf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = log1pf(x); ferot r; } }
+onirapod kaj libc_sqrtf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = sqrtf(x); ferot r; } }
+onirapod kaj libc_cbrtf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = cbrtf(x); ferot r; } }
+onirapod kaj libc_ceilf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = ceilf(x); ferot r; } }
+onirapod kaj libc_floorf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = floorf(x); ferot r; } }
+onirapod kaj libc_truncf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = truncf(x); ferot r; } }
+onirapod kaj libc_roundf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = roundf(x); ferot r; } }
+onirapod kaj libc_rintf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = rintf(x); ferot r; } }
+onirapod kaj libc_nearbyintf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = nearbyintf(x); ferot r; } }
+onirapod kaj libc_fabsf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = fabsf(x); ferot r; } }
+onirapod kaj libc_erff(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = erff(x); ferot r; } }
+onirapod kaj libc_erfcf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = erfcf(x); ferot r; } }
+onirapod kaj libc_tgammaf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = tgammaf(x); ferot r; } }
+onirapod kaj libc_lgammaf(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = lgammaf(x); ferot r; } }
+onirapod kaj libc_j0f(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = j0f(x); ferot r; } }
+onirapod kaj libc_j1f(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = j1f(x); ferot r; } }
+onirapod kaj libc_y0f(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = y0f(x); ferot r; } }
+onirapod kaj libc_y1f(x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = y1f(x); ferot r; } }
+onirapod kaj libc_atan2f(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = atan2f(x, y); ferot r; } }
+onirapod kaj libc_powf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = powf(x, y); ferot r; } }
+onirapod kaj libc_hypotf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = hypotf(x, y); ferot r; } }
+onirapod kaj libc_fmodf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = fmodf(x, y); ferot r; } }
+onirapod kaj libc_remainderf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = remainderf(x, y); ferot r; } }
+onirapod kaj libc_fmaxf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = fmaxf(x, y); ferot r; } }
+onirapod kaj libc_fminf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = fminf(x, y); ferot r; } }
+onirapod kaj libc_fdimf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = fdimf(x, y); ferot r; } }
+onirapod kaj libc_copysignf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = copysignf(x, y); ferot r; } }
+onirapod kaj libc_nextafterf(x: doshomik32, y: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = nextafterf(x, y); ferot r; } }
+onirapod kaj libc_ldexpf(x: doshomik32, n: songkhya) -> doshomik32 { onirapod { dhoro r: doshomik32 = ldexpf(x, rupantor::<songkhya32>(n)); ferot r; } }
+onirapod kaj libc_scalbnf(x: doshomik32, n: songkhya) -> doshomik32 { onirapod { dhoro r: doshomik32 = scalbnf(x, rupantor::<songkhya32>(n)); ferot r; } }
+onirapod kaj libc_jnf(n: songkhya, x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = jnf(rupantor::<songkhya32>(n), x); ferot r; } }
+onirapod kaj libc_ynf(n: songkhya, x: doshomik32) -> doshomik32 { onirapod { dhoro r: doshomik32 = ynf(rupantor::<songkhya32>(n), x); ferot r; } }
+onirapod kaj libc_frexpf(x: doshomik32, exp: songkhya) -> doshomik32 { onirapod { dhoro r: doshomik32 = frexpf(x, exp); ferot r; } }
+onirapod kaj libc_modff(x: doshomik32, iptr: songkhya) -> doshomik32 { onirapod { dhoro r: doshomik32 = modff(x, iptr); ferot r; } }
+onirapod kaj libc_remquof(x: doshomik32, y: doshomik32, quo: songkhya) -> doshomik32 { onirapod { dhoro r: doshomik32 = remquof(x, y, quo); ferot r; } }
+onirapod kaj libc_nanf(tagp: songkhya) -> doshomik32 { onirapod { dhoro r: doshomik32 = nanf(rupantor::<*sthir osongkhya8>(tagp)); ferot r; } }
+onirapod kaj libc_finitef(x: doshomik32) -> songkhya { onirapod { dhoro r: songkhya32 = finitef(x); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fegetround() -> songkhya { onirapod { dhoro r: songkhya32 = fegetround(); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fesetround(mode: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = fesetround(rupantor::<songkhya32>(mode)); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fetestexcept(excepts: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = fetestexcept(rupantor::<songkhya32>(excepts)); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_feclearexcept(excepts: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = feclearexcept(rupantor::<songkhya32>(excepts)); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_feraiseexcept(excepts: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = feraiseexcept(rupantor::<songkhya32>(excepts)); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fegetexceptflag(flagp: songkhya, excepts: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = fegetexceptflag(flagp, rupantor::<songkhya32>(excepts)); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fesetexceptflag(flagp: songkhya, excepts: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = fesetexceptflag(flagp, rupantor::<songkhya32>(excepts)); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fegetenv(envp: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = fegetenv(envp); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fesetenv(envp: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = fesetenv(envp); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_feholdexcept(envp: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = feholdexcept(envp); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_feupdateenv(envp: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = feupdateenv(envp); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_feenableexcept(excepts: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = feenableexcept(rupantor::<songkhya32>(excepts)); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fedisableexcept(excepts: songkhya) -> songkhya { onirapod { dhoro r: songkhya32 = fedisableexcept(rupantor::<songkhya32>(excepts)); ferot rupantor::<songkhya>(r); } }
+onirapod kaj libc_fegetexcept() -> songkhya { onirapod { dhoro r: songkhya32 = fegetexcept(); ferot rupantor::<songkhya>(r); } }
+
+// ---- bit helpers + classification macros ----
+// glibc math.h: isinf/isnan/signbit/fpclassify are
+// macros over __builtin_*, not libm symbols. These
+// read the IEEE-754 bit pattern directly; results
+// match glibc exactly (differential-proven).
+kaj libc_f64_bits(x: doshomik64) -> songkhya { ferot doshomik64_bit(x); }
+kaj libc_bits_f64(v: songkhya) -> doshomik64 { ferot bit_doshomik64(v); }
+kaj libc_f32_bits(x: doshomik32) -> songkhya { ferot rupantor::<songkhya>(doshomik32_bit(x)); }
+kaj libc_bits_f32(v: songkhya) -> doshomik32 { ferot bit_doshomik32(rupantor::<songkhya32>(v)); }
+kaj libc_signbit(x: doshomik64) -> songkhya {
+  jodi doshomik64_bit(x) < 0 { ferot 1; }
+  ferot 0;
+}
+kaj libc_signbitf(x: doshomik32) -> songkhya {
+  jodi doshomik32_bit(x) < 0 { ferot 1; }
+  ferot 0;
+}
+kaj libc_fpclassify(x: doshomik64) -> songkhya {
+  dhoro b: songkhya = doshomik64_bit(x);
+  dhoro mag: songkhya = b & 9223372036854775807;
+  dhoro exp: songkhya = (mag / 4503599627370496) % 2048;
+  dhoro frac: songkhya = mag % 4503599627370496;
+  jodi exp == 2047 {
+    jodi frac == 0 { ferot FP_INFINITE(); }
+    ferot FP_NAN();
+  }
+  jodi exp == 0 {
+    jodi frac == 0 { ferot FP_ZERO(); }
+    ferot FP_SUBNORMAL();
+  }
+  ferot FP_NORMAL();
+}
+kaj libc_fpclassifyf(x: doshomik32) -> songkhya {
+  dhoro b: songkhya = rupantor::<songkhya>(doshomik32_bit(x));
+  dhoro mag: songkhya = b & 2147483647;
+  dhoro exp: songkhya = (mag / 8388608) % 256;
+  dhoro frac: songkhya = mag % 8388608;
+  jodi exp == 255 {
+    jodi frac == 0 { ferot FP_INFINITE(); }
+    ferot FP_NAN();
+  }
+  jodi exp == 0 {
+    jodi frac == 0 { ferot FP_ZERO(); }
+    ferot FP_SUBNORMAL();
+  }
+  ferot FP_NORMAL();
+}
+kaj libc_isnan(x: doshomik64) -> songkhya {
+  jodi libc_fpclassify(x) == FP_NAN() { ferot 1; }
+  ferot 0;
+}
+kaj libc_isinf(x: doshomik64) -> songkhya {
+  jodi libc_fpclassify(x) == FP_INFINITE() { ferot 1; }
+  ferot 0;
+}
+kaj libc_isfinite(x: doshomik64) -> songkhya {
+  dhoro c: songkhya = libc_fpclassify(x);
+  jodi c == FP_NAN() { ferot 0; }
+  jodi c == FP_INFINITE() { ferot 0; }
+  ferot 1;
+}
+kaj libc_isnormal(x: doshomik64) -> songkhya {
+  jodi libc_fpclassify(x) == FP_NORMAL() { ferot 1; }
+  ferot 0;
+}
+kaj libc_isnanf(x: doshomik32) -> songkhya {
+  jodi libc_fpclassifyf(x) == FP_NAN() { ferot 1; }
+  ferot 0;
+}
+kaj libc_isinff(x: doshomik32) -> songkhya {
+  jodi libc_fpclassifyf(x) == FP_INFINITE() { ferot 1; }
+  ferot 0;
+}
+kaj libc_isfinitef(x: doshomik32) -> songkhya {
+  dhoro c: songkhya = libc_fpclassifyf(x);
+  jodi c == FP_NAN() { ferot 0; }
+  jodi c == FP_INFINITE() { ferot 0; }
+  ferot 1;
+}
+kaj libc_isnormalf(x: doshomik32) -> songkhya {
+  jodi libc_fpclassifyf(x) == FP_NORMAL() { ferot 1; }
+  ferot 0;
+}
+
+// ---- fenv_t handle (32 B glibc x86_64) ----
+onirapod kaj libc_fenv_new() -> fenv_t { onirapod { ferot fenv_t { st: libc_zeroed(32) }; } }
+onirapod kaj libc_fenv_ptr(p: &fenv_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_fenv_free(p: &fenv_t) -> songkhya { onirapod { ferot free(p.st); } }
+
+// ---- Banglish descriptive aliases (Step 4 libm) ----
+onirapod kaj libc_borgomul(x: doshomik64) -> doshomik64 { onirapod { ferot libc_sqrt(x); } }
+onirapod kaj libc_ghat(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { ferot libc_pow(x, y); } }
+onirapod kaj libc_purno_upore(x: doshomik64) -> doshomik64 { onirapod { ferot libc_ceil(x); } }
+onirapod kaj libc_purno_niche(x: doshomik64) -> doshomik64 { onirapod { ferot libc_floor(x); } }
+onirapod kaj libc_porom_man(x: doshomik64) -> doshomik64 { onirapod { ferot libc_fabs(x); } }
+onirapod kaj libc_boro_ta(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { ferot libc_fmax(x, y); } }
+onirapod kaj libc_chhoto_ta(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { ferot libc_fmin(x, y); } }
+onirapod kaj libc_nan_ki(x: doshomik64) -> songkhya { ferot libc_isnan(x); }
+onirapod kaj libc_osim_ki(x: doshomik64) -> songkhya { ferot libc_isinf(x); }
+onirapod kaj libc_gol_koro(x: doshomik64) -> doshomik64 { onirapod { ferot libc_round(x); } }
+// ---- Bangla descriptive aliases (Step 4 libm) ----
+onirapod kaj লিবসি_বর্গমূল(x: doshomik64) -> doshomik64 { onirapod { ferot libc_sqrt(x); } }
+onirapod kaj লিবসি_ঘাত(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { ferot libc_pow(x, y); } }
+onirapod kaj লিবসি_পূর্ণ_উপরে(x: doshomik64) -> doshomik64 { onirapod { ferot libc_ceil(x); } }
+onirapod kaj লিবসি_পূর্ণ_নিচে(x: doshomik64) -> doshomik64 { onirapod { ferot libc_floor(x); } }
+onirapod kaj লিবসি_পরম_মান(x: doshomik64) -> doshomik64 { onirapod { ferot libc_fabs(x); } }
+onirapod kaj লিবসি_বড়টা(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { ferot libc_fmax(x, y); } }
+onirapod kaj লিবসি_ছোটটা(x: doshomik64, y: doshomik64) -> doshomik64 { onirapod { ferot libc_fmin(x, y); } }
+onirapod kaj লিবসি_ন্যান_কি(x: doshomik64) -> songkhya { ferot libc_isnan(x); }
+onirapod kaj লিবসি_অসীম_কি(x: doshomik64) -> songkhya { ferot libc_isinf(x); }
+onirapod kaj লিবসি_গোল_করো(x: doshomik64) -> doshomik64 { onirapod { ferot libc_round(x); } }

@@ -1,4 +1,58 @@
 # Changelog
+## 0.4.0 — Step 4 (2026-12-23)
+
+Linux x86_64 glibc libm/fenv + sigaction slice on
+released Pirbaba 0.13.1 (all LC1-LC16 workarounds
+stay; no LC fix is in a release yet). No breaking
+changes; no constant trimmed.
+
+- Const budget (LC14): `sthir` constants stay
+  500/512 (12 headroom kept). 80 new values are
+  const-fns (109 total): M_*/HUGE_VAL/INFINITY/NAN
+  return doshomik64 from exact bit patterns,
+  FP_*/MATH_*/FE_*/SA_*/SS_*/SI_*/CLD_*/AT_* return
+  words. Parentheses required.
+- 684 real `bahir "C"` glibc bindings (was 546;
+  +124 libm/fenv, +14 sigaction/dladdr), 1125
+  `libc_*` wrappers/helpers/accessors (was 923),
+  67 Banglish + 67 Bangla aliases (was 52 + 52),
+  50 C type aliases (was 47), 55 structs/handles
+  (was 51).
+- libm: f64 surface + f32 twins + fenv (rounding
+  modes, exception flags, env save/restore).
+  Wrappers bind float results to locals (RT5
+  shape). Classification macros (isnan/isinf/
+  signbit/fpclassify) from bit patterns. Library
+  manifest declares `link = "-lm"`; glibc >= 2.34
+  merges libm into libc, consumer proof carries no
+  link flag (LC18). Long-double `*l` family
+  MISSING — no 80-bit type (LC17).
+- sigaction: sigaction_buf (152 B) + stack_t +
+  Dl_info handles, oracle size/offset-proven.
+  Handler trampolines plain + SA_SIGINFO (capturing
+  closure proven live; one global dispatch slot per
+  form, async-signal-safety documented).
+  sigwaitinfo/sigtimedwait/sigqueue/
+  pthread_sigqueue/sigaltstack/psiginfo/
+  siginterrupt/sighold/sigrelse/sigignore/sigpause,
+  dladdr/dladdr1, AT_* auxv const-fns.
+- Live-proven: libm exact identities, errno + FE
+  flags on sqrt(-1)/log(0)/pow overflow, rounding
+  mode rint, handler delivery count exact, closure
+  handler capture, blocked/pending/unblock,
+  sigwait + sigqueue value round-trip, SA_SIGINFO
+  si_code/si_value/si_pid, sigsuspend EINTR,
+  SA_ONSTACK altstack delivery, SIGCHLD
+  SA_NOCLDWAIT auto-reap, ualarm + sigtimedwait,
+  dladdr self, getauxval AT_CLKTCK/AT_PHDR/AT_SECURE.
+- Cases 655 -> 762, differential 591 -> 774 lines
+  exact (69 libm bit patterns vs glibc libm; oracle
+  declares libm/fenv symbols directly since the
+  libc crate does not bind them on Linux).
+- New problems LC17 (long double) + LC18 (dependency
+  link propagation undocumented); LC5/LC14/LC15
+  sharpened. See docs/PIRBABA_PROBLEMS.md.
+
 
 ## 0.3.0 — Step 3 (2026-12-23)
 

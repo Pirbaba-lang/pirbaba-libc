@@ -1,15 +1,17 @@
 # Parity — pirbaba-libc vs rust-lang/libc
 
-Current state (Step 3, package 0.3.0, requires Pirbaba
+Current state (Step 4, package 0.4.0, requires Pirbaba
 >= 0.13.1): Linux x86_64 glibc core + breadth +
-pthread/semaphore. This is not full libc parity —
+pthread/semaphore + libm/fenv + sigaction. This is
+not full libc parity —
 upstream is ~130k LOC across 468 files and dozens of
 platforms; Steps 2-3 widen the one platform's surface
 (stat/dir/path, fork/exec/wait, getaddrinfo, select/
 epoll/eventfd/timerfd/inotify/signalfd, ioctl/flock,
 termios, uname/passwd/group/sysinfo, rlimit/prctl,
 stdio/string/time/alloc breadth, pthread + POSIX
-semaphores), real bindings throughout, counted
+semaphores, libm f64/f32 + fenv, sigaction family),
+real bindings throughout, counted
 honestly.
 
 Upstream reference: rust-lang/libc **1.0.0-alpha.5**
@@ -22,31 +24,33 @@ the oracle diff will say so. Step 1's 131 differential
 lines are unchanged and exact; Step 2 adds 418 lines
 (192 constants, 31 sizes, 147 offsets, 48 behaviour);
 Step 3 adds 58 lines (29 const-fns, 13 sizes, 16
-behaviour), Step 1+2 lines unchanged exact.
+behaviour); Step 4 adds 183 lines (80 const-fns,
+4 sizes, 13 offsets, 69 libm bit patterns, 17
+behaviour/text), Step 1+2+3 lines unchanged exact.
 
 DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1+2+3 surface (src/lib.prr + src/libc/*.prr, 3,439 lines)
+## Counted Step 1+2+3+4 surface (src/lib.prr + src/libc/*.prr, 4,132 lines)
 
-| Item | Step 1 | Step 2 | Step 3 |
-|---|---|---|---|
-| Constants (`sthir`, songkhya words) | 241 | 500 | 500 |
-| Const-fns (LC14 workaround) | 0 | 0 | 29 |
-| Extern "C" declarations (real glibc) | 107 | 432 | 546 |
-| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 |
-| Banglish descriptive aliases | 20 | 40 | 52 |
-| Bangla descriptive aliases | 20 | 40 | 52 |
-| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 |
-| Structs (word-field + buffer handles) | 7 | 38 | 51 |
-| In-binary test cases | 126 | 513 | 655 |
-| Differential oracle lines (exact) | 131 | 533 | 591 |
+| Item | Step 1 | Step 2 | Step 3 | Step 4 |
+|---|---|---|---|---|
+| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 |
+| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 |
+| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 |
+| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 |
+| Banglish descriptive aliases | 20 | 40 | 52 | 67 |
+| Bangla descriptive aliases | 20 | 40 | 52 | 67 |
+| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 |
+| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 |
+| In-binary test cases | 126 | 513 | 655 | 762 |
+| Differential oracle lines (exact) | 131 | 533 | 591 | 774 |
 
 Trilingual count, honestly: English/C names are primary
-(500 constants + 29 const-fns + 546 externs + 923
+(500 constants + 109 const-fns + 684 externs + 1125
 wrappers — they are the ABI, renaming them would break
-the copy's purpose); Banglish 52, Bangla 52 descriptive
+the copy's purpose); Banglish 67, Bangla 67 descriptive
 aliases over core entry points. This is NOT 1:1:1 and
 is not claimed as such; alias widening is a later-step
 option.
@@ -57,7 +61,9 @@ option.
   left for consumers. Step 3 adds ZERO new `sthir`:
   all 29 PTHREAD_*/SCHED_*/SEM_* values are const-fns
   (`PTHREAD_CREATE_DETACHED()`), preserving the
-  12-const consumer headroom.
+  12-const consumer headroom. Step 4 likewise adds
+  ZERO new `sthir`: 80 more const-fns (M_*/FP_*/FE_*/
+  SA_*/SS_*/SI_*/CLD_*/AT_*), 109 total.
 
 ## By area (Linux x86_64 glibc)
 
@@ -71,25 +77,25 @@ option.
 | getaddrinfo/net | DONE | getaddrinfo/freeaddrinfo/gai_strerror (numeric + localhost live), addrinfo handle, getnameinfo, inet_pton/ntop/aton/addr/network (inet_ntoa/inet_makeaddr MISSING, struct by value LC6), gethostbyname/addr, getservbyname/port, getprotobyname/number, accept4, sendmsg/recvmsg + msghdr, sockaddr_un/storage/in6 + in6_addr + linger handles, if_nametoindex/indextoname, getifaddrs/freeifaddrs, gethostname/sethostname, getdomainname/setdomainname, gethostid/sethostid |
 | Event IO | DONE | select/pselect + fd_set FD_ZERO/SET/CLR/ISSET, epoll_create/1/ctl/wait/pwait + packed epoll_event (LC13), eventfd, timerfd_create/settime/gettime, inotify_init/1/add_watch/rm_watch, signalfd + sigemptyset/fillset/addset/delset/ismember/procmask/pending/suspend/wait |
 | termios/pty | DONE | tcgetattr/tcsetattr/cfmakeraw/cfsetispeed/ospeed/cfgetispeed/ospeed/tcdrain/tcflush/tcflow/tcsendbreak/tcgetpgrp/tcsetpgrp, ttyname_r, posix_openpt/grantpt/unlockpt/ptsname_r, winsize handle; live pty raw-mode round-trip |
-| System info | DONE | uname/utsname, getpwuid/getpwnam/getgrgid/getgrnam + _r forms, sysinfo, getrlimit/setrlimit/prlimit + rlimit, prctl, getauxval, backtrace/backtrace_symbols(_fd) |
+| System info | DONE | uname/utsname, getpwuid/getpwnam/getgrgid/getgrnam + _r forms, sysinfo, getrlimit/setrlimit/prlimit + rlimit, prctl, getauxval + AT_* const-fns, dladdr/dladdr1 + Dl_info, backtrace/backtrace_symbols(_fd) |
 | String/memory | PARTIAL | Step 1 + strndup/strnlen/strcasestr/strtok_r/strsep/memccpy/rawmemchr/stpcpy/stpncpy/explicit_bzero; memcpy is the Pirbaba builtin, not the glibc symbol (LC3) |
 | Allocation/memory | DONE | malloc family + posix_memalign/aligned_alloc/reallocarray/malloc_usable_size/mallopt/malloc_trim/valloc/pvalloc/memalign, sbrk/brk, mlock/munlock/mlockall/munlockall, madvise/msync/mincore/mremap, mmap family |
-| Conversion/rand | PARTIAL | atoi/atol/strtol/strtoll/strtoul/strtoull/strtod/strtof/atof/abs/labs, rand/srand/random/srandom/drand48/lrand48/srand48; div/ldiv MISSING (LC6); libm MISSING |
+| Conversion/rand | PARTIAL | atoi/atol/strtol/strtoll/strtoul/strtoull/strtod/strtof/atof/abs/labs, rand/srand/random/srandom/drand48/lrand48/srand48; div/ldiv MISSING (LC6) |
 | Time | DONE | Step 1 + clock/times/tms, gmtime_r/localtime_r/mktime/strftime/strptime/asctime_r/ctime_r/difftime/tzset, clock_nanosleep/settime/getcpuclockid, settimeofday, getitimer/setitimer + itimerspec/itimerval, tm handle |
 | stdio | PARTIAL | Step 1 + fdopen/freopen/fgets/fputs/fputc/fgetc/getc/getchar/ungetc/feof/ferror/clearerr/rewind/fseeko/ftello/getline/getdelim/setvbuf/setbuf; printf/scanf MISSING (varargs, LC1); stdin/stdout/stderr globals MISSING (LC9) |
 | Env/locale/misc | PARTIAL | getenv/setenv/unsetenv/secure_getenv/clearenv/putenv, sysconf/getpagesize, setlocale/nl_langinfo, iconv_open/iconv/iconv_close, fnmatch, regcomp/regexec/regfree/regerror + regex_t, getrandom/getentropy, getopt (optind/optarg MISSING, LC9), bsearch/qsort/qsort_r raw comparator words (LC5) |
-| Signals (full) | MISSING | sigaction/sigaltstack/sigqueue (Step 4 option); sigset ops + signalfd done above |
+| Signals (full) | DONE | sigaction + sigaction_buf (152 B, oracle size/offset-proven, glibc restorer live), handler trampolines plain + SA_SIGINFO (closure proven, single global slot each, LC15), sigwaitinfo/sigtimedwait/sigqueue/pthread_sigqueue, sigaltstack + stack_t + SA_ONSTACK live, psiginfo, siginterrupt, sighold/sigrelse/sigignore/sigpause, blocked/pending/unblock, sigsuspend EINTR, SIGCHLD SA_NOCLDWAIT auto-reap, ualarm + sigtimedwait, strsignal texts; ucontext_t/mcontext_t MISSING |
 | pthread | DONE | create/join/detach/self/equal/exit/kill/sigmask/getcpuclockid, attr (detach/stack/guardsize/policy/inherit/scope/schedparam/stack), mutex+mutexattr (type/pshared/robust/protocol/prioceiling, timed/clocklock, consistent), cond+condattr (clock/pshared, timed/clockwait), rwlock+attr, barrier+attr, spin, once, key/setspecific/getspecific — all live-proven deterministic (counter/cond-sequence/barrier-serial/once/TLS/detach-flag); thread entry = trampoline+dispatch block, closures work, env lifetime unchecked (LC15); static-initializer zeroed handles proven; cancel bound but live cancellation NOT proven (forced-unwind through Pirbaba frames), atfork/affinity MISSING |
 | semaphore | DONE | sem_init/destroy/wait/trywait/timedwait/clockwait/post/getvalue + named sem_open/close/unlink (fixed-arity, LC1), live producer/consumer + named round-trip |
-| libm | MISSING | Whole area; Step 4 option |
+| libm | DONE | f64 surface (trig/hyperbolic/exp/log/pow/sqrt/rounding/erf/tgamma/lgamma/Bessel j0/j1/jn/y0/y1/yn/frexp/modf/remquo/nan/finite) + f32 twins + fenv (rounding modes, exception flags, env save/restore, feenableexcept) — differential bit-exact vs glibc libm for a fixed table incl. 0/-0/inf/nan/overflow, errno + FE flags on domain/pole errors; classification macros from bit patterns; M_* const-fns exact bits; *l long-double family MISSING (LC17) |
 | dlopen | MISSING here | Pirbaba std `dl` module covers it; not duplicated |
-| Everything else upstream | MISSING | ~130k LOC upstream; Steps 1-3 are the slices above |
+| Everything else upstream | MISSING | ~130k LOC upstream; Steps 1-4 are the slices above |
 
 ## Platform matrix
 
 | Platform | Status |
 |---|---|
-| Linux x86_64 glibc | DONE (Step 1+2+3, CI-proven) |
+| Linux x86_64 glibc | DONE (Step 1+2+3+4, CI-proven) |
 | Linux aarch64 / musl | MISSING (constants mostly shared, unproven) |
 | macOS / BSD | MISSING |
 | Windows | MISSING (upstream has a windows surface; Pirbaba subset FFI differs) |
@@ -130,3 +136,18 @@ option.
   env lifetime is the caller's responsibility (LC15).
   `pthread_once`/key-destructor `_fn` forms share one
   global dispatch slot each.
+- Step 4 M_*/FP_*/FE_*/SA_*/SS_*/SI_*/CLD_*/AT_*
+  values are const-fns with parentheses (LC14);
+  M_PI() etc. return doshomik64 from exact bit
+  patterns. `sigaction` handle is `sigaction_buf`
+  (LC12). Signal handlers run through trampolines
+  with one global dispatch slot per form (plain /
+  SA_SIGINFO); handler bodies must be
+  async-signal-safe. libm linking: library manifest
+  `link = "-lm"`, glibc >= 2.34 merges libm into
+  libc (consumer proof carries no link flag; LC18).
+  The oracle declares libm/fenv symbols directly
+  (libc crate does not bind them on Linux) and
+  states FP_*/FE_*/fenv_t-size glibc values where
+  the crate has no binding — still real glibc,
+  never a reimplementation.

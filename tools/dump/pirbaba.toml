@@ -1,8 +1,9 @@
 [package]
 name = "libc-dump"
-version = "0.3.0"
+version = "0.4.0"
 entry = "main.prr"
 output = "libc-dump"
+link = "-lm"
 
 [dependencies]
 libc = { path = "../.." }

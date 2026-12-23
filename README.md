@@ -9,25 +9,30 @@ API-surface copy with attribution, no Rust source
 copied, not affiliated with rust-lang. Every
 compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md)
-(LC1-LC16) and forwarded to the Pirbaba creator chat.
+(LC1-LC18) and forwarded to the Pirbaba creator chat.
 
-**Status: Step 3 (package 0.3.0, requires Pirbaba
+**Status: Step 4 (package 0.4.0, requires Pirbaba
 >= 0.13.1) — Linux x86_64 glibc core + breadth +
-pthread/semaphore.** 500 `sthir` constants + 29
-const-fns (LC14 cap: Step 3 adds zero new `sthir`,
-`PTHREAD_CREATE_DETACHED()` with parentheses), 546
+pthread/semaphore + libm/fenv + sigaction.**
+500 `sthir` constants + 109
+const-fns (LC14 cap: Steps 3-4 add zero new `sthir`,
+`PTHREAD_CREATE_DETACHED()`/`M_PI()` with
+parentheses), 684
 real `bahir "C"` glibc bindings (Step 2 surface +
 pthread create/join/detach/attr/mutex/cond/rwlock/
 barrier/spin/once/key, POSIX semaphores incl. named,
-sched priorities), 923 `libc_*` word
-wrappers/helpers/accessors, 52 Banglish + 52 Bangla
-descriptive aliases, 47 C type aliases, 51 structs
+libm f64/f32 + fenv, sigaction family, sched
+priorities), 1125 `libc_*` word
+wrappers/helpers/accessors, 67 Banglish + 67 Bangla
+descriptive aliases, 50 C type aliases, 55 structs
 (word-field real structs + byte-buffer handles at
 exact C offsets). Thread entry runs a Pirbaba fn
 (plain or capturing closure) through a library
 trampoline + dispatch block (`libc_pthread_create_fn`);
+signal handlers likewise (`libc_sigaction_set_handler_fn`,
+plain + SA_SIGINFO forms);
 see docs/API.md for the mechanism and its limits.
-Demo + consumer + 655 in-binary cases + 591-line
+Demo + consumer + 762 in-binary cases + 774-line
 differential oracle vs the real libc crate (=0.2.169)
 in CI. This
 is not full libc parity (upstream ~130k LOC, dozens of
