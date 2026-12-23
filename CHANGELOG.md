@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.3.0 — Step 3 (2026-12-23)
+
+Linux x86_64 glibc pthread + POSIX semaphore slice on
+released Pirbaba 0.13.1 (all LC1-LC14 workarounds
+stay; no LC fix is in a release yet). No breaking
+changes; no Step 2 constant trimmed.
+
+- Const budget (LC14): `sthir` constants stay 500/512
+  (12 headroom kept for consumers). All 29 new
+  PTHREAD_*/SCHED_*/SEM_* values are zero-arg
+  const-fns (`PTHREAD_CREATE_DETACHED()` — parentheses
+  required, not usable in const contexts), oracle-
+  diffed like the `sthir` constants.
+- 546 real `bahir "C"` glibc bindings (was 432; +114
+  pthread/sem/sched), 923 `libc_*` wrappers/helpers/
+  accessors (was 742), 52 Banglish + 52 Bangla aliases
+  (was 40 + 40), 47 C type aliases (was 46), 51
+  structs/handles (was 38).
+- Thread entry mechanism (LC5 bridge): one library
+  trampoline (plain Pirbaba fn, address via `fn_addr`)
+  + heap dispatch block [code, env, arg] built by
+  `libc_pthread_create_fn(thread, attr, f, arg)` from
+  `kaj_code`/`kaj_poribesh`. Plain fns and capturing
+  closures run on real glibc threads; the closure env
+  must outlive the thread (join before scope exit) —
+  no scoped-thread/Send checking exists (LC15).
+  `pthread_once`/key-destructor use one global
+  dispatch slot each (`libc_pthread_once_fn`,
+  `libc_pthread_key_create_fn`); raw-word forms take
+  any C address, e.g. `fn_addr` of a plain Pirbaba fn.
+- Live-proven: join retval exact, pthread_exit retval,
+  closure retval, 4-thread mutex counter = 1000 exact,
+  cond producer/consumer sequence sum, rwlock readers
+  + trylock EBUSY shapes, barrier exactly one
+  SERIAL_THREAD, once exactly once across 4 threads,
+  TLS isolation + destructor at thread exit, sem
+  producer/consumer + named sem_open, spin counter,
+  detach completion via cond flag, recursive/
+  errorcheck (EDEADLK) mutex, timedlock/timedwait
+  ETIMEDOUT, static-initializer (zeroed) mutex/cond/
+  rwlock without init call, attr round-trips,
+  sigmask/pending, per-thread cpu clock.
+- Declared-only honestly: `pthread_cancel` live
+  cancellation (glibc forced-unwind through Pirbaba
+  frames is unproven — cancel state/type/testcancel
+  are live-tested, cancel itself is bound only),
+  robust-mutex owner-death recovery, process-shared
+  synchronization across processes, attr affinity
+  (cpu_set_t), pthread_atfork/setschedparam on live
+  threads beyond attr round-trip.
+- Demo + consumer gain a pthread create/join slice
+  (`thread=42`), 655 in-binary cases (was 513),
+  591-line differential oracle (was 533; Step 1+2
+  lines unchanged exact). Test scripts and CI jobs
+  gained timeouts: a hung thread test fails CI
+  instead of hanging it.
+- Pirbaba problems LC15-LC16 logged, LC5/LC14
+  sharpened with Step 3 evidence.
+
 ## 0.2.0 — Step 2 (2026-12-23)
 
 Linux x86_64 glibc breadth on released Pirbaba 0.13.1

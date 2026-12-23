@@ -1,0 +1,495 @@
+// pirbaba-libc internal module: pthread
+// Step 3 (0.3.0) — pthread + POSIX semaphore slice,
+// Linux x86_64 glibc. Spliced by src/lib.prr after the
+// Step 1+2 modules; names are global after splicing.
+// Handle `st` fields are not `gopon` (CL53).
+//
+// Thread entry mechanism (LC5): glibc wants a bare C
+// code pointer `void *(*)(void *)`; a Pirbaba fn value
+// is a fat code+env pair. The bridge that works on
+// 0.13.1: ONE library trampoline (plain Pirbaba fn,
+// address via the `fn_addr` builtin — same mechanism
+// std thread_entry/clone_thread uses) plus a heap
+// dispatch block [code, env, arg] built by
+// libc_pthread_create_fn from kaj_code/kaj_poribesh.
+// Capturing closures work; the env must outlive the
+// thread (join before the capturing scope exits).
+// pthread_once / key destructor take no arg block, so
+// they use a single global dispatch slot each
+// (libc_pthread_once_fn / libc_pthread_key_create_fn);
+// raw-word forms (libc_pthread_once /
+// libc_pthread_key_create) take any C address word,
+// e.g. fn_addr of a plain Pirbaba fn.
+//
+// Constants: LC14 caps `sthir` consts at 512
+// program-wide and Step 2 already uses 500 (12
+// headroom left for consumers). Step 3 therefore adds
+// ZERO new `sthir`: every PTHREAD_*/SCHED_*/SEM_*
+// value is a zero-arg const-fn (PTHREAD_CREATE_DETACHED()
+// — note the parentheses; not usable where a compile-
+// time constant is required). Values are oracle-diffed
+// exactly like the sthir constants.
+
+// ---- types / handles (glibc x86_64 sizes, oracle-proven) ----
+prokashyo prokar pthread_key_t = osongkhya32;
+kathamo pthread_attr_t { st: songkhya }
+kathamo pthread_mutex_t { st: songkhya }
+kathamo pthread_mutexattr_t { st: songkhya }
+kathamo pthread_cond_t { st: songkhya }
+kathamo pthread_condattr_t { st: songkhya }
+kathamo pthread_rwlock_t { st: songkhya }
+kathamo pthread_rwlockattr_t { st: songkhya }
+kathamo pthread_barrier_t { st: songkhya }
+kathamo pthread_barrierattr_t { st: songkhya }
+kathamo pthread_spinlock_t { st: songkhya }
+kathamo pthread_once_t { st: songkhya }
+kathamo sem_t { st: songkhya }
+kathamo sched_param { st: songkhya }
+
+kaj libc_pthread_attr_size() -> songkhya { ferot 56; }
+kaj libc_pthread_mutex_size() -> songkhya { ferot 40; }
+kaj libc_pthread_mutexattr_size() -> songkhya { ferot 4; }
+kaj libc_pthread_cond_size() -> songkhya { ferot 48; }
+kaj libc_pthread_condattr_size() -> songkhya { ferot 4; }
+kaj libc_pthread_rwlock_size() -> songkhya { ferot 56; }
+kaj libc_pthread_rwlockattr_size() -> songkhya { ferot 8; }
+kaj libc_pthread_barrier_size() -> songkhya { ferot 32; }
+kaj libc_pthread_barrierattr_size() -> songkhya { ferot 4; }
+kaj libc_pthread_spinlock_size() -> songkhya { ferot 4; }
+kaj libc_pthread_once_size() -> songkhya { ferot 4; }
+kaj libc_sem_size() -> songkhya { ferot 32; }
+kaj libc_sched_param_size() -> songkhya { ferot 4; }
+
+// ---- const-fns (LC14: no new sthir, see header) ----
+kaj PTHREAD_CREATE_JOINABLE() -> songkhya { ferot 0; }
+kaj PTHREAD_CREATE_DETACHED() -> songkhya { ferot 1; }
+kaj PTHREAD_MUTEX_NORMAL() -> songkhya { ferot 0; }
+kaj PTHREAD_MUTEX_RECURSIVE() -> songkhya { ferot 1; }
+kaj PTHREAD_MUTEX_ERRORCHECK() -> songkhya { ferot 2; }
+kaj PTHREAD_MUTEX_DEFAULT() -> songkhya { ferot 0; }
+kaj PTHREAD_MUTEX_STALLED() -> songkhya { ferot 0; }
+kaj PTHREAD_MUTEX_ROBUST() -> songkhya { ferot 1; }
+kaj PTHREAD_PRIO_NONE() -> songkhya { ferot 0; }
+kaj PTHREAD_PRIO_INHERIT() -> songkhya { ferot 1; }
+kaj PTHREAD_PRIO_PROTECT() -> songkhya { ferot 2; }
+kaj PTHREAD_PROCESS_PRIVATE() -> songkhya { ferot 0; }
+kaj PTHREAD_PROCESS_SHARED() -> songkhya { ferot 1; }
+kaj PTHREAD_CANCEL_ENABLE() -> songkhya { ferot 0; }
+kaj PTHREAD_CANCEL_DISABLE() -> songkhya { ferot 1; }
+kaj PTHREAD_CANCEL_DEFERRED() -> songkhya { ferot 0; }
+kaj PTHREAD_CANCEL_ASYNCHRONOUS() -> songkhya { ferot 1; }
+kaj PTHREAD_INHERIT_SCHED() -> songkhya { ferot 0; }
+kaj PTHREAD_EXPLICIT_SCHED() -> songkhya { ferot 1; }
+kaj PTHREAD_SCOPE_SYSTEM() -> songkhya { ferot 0; }
+kaj PTHREAD_SCOPE_PROCESS() -> songkhya { ferot 1; }
+kaj SCHED_OTHER() -> songkhya { ferot 0; }
+kaj SCHED_FIFO() -> songkhya { ferot 1; }
+kaj SCHED_RR() -> songkhya { ferot 2; }
+kaj SCHED_BATCH() -> songkhya { ferot 3; }
+kaj SCHED_IDLE() -> songkhya { ferot 5; }
+kaj PTHREAD_BARRIER_SERIAL_THREAD() -> songkhya { ferot 0 - 1; }
+kaj PTHREAD_CANCELED() -> songkhya { ferot 0 - 1; }
+kaj SEM_FAILED() -> songkhya { ferot 0 - 1; }
+
+// ---- extern "C" bindings: pthread + sem + sched ----
+// Void returns declared -> songkhya, ignored (LC2).
+// sem_open is varargs in C (mode/value only with
+// O_CREAT): declared at full fixed arity, always
+// passed (LC1 workaround, same as open).
+bahir "C" {
+  kaj pthread_create(thread: songkhya, attr: songkhya, start: songkhya, arg: songkhya) -> c_int;
+  kaj pthread_join(thread: songkhya, retval: songkhya) -> c_int;
+  kaj pthread_detach(thread: songkhya) -> c_int;
+  kaj pthread_self() -> songkhya;
+  kaj pthread_equal(t1: songkhya, t2: songkhya) -> c_int;
+  kaj pthread_exit(retval: songkhya) -> songkhya;
+  kaj pthread_cancel(thread: songkhya) -> c_int;
+  kaj pthread_setcancelstate(state: c_int, oldstate: songkhya) -> c_int;
+  kaj pthread_setcanceltype(ty: c_int, oldtype: songkhya) -> c_int;
+  kaj pthread_testcancel() -> songkhya;
+  kaj pthread_kill(thread: songkhya, sig: c_int) -> c_int;
+  kaj pthread_sigmask(how: c_int, set: songkhya, oldset: songkhya) -> c_int;
+  kaj pthread_getcpuclockid(thread: songkhya, clockid: songkhya) -> c_int;
+  kaj pthread_attr_init(attr: songkhya) -> c_int;
+  kaj pthread_attr_destroy(attr: songkhya) -> c_int;
+  kaj pthread_attr_setdetachstate(attr: songkhya, state: c_int) -> c_int;
+  kaj pthread_attr_getdetachstate(attr: songkhya, state: songkhya) -> c_int;
+  kaj pthread_attr_setstacksize(attr: songkhya, size: songkhya) -> c_int;
+  kaj pthread_attr_getstacksize(attr: songkhya, size: songkhya) -> c_int;
+  kaj pthread_attr_setguardsize(attr: songkhya, size: songkhya) -> c_int;
+  kaj pthread_attr_getguardsize(attr: songkhya, size: songkhya) -> c_int;
+  kaj pthread_attr_setschedpolicy(attr: songkhya, policy: c_int) -> c_int;
+  kaj pthread_attr_getschedpolicy(attr: songkhya, policy: songkhya) -> c_int;
+  kaj pthread_attr_setinheritsched(attr: songkhya, inherit: c_int) -> c_int;
+  kaj pthread_attr_getinheritsched(attr: songkhya, inherit: songkhya) -> c_int;
+  kaj pthread_attr_setscope(attr: songkhya, scope: c_int) -> c_int;
+  kaj pthread_attr_getscope(attr: songkhya, scope: songkhya) -> c_int;
+  kaj pthread_attr_setschedparam(attr: songkhya, param: songkhya) -> c_int;
+  kaj pthread_attr_getschedparam(attr: songkhya, param: songkhya) -> c_int;
+  kaj pthread_attr_setstack(attr: songkhya, stackaddr: songkhya, stacksize: songkhya) -> c_int;
+  kaj pthread_attr_getstack(attr: songkhya, stackaddr: songkhya, stacksize: songkhya) -> c_int;
+  kaj pthread_mutex_init(mutex: songkhya, attr: songkhya) -> c_int;
+  kaj pthread_mutex_destroy(mutex: songkhya) -> c_int;
+  kaj pthread_mutex_lock(mutex: songkhya) -> c_int;
+  kaj pthread_mutex_trylock(mutex: songkhya) -> c_int;
+  kaj pthread_mutex_unlock(mutex: songkhya) -> c_int;
+  kaj pthread_mutex_timedlock(mutex: songkhya, abstime: songkhya) -> c_int;
+  kaj pthread_mutex_clocklock(mutex: songkhya, clockid: c_int, abstime: songkhya) -> c_int;
+  kaj pthread_mutex_consistent(mutex: songkhya) -> c_int;
+  kaj pthread_mutexattr_init(attr: songkhya) -> c_int;
+  kaj pthread_mutexattr_destroy(attr: songkhya) -> c_int;
+  kaj pthread_mutexattr_settype(attr: songkhya, ty: c_int) -> c_int;
+  kaj pthread_mutexattr_gettype(attr: songkhya, ty: songkhya) -> c_int;
+  kaj pthread_mutexattr_setpshared(attr: songkhya, pshared: c_int) -> c_int;
+  kaj pthread_mutexattr_getpshared(attr: songkhya, pshared: songkhya) -> c_int;
+  kaj pthread_mutexattr_setrobust(attr: songkhya, robust: c_int) -> c_int;
+  kaj pthread_mutexattr_getrobust(attr: songkhya, robust: songkhya) -> c_int;
+  kaj pthread_mutexattr_setprotocol(attr: songkhya, protocol: c_int) -> c_int;
+  kaj pthread_mutexattr_getprotocol(attr: songkhya, protocol: songkhya) -> c_int;
+  kaj pthread_mutexattr_setprioceiling(attr: songkhya, ceiling: c_int) -> c_int;
+  kaj pthread_mutexattr_getprioceiling(attr: songkhya, ceiling: songkhya) -> c_int;
+  kaj pthread_cond_init(cond: songkhya, attr: songkhya) -> c_int;
+  kaj pthread_cond_destroy(cond: songkhya) -> c_int;
+  kaj pthread_cond_wait(cond: songkhya, mutex: songkhya) -> c_int;
+  kaj pthread_cond_timedwait(cond: songkhya, mutex: songkhya, abstime: songkhya) -> c_int;
+  kaj pthread_cond_clockwait(cond: songkhya, mutex: songkhya, clockid: c_int, abstime: songkhya) -> c_int;
+  kaj pthread_cond_signal(cond: songkhya) -> c_int;
+  kaj pthread_cond_broadcast(cond: songkhya) -> c_int;
+  kaj pthread_condattr_init(attr: songkhya) -> c_int;
+  kaj pthread_condattr_destroy(attr: songkhya) -> c_int;
+  kaj pthread_condattr_setclock(attr: songkhya, clockid: c_int) -> c_int;
+  kaj pthread_condattr_getclock(attr: songkhya, clockid: songkhya) -> c_int;
+  kaj pthread_condattr_setpshared(attr: songkhya, pshared: c_int) -> c_int;
+  kaj pthread_condattr_getpshared(attr: songkhya, pshared: songkhya) -> c_int;
+  kaj pthread_rwlock_init(rwlock: songkhya, attr: songkhya) -> c_int;
+  kaj pthread_rwlock_destroy(rwlock: songkhya) -> c_int;
+  kaj pthread_rwlock_rdlock(rwlock: songkhya) -> c_int;
+  kaj pthread_rwlock_tryrdlock(rwlock: songkhya) -> c_int;
+  kaj pthread_rwlock_wrlock(rwlock: songkhya) -> c_int;
+  kaj pthread_rwlock_trywrlock(rwlock: songkhya) -> c_int;
+  kaj pthread_rwlock_unlock(rwlock: songkhya) -> c_int;
+  kaj pthread_rwlock_timedrdlock(rwlock: songkhya, abstime: songkhya) -> c_int;
+  kaj pthread_rwlock_timedwrlock(rwlock: songkhya, abstime: songkhya) -> c_int;
+  kaj pthread_rwlock_clockrdlock(rwlock: songkhya, clockid: c_int, abstime: songkhya) -> c_int;
+  kaj pthread_rwlock_clockwrlock(rwlock: songkhya, clockid: c_int, abstime: songkhya) -> c_int;
+  kaj pthread_rwlockattr_init(attr: songkhya) -> c_int;
+  kaj pthread_rwlockattr_destroy(attr: songkhya) -> c_int;
+  kaj pthread_rwlockattr_setpshared(attr: songkhya, pshared: c_int) -> c_int;
+  kaj pthread_rwlockattr_getpshared(attr: songkhya, pshared: songkhya) -> c_int;
+  kaj pthread_barrier_init(barrier: songkhya, attr: songkhya, count: osongkhya32) -> c_int;
+  kaj pthread_barrier_wait(barrier: songkhya) -> c_int;
+  kaj pthread_barrier_destroy(barrier: songkhya) -> c_int;
+  kaj pthread_barrierattr_init(attr: songkhya) -> c_int;
+  kaj pthread_barrierattr_destroy(attr: songkhya) -> c_int;
+  kaj pthread_barrierattr_setpshared(attr: songkhya, pshared: c_int) -> c_int;
+  kaj pthread_barrierattr_getpshared(attr: songkhya, pshared: songkhya) -> c_int;
+  kaj pthread_spin_init(lock: songkhya, pshared: c_int) -> c_int;
+  kaj pthread_spin_destroy(lock: songkhya) -> c_int;
+  kaj pthread_spin_lock(lock: songkhya) -> c_int;
+  kaj pthread_spin_trylock(lock: songkhya) -> c_int;
+  kaj pthread_spin_unlock(lock: songkhya) -> c_int;
+  kaj pthread_once(once: songkhya, init: songkhya) -> c_int;
+  kaj pthread_key_create(key: songkhya, destructor: songkhya) -> c_int;
+  kaj pthread_key_delete(key: osongkhya32) -> c_int;
+  kaj pthread_setspecific(key: osongkhya32, value: songkhya) -> c_int;
+  kaj pthread_getspecific(key: osongkhya32) -> songkhya;
+  kaj sem_init(sem: songkhya, pshared: c_int, value: osongkhya32) -> c_int;
+  kaj sem_destroy(sem: songkhya) -> c_int;
+  kaj sem_wait(sem: songkhya) -> c_int;
+  kaj sem_trywait(sem: songkhya) -> c_int;
+  kaj sem_timedwait(sem: songkhya, abstime: songkhya) -> c_int;
+  kaj sem_clockwait(sem: songkhya, clockid: c_int, abstime: songkhya) -> c_int;
+  kaj sem_post(sem: songkhya) -> c_int;
+  kaj sem_getvalue(sem: songkhya, sval: songkhya) -> c_int;
+  kaj sem_open(name: *sthir osongkhya8, oflag: c_int, mode: c_int, value: osongkhya32) -> songkhya;
+  kaj sem_close(sem: songkhya) -> c_int;
+  kaj sem_unlink(name: *sthir osongkhya8) -> c_int;
+  kaj sched_get_priority_max(policy: c_int) -> c_int;
+  kaj sched_get_priority_min(policy: c_int) -> c_int;
+  kaj sched_getscheduler(pid: c_int) -> c_int;
+  kaj sched_setscheduler(pid: c_int, policy: c_int, param: songkhya) -> c_int;
+  kaj sched_getparam(pid: c_int, param: songkhya) -> c_int;
+  kaj sched_setparam(pid: c_int, param: songkhya) -> c_int;
+  kaj sched_rr_get_interval(pid: c_int, interval: songkhya) -> c_int;
+}
+
+// ---- word wrappers (libc_*): pointers/ints as songkhya ----
+onirapod kaj libc_pthread_create(thread: songkhya, attr: songkhya, start: songkhya, arg: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_create(thread, attr, start, arg)); } }
+onirapod kaj libc_pthread_join(thread: songkhya, retval: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_join(thread, retval)); } }
+onirapod kaj libc_pthread_detach(thread: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_detach(thread)); } }
+onirapod kaj libc_pthread_self() -> songkhya { onirapod { ferot pthread_self(); } }
+onirapod kaj libc_pthread_equal(t1: songkhya, t2: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_equal(t1, t2)); } }
+onirapod kaj libc_pthread_exit(retval: songkhya) -> songkhya { onirapod { ferot pthread_exit(retval); } }
+onirapod kaj libc_pthread_cancel(thread: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_cancel(thread)); } }
+onirapod kaj libc_pthread_setcancelstate(state: songkhya, oldstate: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_setcancelstate(rupantor::<songkhya32>(state), oldstate)); } }
+onirapod kaj libc_pthread_setcanceltype(ty: songkhya, oldtype: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_setcanceltype(rupantor::<songkhya32>(ty), oldtype)); } }
+onirapod kaj libc_pthread_testcancel() -> songkhya { onirapod { ferot pthread_testcancel(); } }
+onirapod kaj libc_pthread_kill(thread: songkhya, sig: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_kill(thread, rupantor::<songkhya32>(sig))); } }
+onirapod kaj libc_pthread_sigmask(how: songkhya, set: songkhya, oldset: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_sigmask(rupantor::<songkhya32>(how), set, oldset)); } }
+onirapod kaj libc_pthread_getcpuclockid(thread: songkhya, clockid: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_getcpuclockid(thread, clockid)); } }
+onirapod kaj libc_pthread_attr_init(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_init(attr)); } }
+onirapod kaj libc_pthread_attr_destroy(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_destroy(attr)); } }
+onirapod kaj libc_pthread_attr_setdetachstate(attr: songkhya, state: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_setdetachstate(attr, rupantor::<songkhya32>(state))); } }
+onirapod kaj libc_pthread_attr_getdetachstate(attr: songkhya, state: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_getdetachstate(attr, state)); } }
+onirapod kaj libc_pthread_attr_setstacksize(attr: songkhya, size: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_setstacksize(attr, size)); } }
+onirapod kaj libc_pthread_attr_getstacksize(attr: songkhya, size: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_getstacksize(attr, size)); } }
+onirapod kaj libc_pthread_attr_setguardsize(attr: songkhya, size: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_setguardsize(attr, size)); } }
+onirapod kaj libc_pthread_attr_getguardsize(attr: songkhya, size: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_getguardsize(attr, size)); } }
+onirapod kaj libc_pthread_attr_setschedpolicy(attr: songkhya, policy: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_setschedpolicy(attr, rupantor::<songkhya32>(policy))); } }
+onirapod kaj libc_pthread_attr_getschedpolicy(attr: songkhya, policy: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_getschedpolicy(attr, policy)); } }
+onirapod kaj libc_pthread_attr_setinheritsched(attr: songkhya, inherit: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_setinheritsched(attr, rupantor::<songkhya32>(inherit))); } }
+onirapod kaj libc_pthread_attr_getinheritsched(attr: songkhya, inherit: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_getinheritsched(attr, inherit)); } }
+onirapod kaj libc_pthread_attr_setscope(attr: songkhya, scope: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_setscope(attr, rupantor::<songkhya32>(scope))); } }
+onirapod kaj libc_pthread_attr_getscope(attr: songkhya, scope: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_getscope(attr, scope)); } }
+onirapod kaj libc_pthread_attr_setschedparam(attr: songkhya, param: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_setschedparam(attr, param)); } }
+onirapod kaj libc_pthread_attr_getschedparam(attr: songkhya, param: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_getschedparam(attr, param)); } }
+onirapod kaj libc_pthread_attr_setstack(attr: songkhya, stackaddr: songkhya, stacksize: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_setstack(attr, stackaddr, stacksize)); } }
+onirapod kaj libc_pthread_attr_getstack(attr: songkhya, stackaddr: songkhya, stacksize: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_attr_getstack(attr, stackaddr, stacksize)); } }
+onirapod kaj libc_pthread_mutex_init(mutex: songkhya, attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutex_init(mutex, attr)); } }
+onirapod kaj libc_pthread_mutex_destroy(mutex: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutex_destroy(mutex)); } }
+onirapod kaj libc_pthread_mutex_lock(mutex: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutex_lock(mutex)); } }
+onirapod kaj libc_pthread_mutex_trylock(mutex: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutex_trylock(mutex)); } }
+onirapod kaj libc_pthread_mutex_unlock(mutex: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutex_unlock(mutex)); } }
+onirapod kaj libc_pthread_mutex_timedlock(mutex: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutex_timedlock(mutex, abstime)); } }
+onirapod kaj libc_pthread_mutex_clocklock(mutex: songkhya, clockid: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutex_clocklock(mutex, rupantor::<songkhya32>(clockid), abstime)); } }
+onirapod kaj libc_pthread_mutex_consistent(mutex: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutex_consistent(mutex)); } }
+onirapod kaj libc_pthread_mutexattr_init(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_init(attr)); } }
+onirapod kaj libc_pthread_mutexattr_destroy(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_destroy(attr)); } }
+onirapod kaj libc_pthread_mutexattr_settype(attr: songkhya, ty: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_settype(attr, rupantor::<songkhya32>(ty))); } }
+onirapod kaj libc_pthread_mutexattr_gettype(attr: songkhya, ty: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_gettype(attr, ty)); } }
+onirapod kaj libc_pthread_mutexattr_setpshared(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_setpshared(attr, rupantor::<songkhya32>(pshared))); } }
+onirapod kaj libc_pthread_mutexattr_getpshared(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_getpshared(attr, pshared)); } }
+onirapod kaj libc_pthread_mutexattr_setrobust(attr: songkhya, robust: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_setrobust(attr, rupantor::<songkhya32>(robust))); } }
+onirapod kaj libc_pthread_mutexattr_getrobust(attr: songkhya, robust: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_getrobust(attr, robust)); } }
+onirapod kaj libc_pthread_mutexattr_setprotocol(attr: songkhya, protocol: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_setprotocol(attr, rupantor::<songkhya32>(protocol))); } }
+onirapod kaj libc_pthread_mutexattr_getprotocol(attr: songkhya, protocol: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_getprotocol(attr, protocol)); } }
+onirapod kaj libc_pthread_mutexattr_setprioceiling(attr: songkhya, ceiling: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_setprioceiling(attr, rupantor::<songkhya32>(ceiling))); } }
+onirapod kaj libc_pthread_mutexattr_getprioceiling(attr: songkhya, ceiling: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_mutexattr_getprioceiling(attr, ceiling)); } }
+onirapod kaj libc_pthread_cond_init(cond: songkhya, attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_cond_init(cond, attr)); } }
+onirapod kaj libc_pthread_cond_destroy(cond: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_cond_destroy(cond)); } }
+onirapod kaj libc_pthread_cond_wait(cond: songkhya, mutex: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_cond_wait(cond, mutex)); } }
+onirapod kaj libc_pthread_cond_timedwait(cond: songkhya, mutex: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_cond_timedwait(cond, mutex, abstime)); } }
+onirapod kaj libc_pthread_cond_clockwait(cond: songkhya, mutex: songkhya, clockid: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_cond_clockwait(cond, mutex, rupantor::<songkhya32>(clockid), abstime)); } }
+onirapod kaj libc_pthread_cond_signal(cond: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_cond_signal(cond)); } }
+onirapod kaj libc_pthread_cond_broadcast(cond: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_cond_broadcast(cond)); } }
+onirapod kaj libc_pthread_condattr_init(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_condattr_init(attr)); } }
+onirapod kaj libc_pthread_condattr_destroy(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_condattr_destroy(attr)); } }
+onirapod kaj libc_pthread_condattr_setclock(attr: songkhya, clockid: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_condattr_setclock(attr, rupantor::<songkhya32>(clockid))); } }
+onirapod kaj libc_pthread_condattr_getclock(attr: songkhya, clockid: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_condattr_getclock(attr, clockid)); } }
+onirapod kaj libc_pthread_condattr_setpshared(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_condattr_setpshared(attr, rupantor::<songkhya32>(pshared))); } }
+onirapod kaj libc_pthread_condattr_getpshared(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_condattr_getpshared(attr, pshared)); } }
+onirapod kaj libc_pthread_rwlock_init(rwlock: songkhya, attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_init(rwlock, attr)); } }
+onirapod kaj libc_pthread_rwlock_destroy(rwlock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_destroy(rwlock)); } }
+onirapod kaj libc_pthread_rwlock_rdlock(rwlock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_rdlock(rwlock)); } }
+onirapod kaj libc_pthread_rwlock_tryrdlock(rwlock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_tryrdlock(rwlock)); } }
+onirapod kaj libc_pthread_rwlock_wrlock(rwlock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_wrlock(rwlock)); } }
+onirapod kaj libc_pthread_rwlock_trywrlock(rwlock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_trywrlock(rwlock)); } }
+onirapod kaj libc_pthread_rwlock_unlock(rwlock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_unlock(rwlock)); } }
+onirapod kaj libc_pthread_rwlock_timedrdlock(rwlock: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_timedrdlock(rwlock, abstime)); } }
+onirapod kaj libc_pthread_rwlock_timedwrlock(rwlock: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_timedwrlock(rwlock, abstime)); } }
+onirapod kaj libc_pthread_rwlock_clockrdlock(rwlock: songkhya, clockid: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_clockrdlock(rwlock, rupantor::<songkhya32>(clockid), abstime)); } }
+onirapod kaj libc_pthread_rwlock_clockwrlock(rwlock: songkhya, clockid: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlock_clockwrlock(rwlock, rupantor::<songkhya32>(clockid), abstime)); } }
+onirapod kaj libc_pthread_rwlockattr_init(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlockattr_init(attr)); } }
+onirapod kaj libc_pthread_rwlockattr_destroy(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlockattr_destroy(attr)); } }
+onirapod kaj libc_pthread_rwlockattr_setpshared(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlockattr_setpshared(attr, rupantor::<songkhya32>(pshared))); } }
+onirapod kaj libc_pthread_rwlockattr_getpshared(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_rwlockattr_getpshared(attr, pshared)); } }
+onirapod kaj libc_pthread_barrier_init(barrier: songkhya, attr: songkhya, count: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_barrier_init(barrier, attr, rupantor::<osongkhya32>(count))); } }
+onirapod kaj libc_pthread_barrier_wait(barrier: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_barrier_wait(barrier)); } }
+onirapod kaj libc_pthread_barrier_destroy(barrier: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_barrier_destroy(barrier)); } }
+onirapod kaj libc_pthread_barrierattr_init(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_barrierattr_init(attr)); } }
+onirapod kaj libc_pthread_barrierattr_destroy(attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_barrierattr_destroy(attr)); } }
+onirapod kaj libc_pthread_barrierattr_setpshared(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_barrierattr_setpshared(attr, rupantor::<songkhya32>(pshared))); } }
+onirapod kaj libc_pthread_barrierattr_getpshared(attr: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_barrierattr_getpshared(attr, pshared)); } }
+onirapod kaj libc_pthread_spin_init(lock: songkhya, pshared: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_spin_init(lock, rupantor::<songkhya32>(pshared))); } }
+onirapod kaj libc_pthread_spin_destroy(lock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_spin_destroy(lock)); } }
+onirapod kaj libc_pthread_spin_lock(lock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_spin_lock(lock)); } }
+onirapod kaj libc_pthread_spin_trylock(lock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_spin_trylock(lock)); } }
+onirapod kaj libc_pthread_spin_unlock(lock: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_spin_unlock(lock)); } }
+onirapod kaj libc_pthread_once(once: songkhya, init: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_once(once, init)); } }
+onirapod kaj libc_pthread_key_create(key: songkhya, destructor: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_key_create(key, destructor)); } }
+onirapod kaj libc_pthread_key_delete(key: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_key_delete(rupantor::<osongkhya32>(key))); } }
+onirapod kaj libc_pthread_setspecific(key: songkhya, value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(pthread_setspecific(rupantor::<osongkhya32>(key), value)); } }
+onirapod kaj libc_pthread_getspecific(key: songkhya) -> songkhya { onirapod { ferot pthread_getspecific(rupantor::<osongkhya32>(key)); } }
+onirapod kaj libc_sem_init(sem: songkhya, pshared: songkhya, value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_init(sem, rupantor::<songkhya32>(pshared), rupantor::<osongkhya32>(value))); } }
+onirapod kaj libc_sem_destroy(sem: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_destroy(sem)); } }
+onirapod kaj libc_sem_wait(sem: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_wait(sem)); } }
+onirapod kaj libc_sem_trywait(sem: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_trywait(sem)); } }
+onirapod kaj libc_sem_timedwait(sem: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_timedwait(sem, abstime)); } }
+onirapod kaj libc_sem_clockwait(sem: songkhya, clockid: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_clockwait(sem, rupantor::<songkhya32>(clockid), abstime)); } }
+onirapod kaj libc_sem_post(sem: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_post(sem)); } }
+onirapod kaj libc_sem_getvalue(sem: songkhya, sval: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_getvalue(sem, sval)); } }
+onirapod kaj libc_sem_open(name: songkhya, oflag: songkhya, mode: songkhya, value: songkhya) -> songkhya { onirapod { ferot sem_open(rupantor::<*sthir osongkhya8>(name), rupantor::<songkhya32>(oflag), rupantor::<songkhya32>(mode), rupantor::<osongkhya32>(value)); } }
+onirapod kaj libc_sem_close(sem: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_close(sem)); } }
+onirapod kaj libc_sem_unlink(name: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sem_unlink(rupantor::<*sthir osongkhya8>(name))); } }
+onirapod kaj libc_sched_get_priority_max(policy: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sched_get_priority_max(rupantor::<songkhya32>(policy))); } }
+onirapod kaj libc_sched_get_priority_min(policy: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sched_get_priority_min(rupantor::<songkhya32>(policy))); } }
+onirapod kaj libc_sched_getscheduler(pid: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sched_getscheduler(rupantor::<songkhya32>(pid))); } }
+onirapod kaj libc_sched_setscheduler(pid: songkhya, policy: songkhya, param: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sched_setscheduler(rupantor::<songkhya32>(pid), rupantor::<songkhya32>(policy), param)); } }
+onirapod kaj libc_sched_getparam(pid: songkhya, param: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sched_getparam(rupantor::<songkhya32>(pid), param)); } }
+onirapod kaj libc_sched_setparam(pid: songkhya, param: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sched_setparam(rupantor::<songkhya32>(pid), param)); } }
+onirapod kaj libc_sched_rr_get_interval(pid: songkhya, interval: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(sched_rr_get_interval(rupantor::<songkhya32>(pid), interval)); } }
+
+// ---- handles: new (zeroed buffer) / ptr / free ----
+// Zeroed pthread_mutex_t/cond_t/rwlock_t/spinlock_t/
+// once_t ARE the glibc static initializers
+// (PTHREAD_MUTEX_INITIALIZER etc. are all-zero bytes,
+// upstream size:[0; N]): *_initializer_new() handles
+// lock/wait without an init call. attr handles are
+// NOT valid zeroed — call the *_init wrapper first.
+onirapod kaj libc_pthread_attr_new() -> pthread_attr_t { onirapod { ferot pthread_attr_t { st: libc_zeroed(56) }; } }
+onirapod kaj libc_pthread_attr_ptr(p: &pthread_attr_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_attr_free(p: &pthread_attr_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_mutex_new() -> pthread_mutex_t { onirapod { ferot pthread_mutex_t { st: libc_zeroed(40) }; } }
+onirapod kaj libc_pthread_mutex_initializer_new() -> pthread_mutex_t { onirapod { ferot pthread_mutex_t { st: libc_zeroed(40) }; } }
+onirapod kaj libc_pthread_mutex_ptr(p: &pthread_mutex_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_mutex_free(p: &pthread_mutex_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_mutexattr_new() -> pthread_mutexattr_t { onirapod { ferot pthread_mutexattr_t { st: libc_zeroed(4) }; } }
+onirapod kaj libc_pthread_mutexattr_ptr(p: &pthread_mutexattr_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_mutexattr_free(p: &pthread_mutexattr_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_cond_new() -> pthread_cond_t { onirapod { ferot pthread_cond_t { st: libc_zeroed(48) }; } }
+onirapod kaj libc_pthread_cond_initializer_new() -> pthread_cond_t { onirapod { ferot pthread_cond_t { st: libc_zeroed(48) }; } }
+onirapod kaj libc_pthread_cond_ptr(p: &pthread_cond_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_cond_free(p: &pthread_cond_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_condattr_new() -> pthread_condattr_t { onirapod { ferot pthread_condattr_t { st: libc_zeroed(4) }; } }
+onirapod kaj libc_pthread_condattr_ptr(p: &pthread_condattr_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_condattr_free(p: &pthread_condattr_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_rwlock_new() -> pthread_rwlock_t { onirapod { ferot pthread_rwlock_t { st: libc_zeroed(56) }; } }
+onirapod kaj libc_pthread_rwlock_initializer_new() -> pthread_rwlock_t { onirapod { ferot pthread_rwlock_t { st: libc_zeroed(56) }; } }
+onirapod kaj libc_pthread_rwlock_ptr(p: &pthread_rwlock_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_rwlock_free(p: &pthread_rwlock_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_rwlockattr_new() -> pthread_rwlockattr_t { onirapod { ferot pthread_rwlockattr_t { st: libc_zeroed(8) }; } }
+onirapod kaj libc_pthread_rwlockattr_ptr(p: &pthread_rwlockattr_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_rwlockattr_free(p: &pthread_rwlockattr_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_barrier_new() -> pthread_barrier_t { onirapod { ferot pthread_barrier_t { st: libc_zeroed(32) }; } }
+onirapod kaj libc_pthread_barrier_ptr(p: &pthread_barrier_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_barrier_free(p: &pthread_barrier_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_barrierattr_new() -> pthread_barrierattr_t { onirapod { ferot pthread_barrierattr_t { st: libc_zeroed(4) }; } }
+onirapod kaj libc_pthread_barrierattr_ptr(p: &pthread_barrierattr_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_barrierattr_free(p: &pthread_barrierattr_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_spinlock_new() -> pthread_spinlock_t { onirapod { ferot pthread_spinlock_t { st: libc_zeroed(4) }; } }
+onirapod kaj libc_pthread_spinlock_initializer_new() -> pthread_spinlock_t { onirapod { ferot pthread_spinlock_t { st: libc_zeroed(4) }; } }
+onirapod kaj libc_pthread_spinlock_ptr(p: &pthread_spinlock_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_spinlock_free(p: &pthread_spinlock_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_pthread_once_new() -> pthread_once_t { onirapod { ferot pthread_once_t { st: libc_zeroed(4) }; } }
+onirapod kaj libc_pthread_once_ptr(p: &pthread_once_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_pthread_once_free(p: &pthread_once_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_sem_new() -> sem_t { onirapod { ferot sem_t { st: libc_zeroed(32) }; } }
+onirapod kaj libc_sem_ptr(p: &sem_t) -> songkhya { ferot p.st; }
+onirapod kaj libc_sem_free(p: &sem_t) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_sched_param_new(priority: songkhya) -> sched_param {
+  onirapod {
+    dhoro p: songkhya = libc_zeroed(4);
+    dhoro a: songkhya = libc_store32(p, 0, priority);
+    ferot sched_param { st: p };
+  }
+}
+onirapod kaj libc_sched_param_ptr(p: &sched_param) -> songkhya { ferot p.st; }
+onirapod kaj libc_sched_param_priority(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 0); } }
+onirapod kaj libc_sched_param_set_priority(p: songkhya, priority: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 0, priority); } }
+onirapod kaj libc_sched_param_free(p: &sched_param) -> songkhya { onirapod { ferot free(p.st); } }
+
+// ---- thread-entry trampoline (LC5 bridge) ----
+// Dispatch block: [code, env, arg]. The trampoline is
+// a plain Pirbaba fn; glibc calls it as
+// void *(*)(void *) with the block address. It frees
+// the block, then calls the fat fn via thikana_dako2
+// (call_ptr2: code+env+arg). The fn's return word is
+// the thread retval (pthread_join). A fn that calls
+// libc_pthread_exit never returns here (block already
+// freed; Pirbaba defer/drop in that fn does not run —
+// glibc cleanup unwinds past Pirbaba frames).
+onirapod kaj libc_thread_trampoline(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro code: songkhya = libc_word(block, 0);
+    dhoro env: songkhya = libc_word(block, 8);
+    dhoro arg: songkhya = libc_word(block, 16);
+    dhoro f: songkhya = free(block);
+    ferot thikana_dako2(code, env, arg);
+  }
+}
+onirapod kaj libc_thread_trampoline_addr() -> songkhya {
+  onirapod { ferot fn_addr(libc_thread_trampoline); }
+}
+// Create a thread running Pirbaba fn f (plain fn or
+// capturing closure) with word arg. The closure env
+// must outlive the thread: join (or otherwise prove
+// completion) before the capturing scope exits.
+onirapod kaj libc_pthread_create_fn(thread: songkhya, attr: songkhya, f: kaj(songkhya) -> songkhya, arg: songkhya) -> songkhya {
+  onirapod {
+    dhoro block: songkhya = libc_zeroed(24);
+    dhoro a: songkhya = libc_set_word(block, 0, kaj_code(f));
+    dhoro b: songkhya = libc_set_word(block, 8, kaj_poribesh(f));
+    dhoro c: songkhya = libc_set_word(block, 16, arg);
+    dhoro rc: songkhya = libc_pthread_create(thread, attr, fn_addr(libc_thread_trampoline), block);
+    jodi rc != 0 {
+      dhoro d: songkhya = free(block);
+    }
+    ferot rc;
+  }
+}
+// pthread_once / key-destructor dispatch slots: these
+// C callbacks receive no user block (once: no arg;
+// destructor: the TLS value), so the fat fn travels
+// through one global slot each. Setting the slot and
+// registering are not atomic: concurrent
+// libc_pthread_once_fn calls with DIFFERENT fns race
+// (same fn is benign). For distinct once objects with
+// distinct fns, use the raw form with fn_addr of a
+// plain Pirbaba fn.
+sthayi bodlano LIBC_ONCE_CODE: songkhya = 0;
+sthayi bodlano LIBC_ONCE_ENV: songkhya = 0;
+sthayi bodlano LIBC_KEY_DTOR_CODE: songkhya = 0;
+sthayi bodlano LIBC_KEY_DTOR_ENV: songkhya = 0;
+onirapod kaj libc_once_trampoline() -> songkhya {
+  onirapod { ferot thikana_dako2(LIBC_ONCE_CODE, LIBC_ONCE_ENV, 0); }
+}
+onirapod kaj libc_once_trampoline_addr() -> songkhya {
+  onirapod { ferot fn_addr(libc_once_trampoline); }
+}
+onirapod kaj libc_pthread_once_fn(once: songkhya, f: kaj() -> songkhya) -> songkhya {
+  onirapod {
+    LIBC_ONCE_CODE = kaj_code(f);
+    LIBC_ONCE_ENV = kaj_poribesh(f);
+    ferot libc_pthread_once(once, fn_addr(libc_once_trampoline));
+  }
+}
+onirapod kaj libc_key_destructor_trampoline(value: songkhya) -> songkhya {
+  onirapod { ferot thikana_dako2(LIBC_KEY_DTOR_CODE, LIBC_KEY_DTOR_ENV, value); }
+}
+onirapod kaj libc_key_destructor_trampoline_addr() -> songkhya {
+  onirapod { ferot fn_addr(libc_key_destructor_trampoline); }
+}
+onirapod kaj libc_pthread_key_create_fn(key: songkhya, f: kaj(songkhya) -> songkhya) -> songkhya {
+  onirapod {
+    LIBC_KEY_DTOR_CODE = kaj_code(f);
+    LIBC_KEY_DTOR_ENV = kaj_poribesh(f);
+    ferot libc_pthread_key_create(key, fn_addr(libc_key_destructor_trampoline));
+  }
+}
+
+// ---- Banglish descriptive aliases (Step 3) ----
+onirapod kaj libc_suta_banao(thread: songkhya, attr: songkhya, f: kaj(songkhya) -> songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_pthread_create_fn(thread, attr, f, arg); } }
+onirapod kaj libc_suta_jog(thread: songkhya, retval: songkhya) -> songkhya { onirapod { ferot libc_pthread_join(thread, retval); } }
+onirapod kaj libc_tala_lagao(mutex: songkhya) -> songkhya { onirapod { ferot libc_pthread_mutex_lock(mutex); } }
+onirapod kaj libc_tala_kholo(mutex: songkhya) -> songkhya { onirapod { ferot libc_pthread_mutex_unlock(mutex); } }
+onirapod kaj libc_opekkha(cond: songkhya, mutex: songkhya) -> songkhya { onirapod { ferot libc_pthread_cond_wait(cond, mutex); } }
+onirapod kaj libc_sanket(cond: songkhya) -> songkhya { onirapod { ferot libc_pthread_cond_signal(cond); } }
+onirapod kaj libc_sem_opekkha(sem: songkhya) -> songkhya { onirapod { ferot libc_sem_wait(sem); } }
+onirapod kaj libc_sem_chharo(sem: songkhya) -> songkhya { onirapod { ferot libc_sem_post(sem); } }
+onirapod kaj libc_ekbar(once: songkhya, f: kaj() -> songkhya) -> songkhya { onirapod { ferot libc_pthread_once_fn(once, f); } }
+onirapod kaj libc_nijer_suta() -> songkhya { onirapod { ferot libc_pthread_self(); } }
+onirapod kaj libc_suta_alada(thread: songkhya) -> songkhya { onirapod { ferot libc_pthread_detach(thread); } }
+onirapod kaj libc_pora_tala(rwlock: songkhya) -> songkhya { onirapod { ferot libc_pthread_rwlock_rdlock(rwlock); } }
+// ---- Bangla descriptive aliases (Step 3) ----
+onirapod kaj লিবসি_সুতা_বানাও(thread: songkhya, attr: songkhya, f: kaj(songkhya) -> songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_pthread_create_fn(thread, attr, f, arg); } }
+onirapod kaj লিবসি_সুতা_যোগ(thread: songkhya, retval: songkhya) -> songkhya { onirapod { ferot libc_pthread_join(thread, retval); } }
+onirapod kaj লিবসি_তালা_লাগাও(mutex: songkhya) -> songkhya { onirapod { ferot libc_pthread_mutex_lock(mutex); } }
+onirapod kaj লিবসি_তালা_খোলো(mutex: songkhya) -> songkhya { onirapod { ferot libc_pthread_mutex_unlock(mutex); } }
+onirapod kaj লিবসি_অপেক্ষা(cond: songkhya, mutex: songkhya) -> songkhya { onirapod { ferot libc_pthread_cond_wait(cond, mutex); } }
+onirapod kaj লিবসি_সংকেত(cond: songkhya) -> songkhya { onirapod { ferot libc_pthread_cond_signal(cond); } }
+onirapod kaj লিবসি_সেম_অপেক্ষা(sem: songkhya) -> songkhya { onirapod { ferot libc_sem_wait(sem); } }
+onirapod kaj লিবসি_সেম_ছাড়ো(sem: songkhya) -> songkhya { onirapod { ferot libc_sem_post(sem); } }
+onirapod kaj লিবসি_একবার(once: songkhya, f: kaj() -> songkhya) -> songkhya { onirapod { ferot libc_pthread_once_fn(once, f); } }
+onirapod kaj লিবসি_নিজের_সুতা() -> songkhya { onirapod { ferot libc_pthread_self(); } }
+onirapod kaj লিবসি_সুতা_আলাদা(thread: songkhya) -> songkhya { onirapod { ferot libc_pthread_detach(thread); } }
+onirapod kaj লিবসি_পড়া_তালা(rwlock: songkhya) -> songkhya { onirapod { ferot libc_pthread_rwlock_rdlock(rwlock); } }

@@ -1,9 +1,11 @@
 byabohar io;
 byabohar libc;
 // Demo: file IO + clock + pipe + malloc + stat +
-// fork/wait through the pirbaba-libc bindings (real
-// glibc calls). Deterministic output:
-// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42
+// fork/wait + pthread create/join through the
+// pirbaba-libc bindings (real glibc calls).
+// Deterministic output:
+// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42
+kaj demo_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
 kaj mul() -> songkhya {
   onirapod {
     dhoro path: songkhya = libc_cstr("/tmp/pirbaba-libc-demo.txt");
@@ -64,6 +66,12 @@ kaj mul() -> songkhya {
     }
     dhoro k4: songkhya = chhapao(" wait=");
     dhoro k5: songkhya = songkhya_chhapao(waitexit);
+    dhoro tid: songkhya = libc_zeroed(8);
+    dhoro retval: songkhya = libc_zeroed(8);
+    dhoro tc: songkhya = libc_pthread_create_fn(tid, 0, demo_thread, 0);
+    dhoro tj: songkhya = libc_pthread_join(libc_word(tid, 0), retval);
+    dhoro k6: songkhya = chhapao(" thread=");
+    dhoro k7: songkhya = songkhya_chhapao(libc_word(retval, 0));
     dhoro j: songkhya = chhapao_line("");
     dhoro f1: songkhya = libc_free(buf);
     dhoro f2: songkhya = libc_free(fds);

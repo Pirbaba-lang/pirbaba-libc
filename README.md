@@ -9,22 +9,27 @@ API-surface copy with attribution, no Rust source
 copied, not affiliated with rust-lang. Every
 compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md)
-(LC1-LC14) and forwarded to the Pirbaba creator chat.
+(LC1-LC16) and forwarded to the Pirbaba creator chat.
 
-**Status: Step 2 (package 0.2.0, requires Pirbaba
->= 0.13.1) — Linux x86_64 glibc core + breadth.** 500
-constants, 432 real `bahir "C"` glibc bindings
-(stat/dir/path, fork/exec/wait, getaddrinfo,
-select/epoll/eventfd/timerfd/inotify/signalfd,
-ioctl/flock, termios/pty, uname/passwd/group/sysinfo,
-rlimit/prctl, sockets incl. TCP + unix loopback,
-clock/time, mmap, signals, errno, env, stdio FILE*),
-742 `libc_*` word wrappers/helpers/accessors, 40
-Banglish + 40 Bangla descriptive aliases, 46 C type
-aliases, 38 structs (word-field real structs +
-byte-buffer handles at exact C offsets). Demo +
-consumer + 513 in-binary cases + 533-line differential
-oracle vs the real libc crate (=0.2.169) in CI. This
+**Status: Step 3 (package 0.3.0, requires Pirbaba
+>= 0.13.1) — Linux x86_64 glibc core + breadth +
+pthread/semaphore.** 500 `sthir` constants + 29
+const-fns (LC14 cap: Step 3 adds zero new `sthir`,
+`PTHREAD_CREATE_DETACHED()` with parentheses), 546
+real `bahir "C"` glibc bindings (Step 2 surface +
+pthread create/join/detach/attr/mutex/cond/rwlock/
+barrier/spin/once/key, POSIX semaphores incl. named,
+sched priorities), 923 `libc_*` word
+wrappers/helpers/accessors, 52 Banglish + 52 Bangla
+descriptive aliases, 47 C type aliases, 51 structs
+(word-field real structs + byte-buffer handles at
+exact C offsets). Thread entry runs a Pirbaba fn
+(plain or capturing closure) through a library
+trampoline + dispatch block (`libc_pthread_create_fn`);
+see docs/API.md for the mechanism and its limits.
+Demo + consumer + 655 in-binary cases + 591-line
+differential oracle vs the real libc crate (=0.2.169)
+in CI. This
 is not full libc parity (upstream ~130k LOC, dozens of
 platforms) — see [docs/PARITY.md](docs/PARITY.md) for
 the honest DONE / PARTIAL / MISSING matrix and

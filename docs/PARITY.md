@@ -1,14 +1,16 @@
 # Parity — pirbaba-libc vs rust-lang/libc
 
-Current state (Step 2, package 0.2.0, requires Pirbaba
->= 0.13.1): Linux x86_64 glibc core + breadth. This is
-not full libc parity — upstream is ~130k LOC across 468
-files and dozens of platforms; Step 2 widens the one
-platform's surface (stat/dir/path, fork/exec/wait,
-getaddrinfo, select/epoll/eventfd/timerfd/inotify/
-signalfd, ioctl/flock, termios, uname/passwd/group/
-sysinfo, rlimit/prctl, stdio/string/time/alloc
-breadth), real bindings throughout, counted honestly.
+Current state (Step 3, package 0.3.0, requires Pirbaba
+>= 0.13.1): Linux x86_64 glibc core + breadth +
+pthread/semaphore. This is not full libc parity —
+upstream is ~130k LOC across 468 files and dozens of
+platforms; Steps 2-3 widen the one platform's surface
+(stat/dir/path, fork/exec/wait, getaddrinfo, select/
+epoll/eventfd/timerfd/inotify/signalfd, ioctl/flock,
+termios, uname/passwd/group/sysinfo, rlimit/prctl,
+stdio/string/time/alloc breadth, pthread + POSIX
+semaphores), real bindings throughout, counted
+honestly.
 
 Upstream reference: rust-lang/libc **1.0.0-alpha.5**
 @d858936f (2026-12-22). The CI differential oracle pins
@@ -18,37 +20,44 @@ sizes, offsets and behaviour in the Step 1+2 surface
 are identical between the two; where they ever diverge
 the oracle diff will say so. Step 1's 131 differential
 lines are unchanged and exact; Step 2 adds 418 lines
-(192 constants, 31 sizes, 147 offsets, 48 behaviour).
+(192 constants, 31 sizes, 147 offsets, 48 behaviour);
+Step 3 adds 58 lines (29 const-fns, 13 sizes, 16
+behaviour), Step 1+2 lines unchanged exact.
 
 DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1+2 surface (src/lib.prr + src/libc/*.prr, 3,088 lines)
+## Counted Step 1+2+3 surface (src/lib.prr + src/libc/*.prr, 3,439 lines)
 
-| Item | Step 1 | Step 2 |
-|---|---|---|
-| Constants (`sthir`, songkhya words) | 241 | 500 |
-| Extern "C" declarations (real glibc) | 107 | 432 |
-| `libc_*` wrappers + helpers/accessors | 136 | 742 |
-| Banglish descriptive aliases | 20 | 40 |
-| Bangla descriptive aliases | 20 | 40 |
-| C type aliases (`prokashyo prokar`) | 37 | 46 |
-| Structs (word-field + buffer handles) | 7 | 38 |
-| In-binary test cases | 126 | 513 |
-| Differential oracle lines (exact) | 131 | 533 |
+| Item | Step 1 | Step 2 | Step 3 |
+|---|---|---|---|
+| Constants (`sthir`, songkhya words) | 241 | 500 | 500 |
+| Const-fns (LC14 workaround) | 0 | 0 | 29 |
+| Extern "C" declarations (real glibc) | 107 | 432 | 546 |
+| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 |
+| Banglish descriptive aliases | 20 | 40 | 52 |
+| Bangla descriptive aliases | 20 | 40 | 52 |
+| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 |
+| Structs (word-field + buffer handles) | 7 | 38 | 51 |
+| In-binary test cases | 126 | 513 | 655 |
+| Differential oracle lines (exact) | 131 | 533 | 591 |
 
 Trilingual count, honestly: English/C names are primary
-(500 constants + 432 externs + 742 wrappers — they are
-the ABI, renaming them would break the copy's purpose);
-Banglish 40, Bangla 40 descriptive aliases over core
-entry points. This is NOT 1:1:1 and is not claimed as
-such; alias widening is a later-step option.
+(500 constants + 29 const-fns + 546 externs + 923
+wrappers — they are the ABI, renaming them would break
+the copy's purpose); Banglish 52, Bangla 52 descriptive
+aliases over core entry points. This is NOT 1:1:1 and
+is not claimed as such; alias widening is a later-step
+option.
 
 - Constants trimmed 777 -> 500 by LC14 (preprocessor
   consts cap 512, program-wide); dropped long tail
   is MISSING, core families kept, 12 consts headroom
-  left for consumers.
+  left for consumers. Step 3 adds ZERO new `sthir`:
+  all 29 PTHREAD_*/SCHED_*/SEM_* values are const-fns
+  (`PTHREAD_CREATE_DETACHED()`), preserving the
+  12-const consumer headroom.
 
 ## By area (Linux x86_64 glibc)
 
@@ -69,17 +78,18 @@ such; alias widening is a later-step option.
 | Time | DONE | Step 1 + clock/times/tms, gmtime_r/localtime_r/mktime/strftime/strptime/asctime_r/ctime_r/difftime/tzset, clock_nanosleep/settime/getcpuclockid, settimeofday, getitimer/setitimer + itimerspec/itimerval, tm handle |
 | stdio | PARTIAL | Step 1 + fdopen/freopen/fgets/fputs/fputc/fgetc/getc/getchar/ungetc/feof/ferror/clearerr/rewind/fseeko/ftello/getline/getdelim/setvbuf/setbuf; printf/scanf MISSING (varargs, LC1); stdin/stdout/stderr globals MISSING (LC9) |
 | Env/locale/misc | PARTIAL | getenv/setenv/unsetenv/secure_getenv/clearenv/putenv, sysconf/getpagesize, setlocale/nl_langinfo, iconv_open/iconv/iconv_close, fnmatch, regcomp/regexec/regfree/regerror + regex_t, getrandom/getentropy, getopt (optind/optarg MISSING, LC9), bsearch/qsort/qsort_r raw comparator words (LC5) |
-| Signals (full) | MISSING | sigaction/sigaltstack/sigqueue (Step 3 option); sigset ops + signalfd done above |
-| pthread | MISSING | Whole area (types only: pthread_t alias); Step 3 option, LC5 callback bites |
-| libm | MISSING | Whole area; Step 3 option |
+| Signals (full) | MISSING | sigaction/sigaltstack/sigqueue (Step 4 option); sigset ops + signalfd done above |
+| pthread | DONE | create/join/detach/self/equal/exit/kill/sigmask/getcpuclockid, attr (detach/stack/guardsize/policy/inherit/scope/schedparam/stack), mutex+mutexattr (type/pshared/robust/protocol/prioceiling, timed/clocklock, consistent), cond+condattr (clock/pshared, timed/clockwait), rwlock+attr, barrier+attr, spin, once, key/setspecific/getspecific — all live-proven deterministic (counter/cond-sequence/barrier-serial/once/TLS/detach-flag); thread entry = trampoline+dispatch block, closures work, env lifetime unchecked (LC15); static-initializer zeroed handles proven; cancel bound but live cancellation NOT proven (forced-unwind through Pirbaba frames), atfork/affinity MISSING |
+| semaphore | DONE | sem_init/destroy/wait/trywait/timedwait/clockwait/post/getvalue + named sem_open/close/unlink (fixed-arity, LC1), live producer/consumer + named round-trip |
+| libm | MISSING | Whole area; Step 4 option |
 | dlopen | MISSING here | Pirbaba std `dl` module covers it; not duplicated |
-| Everything else upstream | MISSING | ~130k LOC upstream; Step 2 is the breadth slice above |
+| Everything else upstream | MISSING | ~130k LOC upstream; Steps 1-3 are the slices above |
 
 ## Platform matrix
 
 | Platform | Status |
 |---|---|
-| Linux x86_64 glibc | DONE (Step 1+2, CI-proven) |
+| Linux x86_64 glibc | DONE (Step 1+2+3, CI-proven) |
 | Linux aarch64 / musl | MISSING (constants mostly shared, unproven) |
 | macOS / BSD | MISSING |
 | Windows | MISSING (upstream has a windows surface; Pirbaba subset FFI differs) |
@@ -109,3 +119,14 @@ such; alias widening is a later-step option.
   passwd, hostent, ifaddrs) share them.
 - `S_IS*`/`W*`/`FD_*`/`major`/`minor`/`makedev` are
   functions, not macros (upstream macros too).
+- Step 3 PTHREAD_*/SCHED_*/SEM_* values are const-fns
+  with parentheses (LC14), not `sthir` constants; not
+  usable in const contexts. `PTHREAD_MUTEX_INITIALIZER`
+  etc. are `libc_pthread_mutex_initializer_new()`
+  constructors returning zeroed handles, not constant
+  values (LC16).
+- Thread entry is a library trampoline + dispatch
+  block, not a C fn-pointer type (LC5): closures work,
+  env lifetime is the caller's responsibility (LC15).
+  `pthread_once`/key-destructor `_fn` forms share one
+  global dispatch slot each.

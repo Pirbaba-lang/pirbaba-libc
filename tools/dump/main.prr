@@ -10,6 +10,56 @@ kaj line(name: &lekha, v: songkhya) -> songkhya {
   dhoro d: songkhya = chhapao_line("");
   ferot 0;
 }
+// Step 3 pthread behaviour workers (deterministic).
+sthayi bodlano DZ_ONCE_COUNT: songkhya = 0;
+kaj dz_ret(arg: songkhya) -> songkhya { ferot arg + 42; }
+kaj dz_counter(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro mutex: songkhya = libc_word(block, 0);
+    dhoro counter: songkhya = libc_word(block, 8);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 250 {
+      dhoro lk: songkhya = libc_pthread_mutex_lock(mutex);
+      dhoro sw: songkhya = libc_set_word(counter, 0, libc_word(counter, 0) + 1);
+      dhoro un: songkhya = libc_pthread_mutex_unlock(mutex);
+      i = i + 1;
+    }
+    ferot 250;
+  }
+}
+kaj dz_barrier(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro rc: songkhya = libc_pthread_barrier_wait(libc_word(block, 0));
+    jodi rc == PTHREAD_BARRIER_SERIAL_THREAD() {
+      dhoro lk: songkhya = libc_pthread_mutex_lock(libc_word(block, 8));
+      dhoro serial: songkhya = libc_word(block, 16);
+      dhoro sw: songkhya = libc_set_word(serial, 0, libc_word(serial, 0) + 1);
+      dhoro un: songkhya = libc_pthread_mutex_unlock(libc_word(block, 8));
+      ferot 1;
+    }
+    ferot 0;
+  }
+}
+kaj dz_once_bump() -> songkhya {
+  DZ_ONCE_COUNT = DZ_ONCE_COUNT + 1;
+  ferot 0;
+}
+kaj dz_tls(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro ss: songkhya = libc_pthread_setspecific(libc_word(block, 0), libc_word(block, 8));
+    dhoro y: songkhya = libc_sched_yield();
+    ferot libc_pthread_getspecific(libc_word(block, 0));
+  }
+}
+kaj dz_flag_set(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro lk: songkhya = libc_pthread_mutex_lock(libc_word(block, 0));
+    dhoro sw: songkhya = libc_set_word(libc_word(block, 16), 0, 1);
+    dhoro sg: songkhya = libc_pthread_cond_signal(libc_word(block, 8));
+    dhoro un: songkhya = libc_pthread_mutex_unlock(libc_word(block, 0));
+    ferot 3;
+  }
+}
 kaj mul() -> songkhya {
   dhoro bodlano q: songkhya = 0;
   q = line("EPERM", EPERM);
@@ -795,6 +845,173 @@ kaj mul() -> songkhya {
       dhoro y_e8: songkhya = chhapao("strerror_r_einval=");
       dhoro y_ew8: songkhya = libc_write(STDOUT_FILENO, y_strerr, libc_strlen(y_strerr));
       dhoro y_en8: songkhya = chhapao_line("");
+      // ---- Step 3: pthread const-fns (LC14), sizes, behaviour ----
+      dhoro z3_l1: songkhya = line("PTHREAD_CREATE_JOINABLE", PTHREAD_CREATE_JOINABLE());
+      dhoro z3_l2: songkhya = line("PTHREAD_CREATE_DETACHED", PTHREAD_CREATE_DETACHED());
+      dhoro z3_l3: songkhya = line("PTHREAD_MUTEX_NORMAL", PTHREAD_MUTEX_NORMAL());
+      dhoro z3_l4: songkhya = line("PTHREAD_MUTEX_RECURSIVE", PTHREAD_MUTEX_RECURSIVE());
+      dhoro z3_l5: songkhya = line("PTHREAD_MUTEX_ERRORCHECK", PTHREAD_MUTEX_ERRORCHECK());
+      dhoro z3_l6: songkhya = line("PTHREAD_MUTEX_DEFAULT", PTHREAD_MUTEX_DEFAULT());
+      dhoro z3_l7: songkhya = line("PTHREAD_MUTEX_STALLED", PTHREAD_MUTEX_STALLED());
+      dhoro z3_l8: songkhya = line("PTHREAD_MUTEX_ROBUST", PTHREAD_MUTEX_ROBUST());
+      dhoro z3_l9: songkhya = line("PTHREAD_PRIO_NONE", PTHREAD_PRIO_NONE());
+      dhoro z3_l10: songkhya = line("PTHREAD_PRIO_INHERIT", PTHREAD_PRIO_INHERIT());
+      dhoro z3_l11: songkhya = line("PTHREAD_PRIO_PROTECT", PTHREAD_PRIO_PROTECT());
+      dhoro z3_l12: songkhya = line("PTHREAD_PROCESS_PRIVATE", PTHREAD_PROCESS_PRIVATE());
+      dhoro z3_l13: songkhya = line("PTHREAD_PROCESS_SHARED", PTHREAD_PROCESS_SHARED());
+      dhoro z3_l14: songkhya = line("PTHREAD_CANCEL_ENABLE", PTHREAD_CANCEL_ENABLE());
+      dhoro z3_l15: songkhya = line("PTHREAD_CANCEL_DISABLE", PTHREAD_CANCEL_DISABLE());
+      dhoro z3_l16: songkhya = line("PTHREAD_CANCEL_DEFERRED", PTHREAD_CANCEL_DEFERRED());
+      dhoro z3_l17: songkhya = line("PTHREAD_CANCEL_ASYNCHRONOUS", PTHREAD_CANCEL_ASYNCHRONOUS());
+      dhoro z3_l18: songkhya = line("PTHREAD_INHERIT_SCHED", PTHREAD_INHERIT_SCHED());
+      dhoro z3_l19: songkhya = line("PTHREAD_EXPLICIT_SCHED", PTHREAD_EXPLICIT_SCHED());
+      dhoro z3_l20: songkhya = line("PTHREAD_SCOPE_SYSTEM", PTHREAD_SCOPE_SYSTEM());
+      dhoro z3_l21: songkhya = line("PTHREAD_SCOPE_PROCESS", PTHREAD_SCOPE_PROCESS());
+      dhoro z3_l22: songkhya = line("SCHED_OTHER", SCHED_OTHER());
+      dhoro z3_l23: songkhya = line("SCHED_FIFO", SCHED_FIFO());
+      dhoro z3_l24: songkhya = line("SCHED_RR", SCHED_RR());
+      dhoro z3_l25: songkhya = line("SCHED_BATCH", SCHED_BATCH());
+      dhoro z3_l26: songkhya = line("SCHED_IDLE", SCHED_IDLE());
+      dhoro z3_l27: songkhya = line("PTHREAD_BARRIER_SERIAL_THREAD", PTHREAD_BARRIER_SERIAL_THREAD());
+      dhoro z3_l28: songkhya = line("PTHREAD_CANCELED", PTHREAD_CANCELED());
+      dhoro z3_l29: songkhya = line("SEM_FAILED", SEM_FAILED());
+      dhoro z3_s1: songkhya = line("sizeof_pthread_attr_t", libc_pthread_attr_size());
+      dhoro z3_s2: songkhya = line("sizeof_pthread_mutex_t", libc_pthread_mutex_size());
+      dhoro z3_s3: songkhya = line("sizeof_pthread_mutexattr_t", libc_pthread_mutexattr_size());
+      dhoro z3_s4: songkhya = line("sizeof_pthread_cond_t", libc_pthread_cond_size());
+      dhoro z3_s5: songkhya = line("sizeof_pthread_condattr_t", libc_pthread_condattr_size());
+      dhoro z3_s6: songkhya = line("sizeof_pthread_rwlock_t", libc_pthread_rwlock_size());
+      dhoro z3_s7: songkhya = line("sizeof_pthread_rwlockattr_t", libc_pthread_rwlockattr_size());
+      dhoro z3_s8: songkhya = line("sizeof_pthread_barrier_t", libc_pthread_barrier_size());
+      dhoro z3_s9: songkhya = line("sizeof_pthread_barrierattr_t", libc_pthread_barrierattr_size());
+      dhoro z3_s10: songkhya = line("sizeof_pthread_spinlock_t", libc_pthread_spinlock_size());
+      dhoro z3_s11: songkhya = line("sizeof_pthread_once_t", libc_pthread_once_size());
+      dhoro z3_s12: songkhya = line("sizeof_sem_t", libc_sem_size());
+      dhoro z3_s13: songkhya = line("sizeof_sched_param", libc_sched_param_size());
+      dhoro z3_tid: songkhya = libc_zeroed(8);
+      dhoro z3_retval: songkhya = libc_zeroed(8);
+      dhoro z3_c1: songkhya = libc_pthread_create_fn(z3_tid, 0, dz_ret, 100);
+      dhoro z3_j1: songkhya = libc_pthread_join(libc_word(z3_tid, 0), z3_retval);
+      dhoro z3_b1: songkhya = line("pthread_join_retval", libc_word(z3_retval, 0));
+      dhoro bodlano z3_mutex: pthread_mutex_t = libc_pthread_mutex_initializer_new();
+      dhoro z3_mutexp: songkhya = libc_pthread_mutex_ptr(&z3_mutex);
+      dhoro z3_counter: songkhya = libc_zeroed(8);
+      dhoro z3_block: songkhya = libc_zeroed(16);
+      dhoro z3_bw0: songkhya = libc_set_word(z3_block, 0, z3_mutexp);
+      dhoro z3_bw1: songkhya = libc_set_word(z3_block, 8, z3_counter);
+      dhoro z3_tids: songkhya = libc_zeroed(32);
+      dhoro bodlano z3_i: songkhya = 0;
+      jotokkhon z3_i < 4 {
+        dhoro z3_cr: songkhya = libc_pthread_create_fn(z3_tids + z3_i * 8, 0, dz_counter, z3_block);
+        z3_i = z3_i + 1;
+      }
+      z3_i = 0;
+      jotokkhon z3_i < 4 {
+        dhoro z3_jr: songkhya = libc_pthread_join(libc_word(z3_tids, z3_i * 8), z3_retval);
+        z3_i = z3_i + 1;
+      }
+      dhoro z3_b2: songkhya = line("pthread_mutex_counter", libc_word(z3_counter, 0));
+      dhoro z3_lk: songkhya = libc_pthread_mutex_lock(z3_mutexp);
+      dhoro z3_b3: songkhya = line("mutex_trylock_busy", libc_pthread_mutex_trylock(z3_mutexp));
+      dhoro z3_past: songkhya = libc_zeroed(16);
+      dhoro z3_past0: songkhya = libc_set_word(z3_past, 0, 1);
+      dhoro z3_b4: songkhya = line("mutex_timedlock_timeout", libc_pthread_mutex_timedlock(z3_mutexp, z3_past));
+      dhoro z3_un: songkhya = libc_pthread_mutex_unlock(z3_mutexp);
+      dhoro bodlano z3_mattr: pthread_mutexattr_t = libc_pthread_mutexattr_new();
+      dhoro z3_mattrp: songkhya = libc_pthread_mutexattr_ptr(&z3_mattr);
+      dhoro z3_mai: songkhya = libc_pthread_mutexattr_init(z3_mattrp);
+      dhoro z3_mas: songkhya = libc_pthread_mutexattr_settype(z3_mattrp, PTHREAD_MUTEX_ERRORCHECK());
+      dhoro bodlano z3_emutex: pthread_mutex_t = libc_pthread_mutex_new();
+      dhoro z3_emutexp: songkhya = libc_pthread_mutex_ptr(&z3_emutex);
+      dhoro z3_emi: songkhya = libc_pthread_mutex_init(z3_emutexp, z3_mattrp);
+      dhoro z3_elk: songkhya = libc_pthread_mutex_lock(z3_emutexp);
+      dhoro z3_b5: songkhya = line("mutex_errorcheck_relock", libc_pthread_mutex_lock(z3_emutexp));
+      dhoro z3_eun: songkhya = libc_pthread_mutex_unlock(z3_emutexp);
+      dhoro bodlano z3_cond: pthread_cond_t = libc_pthread_cond_initializer_new();
+      dhoro z3_condp: songkhya = libc_pthread_cond_ptr(&z3_cond);
+      dhoro z3_lk2: songkhya = libc_pthread_mutex_lock(z3_mutexp);
+      dhoro z3_b6: songkhya = line("cond_timedwait_timeout", libc_pthread_cond_timedwait(z3_condp, z3_mutexp, z3_past));
+      dhoro z3_un2: songkhya = libc_pthread_mutex_unlock(z3_mutexp);
+      dhoro bodlano z3_barrier: pthread_barrier_t = libc_pthread_barrier_new();
+      dhoro z3_barrierp: songkhya = libc_pthread_barrier_ptr(&z3_barrier);
+      dhoro z3_bi: songkhya = libc_pthread_barrier_init(z3_barrierp, 0, 4);
+      dhoro z3_serial: songkhya = libc_zeroed(8);
+      dhoro z3_bblock: songkhya = libc_zeroed(24);
+      dhoro z3_bbw0: songkhya = libc_set_word(z3_bblock, 0, z3_barrierp);
+      dhoro z3_bbw1: songkhya = libc_set_word(z3_bblock, 8, z3_mutexp);
+      dhoro z3_bbw2: songkhya = libc_set_word(z3_bblock, 16, z3_serial);
+      z3_i = 0;
+      jotokkhon z3_i < 4 {
+        dhoro z3_cr2: songkhya = libc_pthread_create_fn(z3_tids + z3_i * 8, 0, dz_barrier, z3_bblock);
+        z3_i = z3_i + 1;
+      }
+      z3_i = 0;
+      jotokkhon z3_i < 4 {
+        dhoro z3_jr2: songkhya = libc_pthread_join(libc_word(z3_tids, z3_i * 8), z3_retval);
+        z3_i = z3_i + 1;
+      }
+      dhoro z3_b7: songkhya = line("pthread_barrier_serial", libc_word(z3_serial, 0));
+      dhoro bodlano z3_once: pthread_once_t = libc_pthread_once_new();
+      dhoro z3_oncep: songkhya = libc_pthread_once_ptr(&z3_once);
+      dhoro z3_o1: songkhya = libc_pthread_once_fn(z3_oncep, dz_once_bump);
+      dhoro z3_o2: songkhya = libc_pthread_once_fn(z3_oncep, dz_once_bump);
+      dhoro z3_b8: songkhya = line("pthread_once_count", DZ_ONCE_COUNT);
+      dhoro z3_key_out: songkhya = libc_zeroed(8);
+      dhoro z3_kc: songkhya = libc_pthread_key_create(z3_key_out, 0);
+      dhoro z3_key: songkhya = libc_load32(z3_key_out, 0);
+      dhoro z3_tls1: songkhya = libc_zeroed(16);
+      dhoro z3_tw0: songkhya = libc_set_word(z3_tls1, 0, z3_key);
+      dhoro z3_tw1: songkhya = libc_set_word(z3_tls1, 8, 111);
+      dhoro z3_tls2: songkhya = libc_zeroed(16);
+      dhoro z3_tw2: songkhya = libc_set_word(z3_tls2, 0, z3_key);
+      dhoro z3_tw3: songkhya = libc_set_word(z3_tls2, 8, 222);
+      dhoro z3_tc1: songkhya = libc_pthread_create_fn(z3_tids, 0, dz_tls, z3_tls1);
+      dhoro z3_tc2: songkhya = libc_pthread_create_fn(z3_tids + 8, 0, dz_tls, z3_tls2);
+      dhoro z3_tj1: songkhya = libc_pthread_join(libc_word(z3_tids, 0), z3_retval);
+      dhoro z3_tls_v1: songkhya = libc_word(z3_retval, 0);
+      dhoro z3_tj2: songkhya = libc_pthread_join(libc_word(z3_tids, 8), z3_retval);
+      dhoro z3_b9: songkhya = line("pthread_tls_sum", z3_tls_v1 + libc_word(z3_retval, 0));
+      dhoro bodlano z3_sem: sem_t = libc_sem_new();
+      dhoro z3_semp: songkhya = libc_sem_ptr(&z3_sem);
+      dhoro z3_si: songkhya = libc_sem_init(z3_semp, PTHREAD_PROCESS_PRIVATE(), 0);
+      dhoro z3_sp1: songkhya = libc_sem_post(z3_semp);
+      dhoro z3_sp2: songkhya = libc_sem_post(z3_semp);
+      dhoro z3_sval: songkhya = libc_zeroed(8);
+      dhoro z3_gv: songkhya = libc_sem_getvalue(z3_semp, z3_sval);
+      dhoro z3_b10: songkhya = line("sem_value", libc_load_i32(z3_sval, 0));
+      dhoro z3_sw1: songkhya = libc_sem_wait(z3_semp);
+      dhoro z3_sw2: songkhya = libc_sem_wait(z3_semp);
+      dhoro z3_stw: songkhya = libc_sem_trywait(z3_semp);
+      dhoro z3_b11: songkhya = line("sem_trywait_errno", libc_errno());
+      dhoro bodlano z3_spin: pthread_spinlock_t = libc_pthread_spinlock_new();
+      dhoro z3_spinp: songkhya = libc_pthread_spinlock_ptr(&z3_spin);
+      dhoro z3_spi: songkhya = libc_pthread_spin_init(z3_spinp, PTHREAD_PROCESS_PRIVATE());
+      dhoro z3_splk: songkhya = libc_pthread_spin_lock(z3_spinp);
+      dhoro z3_b12: songkhya = line("spin_trylock_busy", libc_pthread_spin_trylock(z3_spinp));
+      dhoro z3_spun: songkhya = libc_pthread_spin_unlock(z3_spinp);
+      dhoro bodlano z3_rwlock: pthread_rwlock_t = libc_pthread_rwlock_initializer_new();
+      dhoro z3_rwlockp: songkhya = libc_pthread_rwlock_ptr(&z3_rwlock);
+      dhoro z3_rdlk: songkhya = libc_pthread_rwlock_rdlock(z3_rwlockp);
+      dhoro z3_b13: songkhya = line("rwlock_trywrlock_busy", libc_pthread_rwlock_trywrlock(z3_rwlockp));
+      dhoro z3_rwun: songkhya = libc_pthread_rwlock_unlock(z3_rwlockp);
+      dhoro z3_b14: songkhya = line("sched_fifo_max", libc_sched_get_priority_max(SCHED_FIFO()));
+      dhoro z3_b15: songkhya = line("pthread_equal_self", libc_pthread_equal(libc_pthread_self(), libc_pthread_self()));
+      dhoro z3_flag: songkhya = libc_zeroed(8);
+      dhoro z3_fblock: songkhya = libc_zeroed(24);
+      dhoro z3_fbw0: songkhya = libc_set_word(z3_fblock, 0, z3_mutexp);
+      dhoro z3_fbw1: songkhya = libc_set_word(z3_fblock, 8, z3_condp);
+      dhoro z3_fbw2: songkhya = libc_set_word(z3_fblock, 16, z3_flag);
+      dhoro bodlano z3_dattr: pthread_attr_t = libc_pthread_attr_new();
+      dhoro z3_dattrp: songkhya = libc_pthread_attr_ptr(&z3_dattr);
+      dhoro z3_dai: songkhya = libc_pthread_attr_init(z3_dattrp);
+      dhoro z3_das: songkhya = libc_pthread_attr_setdetachstate(z3_dattrp, PTHREAD_CREATE_DETACHED());
+      dhoro z3_dc: songkhya = libc_pthread_create_fn(z3_tid, z3_dattrp, dz_flag_set, z3_fblock);
+      dhoro z3_dlk: songkhya = libc_pthread_mutex_lock(z3_mutexp);
+      jotokkhon libc_word(z3_flag, 0) == 0 {
+        dhoro z3_dw: songkhya = libc_pthread_cond_wait(z3_condp, z3_mutexp);
+      }
+      dhoro z3_dun: songkhya = libc_pthread_mutex_unlock(z3_mutexp);
+      dhoro z3_b16: songkhya = line("detach_flag", libc_word(z3_flag, 0));
     }
   ferot 0;
 }

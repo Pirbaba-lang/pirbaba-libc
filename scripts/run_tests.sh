@@ -1,5 +1,5 @@
 #!/bin/sh
-# pirbaba-libc Step 1+2 tests: build demo + consumer +
+# pirbaba-libc Step 1+2+3 tests: build demo + consumer +
 # in-binary cases, then assert stdout / exit codes.
 # Usage: PIRBABA=/path/to/pirbaba PIRBABA_HOME=/path/to/pirbaba-lang \
 #        sh scripts/run_tests.sh
@@ -35,9 +35,10 @@ check() {
   fi
 }
 
-check "in-binary cases" 0 "PASS " tests/cases/libc-cases
-check "demo" 0 "demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42" examples/demo/demo
-check "consumer" 0 "consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80" examples/consumer/consumer
+# timeout: a hung thread test must FAIL CI, not hang it.
+check "in-binary cases" 0 "PASS " timeout 120 tests/cases/libc-cases
+check "demo" 0 "demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42" timeout 60 examples/demo/demo
+check "consumer" 0 "consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42" timeout 60 examples/consumer/consumer
 
 echo "run_tests: $pass passed, $fail failed"
 [ "$fail" = 0 ]

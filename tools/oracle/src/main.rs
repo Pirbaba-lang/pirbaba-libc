@@ -16,6 +16,67 @@ extern "C" {
     fn sigabbrev_np(sig: libc::c_int) -> *const libc::c_char;
 }
 
+// Step 3 pthread behaviour helpers (deterministic).
+static mut DZ_MUTEX: libc::pthread_mutex_t = libc::PTHREAD_MUTEX_INITIALIZER;
+static mut DZ_COUNTER: i64 = 0;
+static mut DZ_BARRIER: libc::pthread_barrier_t = unsafe { std::mem::zeroed() };
+static mut DZ_SERIAL: i64 = 0;
+static mut DZ_ONCE: libc::pthread_once_t = libc::PTHREAD_ONCE_INIT;
+static mut DZ_ONCE_COUNT: i64 = 0;
+static mut DZ_COND: libc::pthread_cond_t = libc::PTHREAD_COND_INITIALIZER;
+static mut DZ_FLAG: i64 = 0;
+
+extern "C" fn dz_ret(arg: *mut libc::c_void) -> *mut libc::c_void {
+    (arg as i64 + 42) as *mut libc::c_void
+}
+extern "C" fn dz_counter(_arg: *mut libc::c_void) -> *mut libc::c_void {
+    unsafe {
+        for _ in 0..250 {
+            libc::pthread_mutex_lock(ptr::addr_of_mut!(DZ_MUTEX));
+            DZ_COUNTER += 1;
+            libc::pthread_mutex_unlock(ptr::addr_of_mut!(DZ_MUTEX));
+        }
+    }
+    ptr::null_mut()
+}
+extern "C" fn dz_barrier(_arg: *mut libc::c_void) -> *mut libc::c_void {
+    unsafe {
+        let rc = libc::pthread_barrier_wait(ptr::addr_of_mut!(DZ_BARRIER));
+        if rc == libc::PTHREAD_BARRIER_SERIAL_THREAD {
+            libc::pthread_mutex_lock(ptr::addr_of_mut!(DZ_MUTEX));
+            DZ_SERIAL += 1;
+            libc::pthread_mutex_unlock(ptr::addr_of_mut!(DZ_MUTEX));
+            return 1 as *mut libc::c_void;
+        }
+    }
+    ptr::null_mut()
+}
+extern "C" fn dz_once_bump() {
+    unsafe {
+        DZ_ONCE_COUNT += 1;
+    }
+}
+extern "C" fn dz_tls(arg: *mut libc::c_void) -> *mut libc::c_void {
+    unsafe {
+        // arg packs key in high 32 bits, value in low 32.
+        let packed = arg as i64;
+        let key = (packed >> 32) as libc::pthread_key_t;
+        let value = (packed & 0xffffffff) as *mut libc::c_void;
+        libc::pthread_setspecific(key, value);
+        libc::sched_yield();
+        libc::pthread_getspecific(key)
+    }
+}
+extern "C" fn dz_flag_set(_arg: *mut libc::c_void) -> *mut libc::c_void {
+    unsafe {
+        libc::pthread_mutex_lock(ptr::addr_of_mut!(DZ_MUTEX));
+        DZ_FLAG = 1;
+        libc::pthread_cond_signal(ptr::addr_of_mut!(DZ_COND));
+        libc::pthread_mutex_unlock(ptr::addr_of_mut!(DZ_MUTEX));
+    }
+    ptr::null_mut()
+}
+
 fn main() {
     unsafe {
         println!("EPERM={}", libc::EPERM);
@@ -718,5 +779,130 @@ fn main() {
         let mut errbuf = [0 as libc::c_char; 128];
         libc::strerror_r(libc::EINVAL, errbuf.as_mut_ptr(), 128);
         println!("strerror_r_einval={}", CStr::from_ptr(errbuf.as_ptr()).to_string_lossy());
+        // ---- Step 3: pthread constants, sizes, behaviour ----
+        println!("PTHREAD_CREATE_JOINABLE={}", libc::PTHREAD_CREATE_JOINABLE);
+        println!("PTHREAD_CREATE_DETACHED={}", libc::PTHREAD_CREATE_DETACHED);
+        println!("PTHREAD_MUTEX_NORMAL={}", libc::PTHREAD_MUTEX_NORMAL);
+        println!("PTHREAD_MUTEX_RECURSIVE={}", libc::PTHREAD_MUTEX_RECURSIVE);
+        println!("PTHREAD_MUTEX_ERRORCHECK={}", libc::PTHREAD_MUTEX_ERRORCHECK);
+        println!("PTHREAD_MUTEX_DEFAULT={}", libc::PTHREAD_MUTEX_DEFAULT);
+        println!("PTHREAD_MUTEX_STALLED={}", libc::PTHREAD_MUTEX_STALLED);
+        println!("PTHREAD_MUTEX_ROBUST={}", libc::PTHREAD_MUTEX_ROBUST);
+        println!("PTHREAD_PRIO_NONE={}", libc::PTHREAD_PRIO_NONE);
+        println!("PTHREAD_PRIO_INHERIT={}", libc::PTHREAD_PRIO_INHERIT);
+        println!("PTHREAD_PRIO_PROTECT={}", libc::PTHREAD_PRIO_PROTECT);
+        println!("PTHREAD_PROCESS_PRIVATE={}", libc::PTHREAD_PROCESS_PRIVATE);
+        println!("PTHREAD_PROCESS_SHARED={}", libc::PTHREAD_PROCESS_SHARED);
+        println!("PTHREAD_CANCEL_ENABLE={}", libc::PTHREAD_CANCEL_ENABLE);
+        println!("PTHREAD_CANCEL_DISABLE={}", libc::PTHREAD_CANCEL_DISABLE);
+        println!("PTHREAD_CANCEL_DEFERRED={}", libc::PTHREAD_CANCEL_DEFERRED);
+        println!("PTHREAD_CANCEL_ASYNCHRONOUS={}", libc::PTHREAD_CANCEL_ASYNCHRONOUS);
+        println!("PTHREAD_INHERIT_SCHED={}", libc::PTHREAD_INHERIT_SCHED);
+        println!("PTHREAD_EXPLICIT_SCHED={}", libc::PTHREAD_EXPLICIT_SCHED);
+        println!("PTHREAD_SCOPE_SYSTEM={}", libc::PTHREAD_SCOPE_SYSTEM);
+        println!("PTHREAD_SCOPE_PROCESS={}", libc::PTHREAD_SCOPE_PROCESS);
+        println!("SCHED_OTHER={}", libc::SCHED_OTHER);
+        println!("SCHED_FIFO={}", libc::SCHED_FIFO);
+        println!("SCHED_RR={}", libc::SCHED_RR);
+        println!("SCHED_BATCH={}", libc::SCHED_BATCH);
+        println!("SCHED_IDLE={}", libc::SCHED_IDLE);
+        println!("PTHREAD_BARRIER_SERIAL_THREAD={}", libc::PTHREAD_BARRIER_SERIAL_THREAD);
+        println!("PTHREAD_CANCELED={}", libc::PTHREAD_CANCELED as i64);
+        println!("SEM_FAILED={}", libc::SEM_FAILED as i64);
+        println!("sizeof_pthread_attr_t={}", size_of::<libc::pthread_attr_t>());
+        println!("sizeof_pthread_mutex_t={}", size_of::<libc::pthread_mutex_t>());
+        println!("sizeof_pthread_mutexattr_t={}", size_of::<libc::pthread_mutexattr_t>());
+        println!("sizeof_pthread_cond_t={}", size_of::<libc::pthread_cond_t>());
+        println!("sizeof_pthread_condattr_t={}", size_of::<libc::pthread_condattr_t>());
+        println!("sizeof_pthread_rwlock_t={}", size_of::<libc::pthread_rwlock_t>());
+        println!("sizeof_pthread_rwlockattr_t={}", size_of::<libc::pthread_rwlockattr_t>());
+        println!("sizeof_pthread_barrier_t={}", size_of::<libc::pthread_barrier_t>());
+        println!("sizeof_pthread_barrierattr_t={}", size_of::<libc::pthread_barrierattr_t>());
+        println!("sizeof_pthread_spinlock_t={}", size_of::<libc::pthread_spinlock_t>());
+        println!("sizeof_pthread_once_t={}", size_of::<libc::pthread_once_t>());
+        println!("sizeof_sem_t={}", size_of::<libc::sem_t>());
+        println!("sizeof_sched_param={}", size_of::<libc::sched_param>());
+        let mut tid: libc::pthread_t = 0;
+        let mut retval: *mut libc::c_void = ptr::null_mut();
+        libc::pthread_create(&mut tid, ptr::null(), dz_ret, 100 as *mut libc::c_void);
+        libc::pthread_join(tid, &mut retval);
+        println!("pthread_join_retval={}", retval as i64);
+        let mut tids: [libc::pthread_t; 4] = [0; 4];
+        for t in tids.iter_mut() {
+            libc::pthread_create(t, ptr::null(), dz_counter, ptr::null_mut());
+        }
+        for t in tids.iter() {
+            libc::pthread_join(*t, ptr::null_mut());
+        }
+        println!("pthread_mutex_counter={}", DZ_COUNTER);
+        libc::pthread_mutex_lock(ptr::addr_of_mut!(DZ_MUTEX));
+        println!("mutex_trylock_busy={}", libc::pthread_mutex_trylock(ptr::addr_of_mut!(DZ_MUTEX)));
+        let past = libc::timespec { tv_sec: 1, tv_nsec: 0 };
+        println!("mutex_timedlock_timeout={}", libc::pthread_mutex_timedlock(ptr::addr_of_mut!(DZ_MUTEX), &past));
+        libc::pthread_mutex_unlock(ptr::addr_of_mut!(DZ_MUTEX));
+        let mut mattr: libc::pthread_mutexattr_t = std::mem::zeroed();
+        libc::pthread_mutexattr_init(&mut mattr);
+        libc::pthread_mutexattr_settype(&mut mattr, libc::PTHREAD_MUTEX_ERRORCHECK);
+        let mut emutex: libc::pthread_mutex_t = std::mem::zeroed();
+        libc::pthread_mutex_init(&mut emutex, &mattr);
+        libc::pthread_mutex_lock(&mut emutex);
+        println!("mutex_errorcheck_relock={}", libc::pthread_mutex_lock(&mut emutex));
+        libc::pthread_mutex_unlock(&mut emutex);
+        libc::pthread_mutex_lock(ptr::addr_of_mut!(DZ_MUTEX));
+        println!("cond_timedwait_timeout={}", libc::pthread_cond_timedwait(ptr::addr_of_mut!(DZ_COND), ptr::addr_of_mut!(DZ_MUTEX), &past));
+        libc::pthread_mutex_unlock(ptr::addr_of_mut!(DZ_MUTEX));
+        libc::pthread_barrier_init(ptr::addr_of_mut!(DZ_BARRIER), ptr::null(), 4);
+        for t in tids.iter_mut() {
+            libc::pthread_create(t, ptr::null(), dz_barrier, ptr::null_mut());
+        }
+        for t in tids.iter() {
+            libc::pthread_join(*t, ptr::null_mut());
+        }
+        println!("pthread_barrier_serial={}", DZ_SERIAL);
+        libc::pthread_once(ptr::addr_of_mut!(DZ_ONCE), dz_once_bump);
+        libc::pthread_once(ptr::addr_of_mut!(DZ_ONCE), dz_once_bump);
+        println!("pthread_once_count={}", DZ_ONCE_COUNT);
+        let mut key: libc::pthread_key_t = 0;
+        libc::pthread_key_create(&mut key, None);
+        let pack1 = (((key as i64) << 32) | 111) as *mut libc::c_void;
+        let pack2 = (((key as i64) << 32) | 222) as *mut libc::c_void;
+        libc::pthread_create(&mut tids[0], ptr::null(), dz_tls, pack1);
+        libc::pthread_create(&mut tids[1], ptr::null(), dz_tls, pack2);
+        libc::pthread_join(tids[0], &mut retval);
+        let tls_v1 = retval as i64;
+        libc::pthread_join(tids[1], &mut retval);
+        println!("pthread_tls_sum={}", tls_v1 + retval as i64);
+        let mut sem: libc::sem_t = std::mem::zeroed();
+        libc::sem_init(&mut sem, libc::PTHREAD_PROCESS_PRIVATE, 0);
+        libc::sem_post(&mut sem);
+        libc::sem_post(&mut sem);
+        let mut sval: libc::c_int = 0;
+        libc::sem_getvalue(&mut sem, &mut sval);
+        println!("sem_value={}", sval);
+        libc::sem_wait(&mut sem);
+        libc::sem_wait(&mut sem);
+        libc::sem_trywait(&mut sem);
+        println!("sem_trywait_errno={}", *libc::__errno_location());
+        let mut spin: libc::pthread_spinlock_t = 0;
+        libc::pthread_spin_init(&mut spin, libc::PTHREAD_PROCESS_PRIVATE);
+        libc::pthread_spin_lock(&mut spin);
+        println!("spin_trylock_busy={}", libc::pthread_spin_trylock(&mut spin));
+        libc::pthread_spin_unlock(&mut spin);
+        let mut rwlock: libc::pthread_rwlock_t = libc::PTHREAD_RWLOCK_INITIALIZER;
+        libc::pthread_rwlock_rdlock(&mut rwlock);
+        println!("rwlock_trywrlock_busy={}", libc::pthread_rwlock_trywrlock(&mut rwlock));
+        libc::pthread_rwlock_unlock(&mut rwlock);
+        println!("sched_fifo_max={}", libc::sched_get_priority_max(libc::SCHED_FIFO));
+        println!("pthread_equal_self={}", libc::pthread_equal(libc::pthread_self(), libc::pthread_self()));
+        let mut dattr: libc::pthread_attr_t = std::mem::zeroed();
+        libc::pthread_attr_init(&mut dattr);
+        libc::pthread_attr_setdetachstate(&mut dattr, libc::PTHREAD_CREATE_DETACHED);
+        libc::pthread_create(&mut tid, &dattr, dz_flag_set, ptr::null_mut());
+        libc::pthread_mutex_lock(ptr::addr_of_mut!(DZ_MUTEX));
+        while DZ_FLAG == 0 {
+            libc::pthread_cond_wait(ptr::addr_of_mut!(DZ_COND), ptr::addr_of_mut!(DZ_MUTEX));
+        }
+        libc::pthread_mutex_unlock(ptr::addr_of_mut!(DZ_MUTEX));
+        println!("detach_flag={}", DZ_FLAG);
     }
 }

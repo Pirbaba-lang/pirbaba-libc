@@ -8,8 +8,8 @@ ORACLE="${ORACLE:-tools/oracle/target/release/libc-oracle}"
 PIRBABA_DUMP="${PIRBABA_DUMP:-tools/dump/libc-dump}"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-"$PIRBABA_DUMP" > "$TMP/pirbaba.txt"
-"$ORACLE" > "$TMP/oracle.txt"
+timeout 120 "$PIRBABA_DUMP" > "$TMP/pirbaba.txt"
+timeout 120 "$ORACLE" > "$TMP/oracle.txt"
 lines=$(wc -l < "$TMP/oracle.txt")
 echo "differential lines: $lines"
 if diff -u "$TMP/oracle.txt" "$TMP/pirbaba.txt" > "$TMP/diff.txt"; then

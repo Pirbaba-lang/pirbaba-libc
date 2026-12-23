@@ -1,6 +1,6 @@
-# API — pirbaba-libc Step 2 (0.2.0)
+# API — pirbaba-libc Step 3 (0.3.0)
 
-Linux x86_64 glibc core + breadth. Import as a path
+Linux x86_64 glibc core + breadth + pthread/sem. Import as a path
 dependency:
 
 ```toml
@@ -26,11 +26,11 @@ kaj mul() -> songkhya {
 ## Three layers
 
 1. **Extern declarations** — the C names themselves
-   (`stat`, `fork`, `getaddrinfo`, ... 432 of them) are
+   (`stat`, `fork`, `getaddrinfo`, `pthread_create`, ... 546 of them) are
    `bahir "C"` imports with C-typed signatures.
    Calling them is `onirapod`, exactly like upstream
    `unsafe`.
-2. **Word wrappers** — `libc_*` (742 wrappers, helpers
+2. **Word wrappers** — `libc_*` (923 wrappers, helpers
    and accessors) take/return plain `songkhya` words:
    pointers are addresses, `c_int` results
    sign-extended, flags are the constants. This is the
@@ -38,9 +38,9 @@ kaj mul() -> songkhya {
    wrappers (`libc_strtod`, `libc_atof`,
    `libc_difftime`, `libc_drand48`) return `doshomik64`,
    `libc_strtof` returns `doshomik32`.
-3. **Descriptive aliases** — 40 Banglish (`libc_kholo`,
+3. **Descriptive aliases** — 52 Banglish (`libc_kholo`,
    `libc_prokriya_bhago`, `libc_thikana_khojo`, ...) and
-   40 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
+   52 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
    `লিবসি_ঠিকানা_খোঁজো`, ...) over core entry points.
 
 Helpers: `libc_cstr(&lekha)`, `libc_byte`/`libc_set_byte`,
@@ -56,7 +56,7 @@ wexitstatus/wifsignaled/wtermsig/wcoredump/wifstopped/
 wstopsig/wifcontinued(status)`, `libc_major/minor/
 makedev`, `libc_fd_zero/set/clr/isset(set, fd)`.
 
-## Types (46 aliases)
+## Types (47 aliases)
 
 `c_char c_schar c_uchar c_short c_ushort c_int c_uint
 c_long c_ulong c_longlong c_ulonglong c_float c_double
@@ -68,7 +68,7 @@ fsblkcnt_t fsfilcnt_t tcflag_t speed_t cc_t nfds_t
 timer_t` — Linux x86_64 widths, oracle size-proven.
 `c_char` is signed i8 (LC7).
 
-## Structs (38)
+## Structs (51)
 
 Real word-field structs (C layout, oracle-proven):
 `timespec`, `timeval`, `iovec`, `rusage` (144 B),
@@ -90,9 +90,22 @@ Handles: `pollfd`, `sockaddr_in`, `in_addr`,
 `flock_buf` (LC12), `sigset_t`, `siginfo_t`,
 `sockaddr_un`, `sockaddr_storage`, `sockaddr_in6`,
 `in6_addr`, `linger`, `msghdr`, `statvfs_buf`, `tm`,
-`regex_t`. Accessor-only (borrowed): `dirent`,
+`regex_t`, `pthread_attr_t`, `pthread_mutex_t`,
+`pthread_mutexattr_t`, `pthread_cond_t`,
+`pthread_condattr_t`, `pthread_rwlock_t`,
+`pthread_rwlockattr_t`, `pthread_barrier_t`,
+`pthread_barrierattr_t`, `pthread_spinlock_t`,
+`pthread_once_t`, `sem_t`, `sched_param`.
+Accessor-only (borrowed): `dirent`,
 `passwd`, `group`, `hostent`, `ifaddrs`,
 `inotify_event`.
+
+Static initializers: zeroed mutex/cond/rwlock/spin/
+once handles ARE the glibc `PTHREAD_*_INITIALIZER`
+byte patterns — `libc_pthread_mutex_initializer_new()`
+(and cond/rwlock/spinlock) lock/wait with no init
+call; `libc_pthread_once_new()` is `PTHREAD_ONCE_INIT`.
+Attr handles are not valid zeroed: call `*_init` first.
 
 ## Constants (500)
 
@@ -118,7 +131,54 @@ long tail (obscure errno, SO_*/TCP_*/IP_* tail,
 termios speeds/flag tail, MADV/MAP tail, SC_*
 tail) is MISSING until the cap moves.
 
-## Functions by area (432 externs)
+Step 3 const-fns (29, LC14 — zero new `sthir`, the
+12-const consumer headroom is preserved):
+`PTHREAD_CREATE_JOINABLE()`/`DETACHED()`,
+`PTHREAD_MUTEX_NORMAL()`/`RECURSIVE()`/`ERRORCHECK()`/
+`DEFAULT()`/`STALLED()`/`ROBUST()`,
+`PTHREAD_PRIO_NONE()`/`INHERIT()`/`PROTECT()`,
+`PTHREAD_PROCESS_PRIVATE()`/`SHARED()`,
+`PTHREAD_CANCEL_ENABLE()`/`DISABLE()`/`DEFERRED()`/
+`ASYNCHRONOUS()`, `PTHREAD_INHERIT_SCHED()`/
+`EXPLICIT_SCHED()`, `PTHREAD_SCOPE_SYSTEM()`/
+`PROCESS()`, `SCHED_OTHER()`/`FIFO()`/`RR()`/
+`BATCH()`/`IDLE()`, `PTHREAD_BARRIER_SERIAL_THREAD()`,
+`PTHREAD_CANCELED()`, `SEM_FAILED()`. Parentheses
+required; not usable in const contexts.
+
+## Thread entry (Step 3)
+
+```pirbaba
+kaj worker(arg: songkhya) -> songkhya { ferot arg + 42; }
+// in mul, onirapod:
+dhoro tid: songkhya = libc_zeroed(8);
+dhoro retval: songkhya = libc_zeroed(8);
+dhoro rc: songkhya = libc_pthread_create_fn(tid, 0, worker, 100);
+dhoro jr: songkhya = libc_pthread_join(libc_word(tid, 0), retval);
+// libc_word(retval, 0) == 142
+```
+
+`libc_pthread_create_fn(thread_out, attr, f, arg)`
+runs Pirbaba fn `f: kaj(songkhya) -> songkhya` (plain
+fn or capturing closure) on a real glibc thread via
+one library trampoline + heap dispatch block
+[code, env, arg] (`kaj_code`/`kaj_poribesh`, LC5
+bridge). Limits, honestly: the closure env must
+outlive the thread (join before the capturing scope
+exits; no scoped-thread/Send checking, LC15);
+`libc_pthread_exit(v)` skips Pirbaba defer/drop in
+that fn; live `pthread_cancel` is bound but unproven
+(forced-unwind through Pirbaba frames).
+`libc_pthread_once_fn(once, f)` and
+`libc_pthread_key_create_fn(key_out, f)` use one
+global dispatch slot each (concurrent registration
+with different fns races); raw forms
+`libc_pthread_once(once, addr)` /
+`libc_pthread_key_create(key_out, addr)` /
+`libc_pthread_create(thread, attr, addr, arg)` take
+any C address word, e.g. `fn_addr(my_plain_fn)`.
+
+## Functions by area (546 externs)
 
 - String/memory: Step 1 + strndup strnlen strcasestr
   strtok_r strsep memccpy rawmemchr stpcpy stpncpy
@@ -203,9 +263,27 @@ tail) is MISSING until the cap moves.
   rewind fseeko ftello getline getdelim setvbuf setbuf
 - Misc: qsort qsort_r bsearch (raw comparator words,
   LC5)
+- pthread: pthread_create join detach self equal exit
+  cancel setcancelstate/type testcancel kill sigmask
+  getcpuclockid, attr init/destroy/set+get detachstate
+  stacksize guardsize schedpolicy inheritsched scope
+  schedparam stack, mutex init/destroy/lock/trylock/
+  unlock/timedlock/clocklock/consistent, mutexattr
+  type/pshared/robust/protocol/prioceiling, cond
+  init/destroy/wait/timedwait/clockwait/signal/
+  broadcast, condattr clock/pshared, rwlock rd/wr
+  try/timed/clock variants + attr pshared, barrier
+  init/wait/destroy + attr, spin init/lock/trylock/
+  unlock/destroy, once, key_create/delete,
+  setspecific/getspecific
+- Semaphore/sched: sem_init destroy wait trywait
+  timedwait clockwait post getvalue open close unlink,
+  sched_get_priority_max/min getscheduler setscheduler
+  getparam setparam rr_get_interval (+ sched_yield)
 
 Not bound (see docs/PARITY.md +
 docs/PIRBABA_PROBLEMS.md): printf/scanf/execl*
 (varargs, LC1), div/ldiv/inet_ntoa (struct by value,
 LC6), posix_spawn (opaque layout, LC4), basename/
-dirname, pthread, sigaction, libm, dlopen (std `dl`).
+dirname, sigaction, libm, pthread_atfork, attr
+affinity (cpu_set_t), dlopen (std `dl`).

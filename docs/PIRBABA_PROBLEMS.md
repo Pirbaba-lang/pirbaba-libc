@@ -4,9 +4,11 @@ Protocol: minimal repro, expected vs actual, version,
 severity, workaround. Parent forwards to the Pirbaba
 creator chat; this repo never patches the compiler. All
 on released Pirbaba **0.13.1**, Step 1 (LC1-LC11,
-Linux x86_64 glibc core) and Step 2 (LC12-LC14 plus
-sharpened evidence, breadth). Only limitations
-actually faced while writing this copy are logged.
+Linux x86_64 glibc core), Step 2 (LC12-LC14 plus
+sharpened evidence, breadth) and Step 3 (LC15-LC16
+plus sharpened LC5/LC14 evidence, pthread/sem).
+Only limitations actually faced while writing this
+copy are logged.
 
 ## LC1 — Varargs extern declarations rejected (printf/open/fcntl/ioctl)
 
@@ -369,3 +371,119 @@ per-file, CL53).
 Fix: raise/stream the consts cap, or at minimum
 name the limit and count in the diagnostic
 ("consts 513 > 512 in <file>").
+
+## Step 3 sharpened evidence (existing LC entries)
+
+- LC5 (C callbacks): the pthread slice found the
+  bridge that works on 0.13.1 — one library
+  trampoline (plain Pirbaba fn, address via the
+  `fn_addr` builtin, the same mechanism std
+  `thread_entry`/`clone_thread` uses) + heap dispatch
+  block [code, env, arg] from
+  `kaj_code`/`kaj_poribesh`, called back through
+  `thikana_dako2`. Plain fns AND capturing closures
+  run on real glibc threads (join retval, closure
+  retval, mutex counter, cond sequence, barrier,
+  TLS destructor all live-proven in cases). What is
+  still missing is any *documented* contract:
+  LANGUAGE §5 lists `fn_addr`/`call_ptr` as unsafe
+  builtins with no statement that a plain fn's
+  address is C-callable (arg register, return
+  register, stack alignment, callee-saved regs, env
+  convention for non-capturing fns). The copy relies
+  on it for every thread; a codegen change could
+  break it silently. Fix: document the fn_addr C-ABI
+  contract, or provide the extern fn-pointer type +
+  address-of-export the LC5 fix already asks for.
+  Also faced: `pthread_cancel` is bound, but live
+  cancellation was NOT proven — glibc deferred
+  cancel force-unwinds (`__forced_unwind`) through
+  the thread's frames, and Pirbaba frames carry no
+  unwind/cleanup contract (defer/drop across a
+  cancelled frame, trap/panic in a thread). Cancel
+  state/type/testcancel are live-tested; cancel
+  itself is declared-only until the unwind story is
+  defined. Same for `pthread_exit`: bound and
+  live-proven for retval, but Pirbaba defer/drop in
+  the exiting fn does not run.
+- LC14 (consts cap): Step 3 needed ~29 PTHREAD_*/
+  SCHED_*/SEM_* constants with only 12 `sthir`
+  headroom left. Workaround chosen over trimming
+  Step 2 constants: all 29 are zero-arg const-fns
+  (`PTHREAD_CREATE_DETACHED()`), preserving
+  500/512 and the consumer headroom, values
+  oracle-diffed. Ergonomic cost is real: parentheses
+  at every use site, unusable in const contexts
+  (array sizes, other consts), and the API surface
+  now has two kinds of "constant" for one upstream
+  concept. The cap is now shaping API design, not
+  just breadth. Fix unchanged: raise/stream the cap
+  or name limit+count in the diagnostic.
+- LC1 (varargs): also faced for `sem_open`
+  (mode/value only with O_CREAT) — fixed-arity
+  declaration, always passed, live-proven named
+  semaphore round-trip.
+- LC2 (void return): also `pthread_exit`,
+  `pthread_testcancel` — declared `-> songkhya`.
+
+## LC15 — No scoped-thread/env-lifetime checking; once/destructor dispatch is a global slot
+
+Severity: medium. Repro (Step 3 design): a capturing
+closure handed to `libc_pthread_create_fn` carries
+its env as a raw word (`kaj_poribesh`); nothing in
+the type of `f: kaj(songkhya) -> songkhya` says the
+env must outlive the thread, and there is no
+scoped-thread form that joins before scope exit.
+Detach a thread running a closure over a stack local
+and the env dangles — silently, in safe-looking
+code. Separately, `pthread_once` and the
+`pthread_key_create` destructor receive no user
+block (once: no arg at all), so the fat-fn dispatch
+for `libc_pthread_once_fn` /
+`libc_pthread_key_create_fn` travels through ONE
+global slot each: concurrent registration with
+different fns races, and two once objects cannot
+hold two different closure inits at once. Raw-word
+forms with `fn_addr` of a plain fn avoid the slot
+but lose closures.
+Expected: a scoped spawn form (join guaranteed
+before env death) or Send/Sync-style bounds on fn
+values crossing to C; a callback registration form
+that carries its env (trampoline allocation owned
+by the registration).
+Actual: env lifetime is a comment in docs/API.md;
+dispatch slots are library globals.
+Workaround: join before scope exit (all cases/demo
+do); once/key `_fn` forms documented single-slot,
+raw forms for distinct plain fns.
+Fix: scoped-thread compiler form for extern
+callbacks, or first-class callback handles
+(code+env pair with owned lifetime) usable wherever
+C wants `void (*)(void)` / `void (*)(void *)`.
+
+## LC16 — No constant struct values (PTHREAD_MUTEX_INITIALIZER)
+
+Severity: low. Repro (Step 3):
+
+```pirbaba
+sthir PTHREAD_MUTEX_INITIALIZER: pthread_mutex_t = ...;
+// no const struct value form; handle is a buffer word
+```
+
+Expected: upstream's `PTHREAD_MUTEX_INITIALIZER` /
+`PTHREAD_COND_INITIALIZER` / `PTHREAD_ONCE_INIT` as
+constant values a consumer can place in static
+storage. Actual: handles are malloc'd buffer words;
+there is no const struct/byte-array value form and
+no extern/static storage form to put one in (LC9
+adjacent), so the initializer cannot be a value at
+all.
+Workaround: `libc_pthread_mutex_initializer_new()`
+(and cond/rwlock/spinlock) constructors returning
+zeroed handles — byte-identical to the glibc
+initializer (upstream `size: [0; N]`), live-proven
+locking with no init call; but heap-allocated and
+not usable as a static.
+Fix: const byte-array/struct values + static storage
+for them, or an extern-static form (LC9) that can
+name the initializer pattern.

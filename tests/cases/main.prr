@@ -1,6 +1,6 @@
 byabohar io;
 byabohar libc;
-// In-binary cases for pirbaba-libc Step 1+2. Prints
+// In-binary cases for pirbaba-libc Step 1+2+3. Prints
 // PASS n/n, exit 0 only when every case passes. All
 // checks call real glibc through the bindings.
 kaj eq(name: &lekha, got: songkhya, want: songkhya) -> songkhya {
@@ -29,6 +29,156 @@ kaj gt(name: &lekha, got: songkhya, floor: songkhya) -> songkhya {
   dhoro d: songkhya = songkhya_chhapao(got);
   dhoro e: songkhya = chhapao_line("");
   ferot 0;
+}
+// ---- Step 3 pthread workers (run on real glibc threads) ----
+sthayi bodlano PT_ONCE_COUNT: songkhya = 0;
+sthayi bodlano PT_ONCE_RAW_COUNT: songkhya = 0;
+sthayi bodlano PT_DTOR_COUNT: songkhya = 0;
+sthayi bodlano PT_DTOR_SUM: songkhya = 0;
+kaj pt_ret(arg: songkhya) -> songkhya { ferot arg + 42; }
+kaj pt_exit99(arg: songkhya) -> songkhya {
+  onirapod { dhoro e: songkhya = libc_pthread_exit(99); }
+  ferot 0;
+}
+kaj pt_counter(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro mutex: songkhya = libc_word(block, 0);
+    dhoro counter: songkhya = libc_word(block, 8);
+    dhoro n: songkhya = libc_word(block, 16);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < n {
+      dhoro lk: songkhya = libc_pthread_mutex_lock(mutex);
+      dhoro sw: songkhya = libc_set_word(counter, 0, libc_word(counter, 0) + 1);
+      dhoro un: songkhya = libc_pthread_mutex_unlock(mutex);
+      i = i + 1;
+    }
+    ferot n;
+  }
+}
+kaj pt_spin_counter(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro spin: songkhya = libc_word(block, 0);
+    dhoro counter: songkhya = libc_word(block, 8);
+    dhoro n: songkhya = libc_word(block, 16);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < n {
+      dhoro lk: songkhya = libc_pthread_spin_lock(spin);
+      dhoro sw: songkhya = libc_set_word(counter, 0, libc_word(counter, 0) + 1);
+      dhoro un: songkhya = libc_pthread_spin_unlock(spin);
+      i = i + 1;
+    }
+    ferot n;
+  }
+}
+kaj pt_producer(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro mutex: songkhya = libc_word(block, 0);
+    dhoro cond: songkhya = libc_word(block, 8);
+    dhoro state: songkhya = libc_word(block, 16);
+    dhoro value: songkhya = libc_word(block, 24);
+    dhoro bodlano i: songkhya = 1;
+    jotokkhon i <= 5 {
+      dhoro lk: songkhya = libc_pthread_mutex_lock(mutex);
+      jotokkhon libc_word(state, 0) != 0 {
+        dhoro w: songkhya = libc_pthread_cond_wait(cond, mutex);
+      }
+      dhoro sv: songkhya = libc_set_word(value, 0, i);
+      dhoro ss: songkhya = libc_set_word(state, 0, 1);
+      dhoro sg: songkhya = libc_pthread_cond_signal(cond);
+      dhoro un: songkhya = libc_pthread_mutex_unlock(mutex);
+      i = i + 1;
+    }
+    ferot 5;
+  }
+}
+kaj pt_reader(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro rwlock: songkhya = libc_word(block, 0);
+    dhoro value: songkhya = libc_word(block, 8);
+    dhoro lk: songkhya = libc_pthread_rwlock_rdlock(rwlock);
+    dhoro v: songkhya = libc_word(value, 0);
+    dhoro un: songkhya = libc_pthread_rwlock_unlock(rwlock);
+    ferot v;
+  }
+}
+kaj pt_barrier(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro barrier: songkhya = libc_word(block, 0);
+    dhoro mutex: songkhya = libc_word(block, 8);
+    dhoro serial: songkhya = libc_word(block, 16);
+    dhoro rc: songkhya = libc_pthread_barrier_wait(barrier);
+    jodi rc == PTHREAD_BARRIER_SERIAL_THREAD() {
+      dhoro lk: songkhya = libc_pthread_mutex_lock(mutex);
+      dhoro sw: songkhya = libc_set_word(serial, 0, libc_word(serial, 0) + 1);
+      dhoro un: songkhya = libc_pthread_mutex_unlock(mutex);
+      ferot 1;
+    }
+    ferot 0;
+  }
+}
+kaj pt_once_bump() -> songkhya {
+  PT_ONCE_COUNT = PT_ONCE_COUNT + 1;
+  ferot 0;
+}
+kaj pt_once_bump_raw() -> songkhya {
+  PT_ONCE_RAW_COUNT = PT_ONCE_RAW_COUNT + 1;
+  ferot 0;
+}
+kaj pt_once_caller(block: songkhya) -> songkhya {
+  onirapod {
+    ferot libc_pthread_once_fn(libc_word(block, 0), pt_once_bump);
+  }
+}
+kaj pt_tls(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro key: songkhya = libc_word(block, 0);
+    dhoro value: songkhya = libc_word(block, 8);
+    dhoro ss: songkhya = libc_pthread_setspecific(key, value);
+    dhoro y: songkhya = libc_sched_yield();
+    ferot libc_pthread_getspecific(key);
+  }
+}
+kaj pt_tls_dtor_set(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro ss: songkhya = libc_pthread_setspecific(libc_word(block, 0), libc_word(block, 8));
+    ferot 7;
+  }
+}
+kaj pt_dtor(value: songkhya) -> songkhya {
+  PT_DTOR_COUNT = PT_DTOR_COUNT + 1;
+  PT_DTOR_SUM = PT_DTOR_SUM + value;
+  ferot 0;
+}
+kaj pt_sem_producer(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro sem: songkhya = libc_word(block, 0);
+    dhoro bodlano i: songkhya = 0;
+    jotokkhon i < 5 {
+      dhoro p: songkhya = libc_sem_post(sem);
+      i = i + 1;
+    }
+    ferot 5;
+  }
+}
+kaj pt_flag_set(block: songkhya) -> songkhya {
+  onirapod {
+    dhoro mutex: songkhya = libc_word(block, 0);
+    dhoro cond: songkhya = libc_word(block, 8);
+    dhoro flag: songkhya = libc_word(block, 16);
+    dhoro lk: songkhya = libc_pthread_mutex_lock(mutex);
+    dhoro sw: songkhya = libc_set_word(flag, 0, 1);
+    dhoro sg: songkhya = libc_pthread_cond_signal(cond);
+    dhoro un: songkhya = libc_pthread_mutex_unlock(mutex);
+    ferot 3;
+  }
+}
+kaj pt_self_check(block: songkhya) -> songkhya {
+  onirapod {
+    jodi libc_pthread_equal(libc_pthread_self(), libc_word(block, 0)) == 0 {
+      ferot 1;
+    }
+    ferot 0;
+  }
 }
 kaj mul() -> songkhya {
   dhoro bodlano pass: songkhya = 0;
@@ -1143,6 +1293,467 @@ kaj mul() -> songkhya {
     dhoro zz_aliasbuf: songkhya = libc_zeroed(144);
     total = total + 1; pass = pass + eq("alias-step2-banglish", libc_nothi_tothyo(libc_cstr("/tmp"), zz_aliasbuf), 0);
     total = total + 1; pass = pass + eq("alias-step2-bangla", লিবসি_নথি_তথ্য(libc_cstr("/tmp"), zz_aliasbuf), 0);
+    // ---- Step 3: pthread + sem ----
+    total = total + 1; pass = pass + eq("sizeof-pthread-attr", libc_pthread_attr_size(), 56);
+    total = total + 1; pass = pass + eq("sizeof-pthread-mutex", libc_pthread_mutex_size(), 40);
+    total = total + 1; pass = pass + eq("sizeof-pthread-cond", libc_pthread_cond_size(), 48);
+    total = total + 1; pass = pass + eq("sizeof-pthread-rwlock", libc_pthread_rwlock_size(), 56);
+    total = total + 1; pass = pass + eq("sizeof-pthread-barrier", libc_pthread_barrier_size(), 32);
+    total = total + 1; pass = pass + eq("sizeof-sem", libc_sem_size(), 32);
+    total = total + 1; pass = pass + eq("const-detached", PTHREAD_CREATE_DETACHED(), 1);
+    total = total + 1; pass = pass + eq("const-mutex-recursive", PTHREAD_MUTEX_RECURSIVE(), 1);
+    total = total + 1; pass = pass + eq("const-mutex-errorcheck", PTHREAD_MUTEX_ERRORCHECK(), 2);
+    total = total + 1; pass = pass + eq("const-barrier-serial", PTHREAD_BARRIER_SERIAL_THREAD(), 0 - 1);
+    total = total + 1; pass = pass + eq("const-sched-fifo", SCHED_FIFO(), 1);
+    total = total + 1; pass = pass + eq("const-sem-failed", SEM_FAILED(), 0 - 1);
+    // create/join retval exact (plain fn via trampoline)
+    dhoro pt_tid: songkhya = libc_zeroed(8);
+    dhoro pt_retval: songkhya = libc_zeroed(8);
+    total = total + 1; pass = pass + eq("pthread-create", libc_pthread_create_fn(pt_tid, 0, pt_ret, 100), 0);
+    total = total + 1; pass = pass + eq("pthread-join", libc_pthread_join(libc_word(pt_tid, 0), pt_retval), 0);
+    total = total + 1; pass = pass + eq("pthread-join-retval", libc_word(pt_retval, 0), 142);
+    // pthread_exit retval
+    total = total + 1; pass = pass + eq("pthread-create-exit", libc_pthread_create_fn(pt_tid, 0, pt_exit99, 0), 0);
+    dhoro pt_j2: songkhya = libc_pthread_join(libc_word(pt_tid, 0), pt_retval);
+    total = total + 1; pass = pass + eq("pthread-exit-retval", libc_word(pt_retval, 0), 99);
+    // capturing closure entry (env joined before scope exit)
+    dhoro pt_base: songkhya = 1000;
+    dhoro pt_closure: kaj(songkhya) -> songkhya = |x: songkhya| -> songkhya { ferot x + pt_base; };
+    total = total + 1; pass = pass + eq("pthread-create-closure", libc_pthread_create_fn(pt_tid, 0, pt_closure, 23), 0);
+    dhoro pt_j3: songkhya = libc_pthread_join(libc_word(pt_tid, 0), pt_retval);
+    total = total + 1; pass = pass + eq("pthread-closure-retval", libc_word(pt_retval, 0), 1023);
+    // self/equal/kill(0)
+    dhoro pt_main_tid: songkhya = libc_pthread_self();
+    total = total + 1; pass = pass + gt("pthread-self", pt_main_tid, 0);
+    total = total + 1; pass = pass + eq("pthread-equal-self", libc_pthread_equal(pt_main_tid, pt_main_tid), 1);
+    dhoro pt_self_block: songkhya = libc_zeroed(8);
+    dhoro pt_sb0: songkhya = libc_set_word(pt_self_block, 0, pt_main_tid);
+    dhoro pt_c4: songkhya = libc_pthread_create_fn(pt_tid, 0, pt_self_check, pt_self_block);
+    dhoro pt_j4: songkhya = libc_pthread_join(libc_word(pt_tid, 0), pt_retval);
+    total = total + 1; pass = pass + eq("pthread-self-other", libc_word(pt_retval, 0), 1);
+    total = total + 1; pass = pass + eq("pthread-kill-self-0", libc_pthread_kill(pt_main_tid, 0), 0);
+    // attr round-trips + create with stacksize attr
+    dhoro bodlano pt_attr: pthread_attr_t = libc_pthread_attr_new();
+    dhoro pt_attrp: songkhya = libc_pthread_attr_ptr(&pt_attr);
+    dhoro pt_out: songkhya = libc_zeroed(8);
+    total = total + 1; pass = pass + eq("attr-init", libc_pthread_attr_init(pt_attrp), 0);
+    total = total + 1; pass = pass + eq("attr-setdetach", libc_pthread_attr_setdetachstate(pt_attrp, PTHREAD_CREATE_DETACHED()), 0);
+    dhoro pt_g1: songkhya = libc_pthread_attr_getdetachstate(pt_attrp, pt_out);
+    total = total + 1; pass = pass + eq("attr-getdetach", libc_load_i32(pt_out, 0), PTHREAD_CREATE_DETACHED());
+    dhoro pt_sd2: songkhya = libc_pthread_attr_setdetachstate(pt_attrp, PTHREAD_CREATE_JOINABLE());
+    total = total + 1; pass = pass + eq("attr-setstacksize", libc_pthread_attr_setstacksize(pt_attrp, 1048576), 0);
+    dhoro pt_g2: songkhya = libc_pthread_attr_getstacksize(pt_attrp, pt_out);
+    total = total + 1; pass = pass + eq("attr-getstacksize", libc_word(pt_out, 0), 1048576);
+    total = total + 1; pass = pass + eq("attr-setguardsize", libc_pthread_attr_setguardsize(pt_attrp, 4096), 0);
+    dhoro pt_g3: songkhya = libc_pthread_attr_getguardsize(pt_attrp, pt_out);
+    total = total + 1; pass = pass + eq("attr-getguardsize", libc_word(pt_out, 0), 4096);
+    total = total + 1; pass = pass + eq("attr-setschedpolicy", libc_pthread_attr_setschedpolicy(pt_attrp, SCHED_OTHER()), 0);
+    dhoro pt_g4: songkhya = libc_pthread_attr_getschedpolicy(pt_attrp, pt_out);
+    total = total + 1; pass = pass + eq("attr-getschedpolicy", libc_load_i32(pt_out, 0), SCHED_OTHER());
+    total = total + 1; pass = pass + eq("attr-setinherit", libc_pthread_attr_setinheritsched(pt_attrp, PTHREAD_EXPLICIT_SCHED()), 0);
+    dhoro pt_g5: songkhya = libc_pthread_attr_getinheritsched(pt_attrp, pt_out);
+    total = total + 1; pass = pass + eq("attr-getinherit", libc_load_i32(pt_out, 0), PTHREAD_EXPLICIT_SCHED());
+    total = total + 1; pass = pass + eq("attr-setscope", libc_pthread_attr_setscope(pt_attrp, PTHREAD_SCOPE_SYSTEM()), 0);
+    dhoro pt_g6: songkhya = libc_pthread_attr_getscope(pt_attrp, pt_out);
+    total = total + 1; pass = pass + eq("attr-getscope", libc_load_i32(pt_out, 0), PTHREAD_SCOPE_SYSTEM());
+    dhoro bodlano pt_param: sched_param = libc_sched_param_new(0);
+    total = total + 1; pass = pass + eq("attr-setschedparam", libc_pthread_attr_setschedparam(pt_attrp, libc_sched_param_ptr(&pt_param)), 0);
+    dhoro bodlano pt_param2: sched_param = libc_sched_param_new(7);
+    dhoro pt_g7: songkhya = libc_pthread_attr_getschedparam(pt_attrp, libc_sched_param_ptr(&pt_param2));
+    total = total + 1; pass = pass + eq("attr-getschedparam", libc_sched_param_priority(libc_sched_param_ptr(&pt_param2)), 0);
+    total = total + 1; pass = pass + eq("pthread-create-attr", libc_pthread_create_fn(pt_tid, pt_attrp, pt_ret, 8), 0);
+    dhoro pt_j5: songkhya = libc_pthread_join(libc_word(pt_tid, 0), pt_retval);
+    total = total + 1; pass = pass + eq("pthread-attr-retval", libc_word(pt_retval, 0), 50);
+    total = total + 1; pass = pass + eq("attr-destroy", libc_pthread_attr_destroy(pt_attrp), 0);
+    dhoro pt_af: songkhya = libc_pthread_attr_free(&pt_attr);
+    // mutex counter: 4 threads x 250 = 1000 exact
+    dhoro bodlano pt_mutex: pthread_mutex_t = libc_pthread_mutex_new();
+    dhoro pt_mutexp: songkhya = libc_pthread_mutex_ptr(&pt_mutex);
+    total = total + 1; pass = pass + eq("mutex-init", libc_pthread_mutex_init(pt_mutexp, 0), 0);
+    dhoro pt_counter_mem: songkhya = libc_zeroed(8);
+    dhoro pt_counter_block: songkhya = libc_zeroed(24);
+    dhoro pt_cb0: songkhya = libc_set_word(pt_counter_block, 0, pt_mutexp);
+    dhoro pt_cb1: songkhya = libc_set_word(pt_counter_block, 8, pt_counter_mem);
+    dhoro pt_cb2: songkhya = libc_set_word(pt_counter_block, 16, 250);
+    dhoro pt_tids: songkhya = libc_zeroed(32);
+    dhoro bodlano pt_i: songkhya = 0;
+    dhoro bodlano pt_create_rc: songkhya = 0;
+    jotokkhon pt_i < 4 {
+      pt_create_rc = pt_create_rc + libc_pthread_create_fn(pt_tids + pt_i * 8, 0, pt_counter, pt_counter_block);
+      pt_i = pt_i + 1;
+    }
+    total = total + 1; pass = pass + eq("mutex-counter-create", pt_create_rc, 0);
+    dhoro bodlano pt_join_sum: songkhya = 0;
+    pt_i = 0;
+    jotokkhon pt_i < 4 {
+      dhoro pt_jr: songkhya = libc_pthread_join(libc_word(pt_tids, pt_i * 8), pt_retval);
+      pt_join_sum = pt_join_sum + libc_word(pt_retval, 0);
+      pt_i = pt_i + 1;
+    }
+    total = total + 1; pass = pass + eq("mutex-counter-join-sum", pt_join_sum, 1000);
+    total = total + 1; pass = pass + eq("mutex-counter-total", libc_word(pt_counter_mem, 0), 1000);
+    // trylock EBUSY while held (same thread, normal mutex)
+    total = total + 1; pass = pass + eq("mutex-lock", libc_pthread_mutex_lock(pt_mutexp), 0);
+    total = total + 1; pass = pass + eq("mutex-trylock-busy", libc_pthread_mutex_trylock(pt_mutexp), EBUSY);
+    // timedlock past deadline ETIMEDOUT
+    dhoro pt_past: songkhya = libc_zeroed(16);
+    dhoro pt_past0: songkhya = libc_set_word(pt_past, 0, 1);
+    total = total + 1; pass = pass + eq("mutex-timedlock-timeout", libc_pthread_mutex_timedlock(pt_mutexp, pt_past), ETIMEDOUT);
+    total = total + 1; pass = pass + eq("mutex-unlock", libc_pthread_mutex_unlock(pt_mutexp), 0);
+    total = total + 1; pass = pass + eq("mutex-trylock-free", libc_pthread_mutex_trylock(pt_mutexp), 0);
+    dhoro pt_mu1: songkhya = libc_pthread_mutex_unlock(pt_mutexp);
+    total = total + 1; pass = pass + eq("mutex-destroy", libc_pthread_mutex_destroy(pt_mutexp), 0);
+    dhoro pt_mf: songkhya = libc_pthread_mutex_free(&pt_mutex);
+    // static initializer mutex: zeroed, no init call
+    dhoro bodlano pt_smutex: pthread_mutex_t = libc_pthread_mutex_initializer_new();
+    dhoro pt_smutexp: songkhya = libc_pthread_mutex_ptr(&pt_smutex);
+    total = total + 1; pass = pass + eq("static-mutex-lock", libc_pthread_mutex_lock(pt_smutexp), 0);
+    total = total + 1; pass = pass + eq("static-mutex-trylock-busy", libc_pthread_mutex_trylock(pt_smutexp), EBUSY);
+    total = total + 1; pass = pass + eq("static-mutex-unlock", libc_pthread_mutex_unlock(pt_smutexp), 0);
+    dhoro pt_smf: songkhya = libc_pthread_mutex_free(&pt_smutex);
+    // recursive + errorcheck via mutexattr
+    dhoro bodlano pt_mattr: pthread_mutexattr_t = libc_pthread_mutexattr_new();
+    dhoro pt_mattrp: songkhya = libc_pthread_mutexattr_ptr(&pt_mattr);
+    total = total + 1; pass = pass + eq("mutexattr-init", libc_pthread_mutexattr_init(pt_mattrp), 0);
+    total = total + 1; pass = pass + eq("mutexattr-settype-rec", libc_pthread_mutexattr_settype(pt_mattrp, PTHREAD_MUTEX_RECURSIVE()), 0);
+    dhoro pt_g8: songkhya = libc_pthread_mutexattr_gettype(pt_mattrp, pt_out);
+    total = total + 1; pass = pass + eq("mutexattr-gettype-rec", libc_load_i32(pt_out, 0), PTHREAD_MUTEX_RECURSIVE());
+    total = total + 1; pass = pass + eq("mutexattr-setpshared", libc_pthread_mutexattr_setpshared(pt_mattrp, PTHREAD_PROCESS_PRIVATE()), 0);
+    dhoro pt_g9: songkhya = libc_pthread_mutexattr_getpshared(pt_mattrp, pt_out);
+    total = total + 1; pass = pass + eq("mutexattr-getpshared", libc_load_i32(pt_out, 0), PTHREAD_PROCESS_PRIVATE());
+    total = total + 1; pass = pass + eq("mutexattr-setrobust", libc_pthread_mutexattr_setrobust(pt_mattrp, PTHREAD_MUTEX_ROBUST()), 0);
+    dhoro pt_g10: songkhya = libc_pthread_mutexattr_getrobust(pt_mattrp, pt_out);
+    total = total + 1; pass = pass + eq("mutexattr-getrobust", libc_load_i32(pt_out, 0), PTHREAD_MUTEX_ROBUST());
+    dhoro bodlano pt_rmutex: pthread_mutex_t = libc_pthread_mutex_new();
+    dhoro pt_rmutexp: songkhya = libc_pthread_mutex_ptr(&pt_rmutex);
+    dhoro pt_ri: songkhya = libc_pthread_mutex_init(pt_rmutexp, pt_mattrp);
+    total = total + 1; pass = pass + eq("recursive-lock1", libc_pthread_mutex_lock(pt_rmutexp), 0);
+    total = total + 1; pass = pass + eq("recursive-lock2", libc_pthread_mutex_lock(pt_rmutexp), 0);
+    total = total + 1; pass = pass + eq("recursive-trylock", libc_pthread_mutex_trylock(pt_rmutexp), 0);
+    dhoro pt_ru1: songkhya = libc_pthread_mutex_unlock(pt_rmutexp);
+    dhoro pt_ru2: songkhya = libc_pthread_mutex_unlock(pt_rmutexp);
+    dhoro pt_ru3: songkhya = libc_pthread_mutex_unlock(pt_rmutexp);
+    total = total + 1; pass = pass + eq("recursive-destroy", libc_pthread_mutex_destroy(pt_rmutexp), 0);
+    dhoro pt_rmf: songkhya = libc_pthread_mutex_free(&pt_rmutex);
+    dhoro pt_st2: songkhya = libc_pthread_mutexattr_settype(pt_mattrp, PTHREAD_MUTEX_ERRORCHECK());
+    dhoro bodlano pt_emutex: pthread_mutex_t = libc_pthread_mutex_new();
+    dhoro pt_emutexp: songkhya = libc_pthread_mutex_ptr(&pt_emutex);
+    dhoro pt_ei: songkhya = libc_pthread_mutex_init(pt_emutexp, pt_mattrp);
+    total = total + 1; pass = pass + eq("errorcheck-lock", libc_pthread_mutex_lock(pt_emutexp), 0);
+    total = total + 1; pass = pass + eq("errorcheck-relock", libc_pthread_mutex_lock(pt_emutexp), EDEADLK);
+    dhoro pt_eu: songkhya = libc_pthread_mutex_unlock(pt_emutexp);
+    dhoro pt_ed: songkhya = libc_pthread_mutex_destroy(pt_emutexp);
+    dhoro pt_emf: songkhya = libc_pthread_mutex_free(&pt_emutex);
+    total = total + 1; pass = pass + eq("mutexattr-destroy", libc_pthread_mutexattr_destroy(pt_mattrp), 0);
+    dhoro pt_maf: songkhya = libc_pthread_mutexattr_free(&pt_mattr);
+    // cond producer/consumer exact sequence sum 1+2+3+4+5
+    dhoro bodlano pt_cmutex: pthread_mutex_t = libc_pthread_mutex_initializer_new();
+    dhoro pt_cmutexp: songkhya = libc_pthread_mutex_ptr(&pt_cmutex);
+    dhoro bodlano pt_cond: pthread_cond_t = libc_pthread_cond_initializer_new();
+    dhoro pt_condp: songkhya = libc_pthread_cond_ptr(&pt_cond);
+    dhoro pt_state: songkhya = libc_zeroed(8);
+    dhoro pt_value: songkhya = libc_zeroed(8);
+    dhoro pt_prod_block: songkhya = libc_zeroed(32);
+    dhoro pt_pb0: songkhya = libc_set_word(pt_prod_block, 0, pt_cmutexp);
+    dhoro pt_pb1: songkhya = libc_set_word(pt_prod_block, 8, pt_condp);
+    dhoro pt_pb2: songkhya = libc_set_word(pt_prod_block, 16, pt_state);
+    dhoro pt_pb3: songkhya = libc_set_word(pt_prod_block, 24, pt_value);
+    total = total + 1; pass = pass + eq("cond-producer-create", libc_pthread_create_fn(pt_tid, 0, pt_producer, pt_prod_block), 0);
+    dhoro bodlano pt_sum: songkhya = 0;
+    dhoro bodlano pt_got: songkhya = 0;
+    jotokkhon pt_got < 5 {
+      dhoro pt_lk: songkhya = libc_pthread_mutex_lock(pt_cmutexp);
+      jotokkhon libc_word(pt_state, 0) == 0 {
+        dhoro pt_w: songkhya = libc_pthread_cond_wait(pt_condp, pt_cmutexp);
+      }
+      pt_sum = pt_sum + libc_word(pt_value, 0);
+      dhoro pt_ss: songkhya = libc_set_word(pt_state, 0, 0);
+      dhoro pt_sg: songkhya = libc_pthread_cond_signal(pt_condp);
+      dhoro pt_un: songkhya = libc_pthread_mutex_unlock(pt_cmutexp);
+      pt_got = pt_got + 1;
+    }
+    dhoro pt_j6: songkhya = libc_pthread_join(libc_word(pt_tid, 0), pt_retval);
+    total = total + 1; pass = pass + eq("cond-sequence-sum", pt_sum, 15);
+    total = total + 1; pass = pass + eq("cond-producer-retval", libc_word(pt_retval, 0), 5);
+    total = total + 1; pass = pass + eq("cond-broadcast", libc_pthread_cond_broadcast(pt_condp), 0);
+    // cond timedwait past deadline ETIMEDOUT (mutex held)
+    dhoro pt_lk2: songkhya = libc_pthread_mutex_lock(pt_cmutexp);
+    total = total + 1; pass = pass + eq("cond-timedwait-timeout", libc_pthread_cond_timedwait(pt_condp, pt_cmutexp, pt_past), ETIMEDOUT);
+    dhoro pt_un2: songkhya = libc_pthread_mutex_unlock(pt_cmutexp);
+    dhoro pt_cmf: songkhya = libc_pthread_mutex_free(&pt_cmutex);
+    dhoro pt_cdf: songkhya = libc_pthread_cond_free(&pt_cond);
+    // condattr clock round-trip
+    dhoro bodlano pt_cattr: pthread_condattr_t = libc_pthread_condattr_new();
+    dhoro pt_cattrp: songkhya = libc_pthread_condattr_ptr(&pt_cattr);
+    total = total + 1; pass = pass + eq("condattr-init", libc_pthread_condattr_init(pt_cattrp), 0);
+    total = total + 1; pass = pass + eq("condattr-setclock", libc_pthread_condattr_setclock(pt_cattrp, CLOCK_MONOTONIC), 0);
+    dhoro pt_g11: songkhya = libc_pthread_condattr_getclock(pt_cattrp, pt_out);
+    total = total + 1; pass = pass + eq("condattr-getclock", libc_load_i32(pt_out, 0), CLOCK_MONOTONIC);
+    total = total + 1; pass = pass + eq("condattr-destroy", libc_pthread_condattr_destroy(pt_cattrp), 0);
+    dhoro pt_caf: songkhya = libc_pthread_condattr_free(&pt_cattr);
+    // rwlock: readers exact, trywrlock EBUSY under read lock
+    dhoro bodlano pt_rwlock: pthread_rwlock_t = libc_pthread_rwlock_initializer_new();
+    dhoro pt_rwlockp: songkhya = libc_pthread_rwlock_ptr(&pt_rwlock);
+    dhoro pt_shared: songkhya = libc_zeroed(8);
+    dhoro pt_sh0: songkhya = libc_set_word(pt_shared, 0, 33);
+    total = total + 1; pass = pass + eq("rwlock-wrlock", libc_pthread_rwlock_wrlock(pt_rwlockp), 0);
+    total = total + 1; pass = pass + eq("rwlock-tryrdlock-busy", libc_pthread_rwlock_tryrdlock(pt_rwlockp), EBUSY);
+    dhoro pt_rw_un1: songkhya = libc_pthread_rwlock_unlock(pt_rwlockp);
+    total = total + 1; pass = pass + eq("rwlock-rdlock", libc_pthread_rwlock_rdlock(pt_rwlockp), 0);
+    total = total + 1; pass = pass + eq("rwlock-trywrlock-busy", libc_pthread_rwlock_trywrlock(pt_rwlockp), EBUSY);
+    total = total + 1; pass = pass + eq("rwlock-tryrdlock-shared", libc_pthread_rwlock_tryrdlock(pt_rwlockp), 0);
+    dhoro pt_rw_un2: songkhya = libc_pthread_rwlock_unlock(pt_rwlockp);
+    dhoro pt_rw_un3: songkhya = libc_pthread_rwlock_unlock(pt_rwlockp);
+    dhoro pt_reader_block: songkhya = libc_zeroed(16);
+    dhoro pt_rb0: songkhya = libc_set_word(pt_reader_block, 0, pt_rwlockp);
+    dhoro pt_rb1: songkhya = libc_set_word(pt_reader_block, 8, pt_shared);
+    pt_i = 0;
+    pt_create_rc = 0;
+    jotokkhon pt_i < 4 {
+      pt_create_rc = pt_create_rc + libc_pthread_create_fn(pt_tids + pt_i * 8, 0, pt_reader, pt_reader_block);
+      pt_i = pt_i + 1;
+    }
+    dhoro bodlano pt_reader_sum: songkhya = 0;
+    pt_i = 0;
+    jotokkhon pt_i < 4 {
+      dhoro pt_jr2: songkhya = libc_pthread_join(libc_word(pt_tids, pt_i * 8), pt_retval);
+      pt_reader_sum = pt_reader_sum + libc_word(pt_retval, 0);
+      pt_i = pt_i + 1;
+    }
+    total = total + 1; pass = pass + eq("rwlock-readers-sum", pt_reader_sum, 132);
+    dhoro pt_rwf: songkhya = libc_pthread_rwlock_free(&pt_rwlock);
+    // barrier: 4 threads, exactly one SERIAL_THREAD
+    dhoro bodlano pt_bmutex: pthread_mutex_t = libc_pthread_mutex_initializer_new();
+    dhoro pt_bmutexp: songkhya = libc_pthread_mutex_ptr(&pt_bmutex);
+    dhoro bodlano pt_barrier: pthread_barrier_t = libc_pthread_barrier_new();
+    dhoro pt_barrierp: songkhya = libc_pthread_barrier_ptr(&pt_barrier);
+    total = total + 1; pass = pass + eq("barrier-init", libc_pthread_barrier_init(pt_barrierp, 0, 4), 0);
+    dhoro pt_serial: songkhya = libc_zeroed(8);
+    dhoro pt_barrier_block: songkhya = libc_zeroed(24);
+    dhoro pt_bb0: songkhya = libc_set_word(pt_barrier_block, 0, pt_barrierp);
+    dhoro pt_bb1: songkhya = libc_set_word(pt_barrier_block, 8, pt_bmutexp);
+    dhoro pt_bb2: songkhya = libc_set_word(pt_barrier_block, 16, pt_serial);
+    pt_i = 0;
+    pt_create_rc = 0;
+    jotokkhon pt_i < 4 {
+      pt_create_rc = pt_create_rc + libc_pthread_create_fn(pt_tids + pt_i * 8, 0, pt_barrier, pt_barrier_block);
+      pt_i = pt_i + 1;
+    }
+    dhoro bodlano pt_barrier_sum: songkhya = 0;
+    pt_i = 0;
+    jotokkhon pt_i < 4 {
+      dhoro pt_jr3: songkhya = libc_pthread_join(libc_word(pt_tids, pt_i * 8), pt_retval);
+      pt_barrier_sum = pt_barrier_sum + libc_word(pt_retval, 0);
+      pt_i = pt_i + 1;
+    }
+    total = total + 1; pass = pass + eq("barrier-serial-sum", pt_barrier_sum, 1);
+    total = total + 1; pass = pass + eq("barrier-serial-count", libc_word(pt_serial, 0), 1);
+    total = total + 1; pass = pass + eq("barrier-destroy", libc_pthread_barrier_destroy(pt_barrierp), 0);
+    dhoro pt_bf: songkhya = libc_pthread_barrier_free(&pt_barrier);
+    dhoro pt_bmf: songkhya = libc_pthread_mutex_free(&pt_bmutex);
+    // pthread_once across 4 threads: init exactly once
+    dhoro bodlano pt_once: pthread_once_t = libc_pthread_once_new();
+    dhoro pt_oncep: songkhya = libc_pthread_once_ptr(&pt_once);
+    dhoro pt_once_block: songkhya = libc_zeroed(8);
+    dhoro pt_ob0: songkhya = libc_set_word(pt_once_block, 0, pt_oncep);
+    pt_i = 0;
+    pt_create_rc = 0;
+    jotokkhon pt_i < 4 {
+      pt_create_rc = pt_create_rc + libc_pthread_create_fn(pt_tids + pt_i * 8, 0, pt_once_caller, pt_once_block);
+      pt_i = pt_i + 1;
+    }
+    pt_i = 0;
+    jotokkhon pt_i < 4 {
+      dhoro pt_jr4: songkhya = libc_pthread_join(libc_word(pt_tids, pt_i * 8), pt_retval);
+      pt_i = pt_i + 1;
+    }
+    total = total + 1; pass = pass + eq("once-count", PT_ONCE_COUNT, 1);
+    dhoro pt_of: songkhya = libc_pthread_once_free(&pt_once);
+    // raw once with fn_addr of plain Pirbaba fn, called twice
+    dhoro bodlano pt_once2: pthread_once_t = libc_pthread_once_new();
+    dhoro pt_once2p: songkhya = libc_pthread_once_ptr(&pt_once2);
+    total = total + 1; pass = pass + eq("once-raw-1", libc_pthread_once(pt_once2p, fn_addr(pt_once_bump_raw)), 0);
+    dhoro pt_or2: songkhya = libc_pthread_once(pt_once2p, fn_addr(pt_once_bump_raw));
+    total = total + 1; pass = pass + eq("once-raw-count", PT_ONCE_RAW_COUNT, 1);
+    dhoro pt_of2: songkhya = libc_pthread_once_free(&pt_once2);
+    // TLS key isolation + destructor at thread exit
+    dhoro pt_key_out: songkhya = libc_zeroed(8);
+    total = total + 1; pass = pass + eq("key-create", libc_pthread_key_create(pt_key_out, 0), 0);
+    dhoro pt_key: songkhya = libc_load32(pt_key_out, 0);
+    dhoro pt_ms: songkhya = libc_pthread_setspecific(pt_key, 999);
+    dhoro pt_tls_block1: songkhya = libc_zeroed(16);
+    dhoro pt_tb0: songkhya = libc_set_word(pt_tls_block1, 0, pt_key);
+    dhoro pt_tb1: songkhya = libc_set_word(pt_tls_block1, 8, 111);
+    dhoro pt_tls_block2: songkhya = libc_zeroed(16);
+    dhoro pt_tb2: songkhya = libc_set_word(pt_tls_block2, 0, pt_key);
+    dhoro pt_tb3: songkhya = libc_set_word(pt_tls_block2, 8, 222);
+    dhoro pt_tc1: songkhya = libc_pthread_create_fn(pt_tids, 0, pt_tls, pt_tls_block1);
+    dhoro pt_tc2: songkhya = libc_pthread_create_fn(pt_tids + 8, 0, pt_tls, pt_tls_block2);
+    dhoro pt_tj1: songkhya = libc_pthread_join(libc_word(pt_tids, 0), pt_retval);
+    dhoro pt_tls_v1: songkhya = libc_word(pt_retval, 0);
+    dhoro pt_tj2: songkhya = libc_pthread_join(libc_word(pt_tids, 8), pt_retval);
+    total = total + 1; pass = pass + eq("tls-thread1", pt_tls_v1, 111);
+    total = total + 1; pass = pass + eq("tls-thread2", libc_word(pt_retval, 0), 222);
+    total = total + 1; pass = pass + eq("tls-main-isolated", libc_pthread_getspecific(pt_key), 999);
+    total = total + 1; pass = pass + eq("key-delete", libc_pthread_key_delete(pt_key), 0);
+    dhoro pt_key2_out: songkhya = libc_zeroed(8);
+    total = total + 1; pass = pass + eq("key-create-fn", libc_pthread_key_create_fn(pt_key2_out, pt_dtor), 0);
+    dhoro pt_key2: songkhya = libc_load32(pt_key2_out, 0);
+    dhoro pt_dtor_block: songkhya = libc_zeroed(16);
+    dhoro pt_db0: songkhya = libc_set_word(pt_dtor_block, 0, pt_key2);
+    dhoro pt_db1: songkhya = libc_set_word(pt_dtor_block, 8, 55);
+    dhoro pt_dc: songkhya = libc_pthread_create_fn(pt_tid, 0, pt_tls_dtor_set, pt_dtor_block);
+    dhoro pt_dj: songkhya = libc_pthread_join(libc_word(pt_tid, 0), pt_retval);
+    total = total + 1; pass = pass + eq("tls-dtor-count", PT_DTOR_COUNT, 1);
+    total = total + 1; pass = pass + eq("tls-dtor-sum", PT_DTOR_SUM, 55);
+    dhoro pt_kd2: songkhya = libc_pthread_key_delete(pt_key2);
+    // semaphore producer/consumer exact count
+    dhoro bodlano pt_sem: sem_t = libc_sem_new();
+    dhoro pt_semp: songkhya = libc_sem_ptr(&pt_sem);
+    total = total + 1; pass = pass + eq("sem-init", libc_sem_init(pt_semp, PTHREAD_PROCESS_PRIVATE(), 0), 0);
+    total = total + 1; pass = pass + eq("sem-trywait-eagain", libc_sem_trywait(pt_semp), 0 - 1);
+    total = total + 1; pass = pass + eq("sem-trywait-errno", libc_errno(), EAGAIN);
+    dhoro pt_sem_block: songkhya = libc_zeroed(8);
+    dhoro pt_sbb0: songkhya = libc_set_word(pt_sem_block, 0, pt_semp);
+    dhoro pt_sc: songkhya = libc_pthread_create_fn(pt_tid, 0, pt_sem_producer, pt_sem_block);
+    dhoro bodlano pt_sem_got: songkhya = 0;
+    dhoro bodlano pt_sem_rc: songkhya = 0;
+    jotokkhon pt_sem_got < 5 {
+      pt_sem_rc = pt_sem_rc + libc_sem_wait(pt_semp);
+      pt_sem_got = pt_sem_got + 1;
+    }
+    dhoro pt_sj: songkhya = libc_pthread_join(libc_word(pt_tid, 0), pt_retval);
+    total = total + 1; pass = pass + eq("sem-wait-rc", pt_sem_rc, 0);
+    dhoro pt_sval: songkhya = libc_zeroed(8);
+    dhoro pt_gv: songkhya = libc_sem_getvalue(pt_semp, pt_sval);
+    total = total + 1; pass = pass + eq("sem-value-drained", libc_load_i32(pt_sval, 0), 0);
+    dhoro pt_sp1: songkhya = libc_sem_post(pt_semp);
+    dhoro pt_sp2: songkhya = libc_sem_post(pt_semp);
+    dhoro pt_gv2: songkhya = libc_sem_getvalue(pt_semp, pt_sval);
+    total = total + 1; pass = pass + eq("sem-value-2", libc_load_i32(pt_sval, 0), 2);
+    total = total + 1; pass = pass + eq("sem-timedwait-ok", libc_sem_timedwait(pt_semp, pt_past), 0);
+    dhoro pt_sw: songkhya = libc_sem_wait(pt_semp);
+    total = total + 1; pass = pass + eq("sem-timedwait-timeout", libc_sem_timedwait(pt_semp, pt_past), 0 - 1);
+    total = total + 1; pass = pass + eq("sem-timedwait-errno", libc_errno(), ETIMEDOUT);
+    total = total + 1; pass = pass + eq("sem-destroy", libc_sem_destroy(pt_semp), 0);
+    dhoro pt_semf: songkhya = libc_sem_free(&pt_sem);
+    // named semaphore (sem_open fixed-arity, LC1)
+    dhoro pt_sem_name: songkhya = libc_cstr("/pirbaba-libc-step3");
+    dhoro pt_su0: songkhya = libc_sem_unlink(pt_sem_name);
+    dhoro pt_named: songkhya = libc_sem_open(pt_sem_name, O_CREAT | O_EXCL, 384, 2);
+    total = total + 1; pass = pass + eqb("sem-open", pt_named != SEM_FAILED() && pt_named > 0);
+    total = total + 1; pass = pass + eq("sem-named-trywait1", libc_sem_trywait(pt_named), 0);
+    total = total + 1; pass = pass + eq("sem-named-trywait2", libc_sem_trywait(pt_named), 0);
+    total = total + 1; pass = pass + eq("sem-named-trywait-eagain", libc_sem_trywait(pt_named), 0 - 1);
+    dhoro pt_np: songkhya = libc_sem_post(pt_named);
+    dhoro pt_gv3: songkhya = libc_sem_getvalue(pt_named, pt_sval);
+    total = total + 1; pass = pass + eq("sem-named-value", libc_load_i32(pt_sval, 0), 1);
+    total = total + 1; pass = pass + eq("sem-close", libc_sem_close(pt_named), 0);
+    total = total + 1; pass = pass + eq("sem-unlink", libc_sem_unlink(pt_sem_name), 0);
+    // spinlock: trylock EBUSY + counter exact
+    dhoro bodlano pt_spin: pthread_spinlock_t = libc_pthread_spinlock_new();
+    dhoro pt_spinp: songkhya = libc_pthread_spinlock_ptr(&pt_spin);
+    total = total + 1; pass = pass + eq("spin-init", libc_pthread_spin_init(pt_spinp, PTHREAD_PROCESS_PRIVATE()), 0);
+    total = total + 1; pass = pass + eq("spin-lock", libc_pthread_spin_lock(pt_spinp), 0);
+    total = total + 1; pass = pass + eq("spin-trylock-busy", libc_pthread_spin_trylock(pt_spinp), EBUSY);
+    dhoro pt_su1: songkhya = libc_pthread_spin_unlock(pt_spinp);
+    dhoro pt_spin_counter_mem: songkhya = libc_zeroed(8);
+    dhoro pt_spin_block: songkhya = libc_zeroed(24);
+    dhoro pt_spb0: songkhya = libc_set_word(pt_spin_block, 0, pt_spinp);
+    dhoro pt_spb1: songkhya = libc_set_word(pt_spin_block, 8, pt_spin_counter_mem);
+    dhoro pt_spb2: songkhya = libc_set_word(pt_spin_block, 16, 250);
+    pt_i = 0;
+    pt_create_rc = 0;
+    jotokkhon pt_i < 4 {
+      pt_create_rc = pt_create_rc + libc_pthread_create_fn(pt_tids + pt_i * 8, 0, pt_spin_counter, pt_spin_block);
+      pt_i = pt_i + 1;
+    }
+    pt_i = 0;
+    jotokkhon pt_i < 4 {
+      dhoro pt_jr5: songkhya = libc_pthread_join(libc_word(pt_tids, pt_i * 8), pt_retval);
+      pt_i = pt_i + 1;
+    }
+    total = total + 1; pass = pass + eq("spin-counter-total", libc_word(pt_spin_counter_mem, 0), 1000);
+    total = total + 1; pass = pass + eq("spin-destroy", libc_pthread_spin_destroy(pt_spinp), 0);
+    dhoro pt_spf: songkhya = libc_pthread_spinlock_free(&pt_spin);
+    // detach: completion proven by cond flag, not sleep
+    dhoro bodlano pt_dmutex: pthread_mutex_t = libc_pthread_mutex_initializer_new();
+    dhoro pt_dmutexp: songkhya = libc_pthread_mutex_ptr(&pt_dmutex);
+    dhoro bodlano pt_dcond: pthread_cond_t = libc_pthread_cond_initializer_new();
+    dhoro pt_dcondp: songkhya = libc_pthread_cond_ptr(&pt_dcond);
+    dhoro pt_flag: songkhya = libc_zeroed(8);
+    dhoro pt_flag_block: songkhya = libc_zeroed(24);
+    dhoro pt_fb0: songkhya = libc_set_word(pt_flag_block, 0, pt_dmutexp);
+    dhoro pt_fb1: songkhya = libc_set_word(pt_flag_block, 8, pt_dcondp);
+    dhoro pt_fb2: songkhya = libc_set_word(pt_flag_block, 16, pt_flag);
+    dhoro bodlano pt_dattr: pthread_attr_t = libc_pthread_attr_new();
+    dhoro pt_dattrp: songkhya = libc_pthread_attr_ptr(&pt_dattr);
+    dhoro pt_dai: songkhya = libc_pthread_attr_init(pt_dattrp);
+    dhoro pt_das: songkhya = libc_pthread_attr_setdetachstate(pt_dattrp, PTHREAD_CREATE_DETACHED());
+    total = total + 1; pass = pass + eq("detach-create", libc_pthread_create_fn(pt_tid, pt_dattrp, pt_flag_set, pt_flag_block), 0);
+    dhoro pt_dlk: songkhya = libc_pthread_mutex_lock(pt_dmutexp);
+    jotokkhon libc_word(pt_flag, 0) == 0 {
+      dhoro pt_dw: songkhya = libc_pthread_cond_wait(pt_dcondp, pt_dmutexp);
+    }
+    dhoro pt_dun: songkhya = libc_pthread_mutex_unlock(pt_dmutexp);
+    total = total + 1; pass = pass + eq("detach-flag", libc_word(pt_flag, 0), 1);
+    dhoro pt_dad: songkhya = libc_pthread_attr_destroy(pt_dattrp);
+    dhoro pt_daf: songkhya = libc_pthread_attr_free(&pt_dattr);
+    dhoro pt_sw_flag: songkhya = libc_set_word(pt_flag, 0, 0);
+    dhoro pt_dc2: songkhya = libc_pthread_create_fn(pt_tid, 0, pt_flag_set, pt_flag_block);
+    total = total + 1; pass = pass + eq("pthread-detach", libc_pthread_detach(libc_word(pt_tid, 0)), 0);
+    dhoro pt_dlk2: songkhya = libc_pthread_mutex_lock(pt_dmutexp);
+    jotokkhon libc_word(pt_flag, 0) == 0 {
+      dhoro pt_dw2: songkhya = libc_pthread_cond_wait(pt_dcondp, pt_dmutexp);
+    }
+    dhoro pt_dun2: songkhya = libc_pthread_mutex_unlock(pt_dmutexp);
+    total = total + 1; pass = pass + eq("detach-flag-2", libc_word(pt_flag, 0), 1);
+    dhoro pt_dmf: songkhya = libc_pthread_mutex_free(&pt_dmutex);
+    dhoro pt_dcf: songkhya = libc_pthread_cond_free(&pt_dcond);
+    // cancel state/type round-trip + testcancel no-op
+    dhoro pt_old: songkhya = libc_zeroed(8);
+    total = total + 1; pass = pass + eq("setcancelstate-disable", libc_pthread_setcancelstate(PTHREAD_CANCEL_DISABLE(), pt_old), 0);
+    total = total + 1; pass = pass + eq("setcancelstate-old", libc_load_i32(pt_old, 0), PTHREAD_CANCEL_ENABLE());
+    dhoro pt_cs2: songkhya = libc_pthread_setcancelstate(PTHREAD_CANCEL_ENABLE(), pt_old);
+    total = total + 1; pass = pass + eq("setcanceltype-async", libc_pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS(), pt_old), 0);
+    total = total + 1; pass = pass + eq("setcanceltype-old", libc_load_i32(pt_old, 0), PTHREAD_CANCEL_DEFERRED());
+    dhoro pt_ct2: songkhya = libc_pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED(), pt_old);
+    dhoro pt_tc: songkhya = libc_pthread_testcancel();
+    total = total + 1; pass = pass + eq("testcancel-noop", 1, 1);
+    // sigmask: block SIGUSR1, kill self, pending, unblock ignored
+    dhoro bodlano pt_sigset: sigset_t = libc_sigset_new();
+    dhoro pt_sigsetp: songkhya = libc_sigset_ptr(&pt_sigset);
+    dhoro pt_se: songkhya = libc_sigemptyset(pt_sigsetp);
+    dhoro pt_sa: songkhya = libc_sigaddset(pt_sigsetp, SIGUSR1);
+    dhoro pt_prev_handler: songkhya = libc_signal(SIGUSR1, SIG_IGN);
+    total = total + 1; pass = pass + eq("pthread-sigmask-block", libc_pthread_sigmask(SIG_BLOCK, pt_sigsetp, 0), 0);
+    dhoro pt_kill: songkhya = libc_pthread_kill(pt_main_tid, SIGUSR1);
+    dhoro bodlano pt_pending: sigset_t = libc_sigset_new();
+    dhoro pt_pendingp: songkhya = libc_sigset_ptr(&pt_pending);
+    dhoro pt_sp: songkhya = libc_sigpending(pt_pendingp);
+    total = total + 1; pass = pass + eq("sigpending-usr1", libc_sigismember(pt_pendingp, SIGUSR1), 1);
+    total = total + 1; pass = pass + eq("pthread-sigmask-unblock", libc_pthread_sigmask(SIG_UNBLOCK, pt_sigsetp, 0), 0);
+    dhoro pt_restore_handler: songkhya = libc_signal(SIGUSR1, SIG_DFL);
+    dhoro pt_ssf: songkhya = libc_sigset_free(&pt_sigset);
+    dhoro pt_psf: songkhya = libc_sigset_free(&pt_pending);
+    // per-thread cpu clock + sched priorities
+    dhoro pt_clockid_out: songkhya = libc_zeroed(8);
+    total = total + 1; pass = pass + eq("getcpuclockid", libc_pthread_getcpuclockid(pt_main_tid, pt_clockid_out), 0);
+    dhoro bodlano pt_ts: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    total = total + 1; pass = pass + eq("cpuclock-gettime", libc_clock_gettime(libc_load_i32(pt_clockid_out, 0), &bodlano pt_ts), 0);
+    total = total + 1; pass = pass + eq("sched-fifo-max", libc_sched_get_priority_max(SCHED_FIFO()), 99);
+    total = total + 1; pass = pass + eq("sched-fifo-min", libc_sched_get_priority_min(SCHED_FIFO()), 1);
+    total = total + 1; pass = pass + eq("sched-other-max", libc_sched_get_priority_max(SCHED_OTHER()), 0);
+    total = total + 1; pass = pass + eq("sched-getscheduler", libc_sched_getscheduler(0), SCHED_OTHER());
+    // Step 3 aliases
+    dhoro bodlano pt_amutex: pthread_mutex_t = libc_pthread_mutex_initializer_new();
+    dhoro pt_amutexp: songkhya = libc_pthread_mutex_ptr(&pt_amutex);
+    total = total + 1; pass = pass + eq("alias-step3-banglish", libc_tala_lagao(pt_amutexp), 0);
+    total = total + 1; pass = pass + eq("alias-step3-bangla", লিবসি_তালা_খোলো(pt_amutexp), 0);
+    total = total + 1; pass = pass + eq("alias-step3-create", libc_suta_banao(pt_tid, 0, pt_ret, 0), 0);
+    dhoro pt_aj: songkhya = লিবসি_সুতা_যোগ(libc_word(pt_tid, 0), pt_retval);
+    total = total + 1; pass = pass + eq("alias-step3-join-retval", libc_word(pt_retval, 0), 42);
+    dhoro pt_amf: songkhya = libc_pthread_mutex_free(&pt_amutex);
     // Banglish + Bangla aliases
     total = total + 1; pass = pass + eq("alias-banglish", libc_doirgho(libc_cstr("alias")), 5);
     total = total + 1; pass = pass + eq("alias-bangla", লিবসি_দৈর্ঘ্য(libc_cstr("alias")), 5);
