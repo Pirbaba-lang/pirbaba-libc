@@ -101,7 +101,7 @@ kaj pt_reader(block: songkhya) -> songkhya {
     ferot v;
   }
 }
-kaj pt_barrier(block: songkhya) -> songkhya {
+kaj pt_barrier_waiter(block: songkhya) -> songkhya {
   onirapod {
     dhoro barrier: songkhya = libc_word(block, 0);
     dhoro mutex: songkhya = libc_word(block, 8);
@@ -1538,7 +1538,7 @@ kaj mul() -> songkhya {
     pt_i = 0;
     pt_create_rc = 0;
     jotokkhon pt_i < 4 {
-      pt_create_rc = pt_create_rc + libc_pthread_create_fn(pt_tids + pt_i * 8, 0, pt_barrier, pt_barrier_block);
+      pt_create_rc = pt_create_rc + libc_pthread_create_fn(pt_tids + pt_i * 8, 0, pt_barrier_waiter, pt_barrier_block);
       pt_i = pt_i + 1;
     }
     dhoro bodlano pt_barrier_sum: songkhya = 0;

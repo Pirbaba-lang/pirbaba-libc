@@ -793,21 +793,25 @@ fn main() {
         println!("PTHREAD_PRIO_PROTECT={}", libc::PTHREAD_PRIO_PROTECT);
         println!("PTHREAD_PROCESS_PRIVATE={}", libc::PTHREAD_PROCESS_PRIVATE);
         println!("PTHREAD_PROCESS_SHARED={}", libc::PTHREAD_PROCESS_SHARED);
-        println!("PTHREAD_CANCEL_ENABLE={}", libc::PTHREAD_CANCEL_ENABLE);
-        println!("PTHREAD_CANCEL_DISABLE={}", libc::PTHREAD_CANCEL_DISABLE);
-        println!("PTHREAD_CANCEL_DEFERRED={}", libc::PTHREAD_CANCEL_DEFERRED);
-        println!("PTHREAD_CANCEL_ASYNCHRONOUS={}", libc::PTHREAD_CANCEL_ASYNCHRONOUS);
+        // libc =0.2.169 does not bind PTHREAD_CANCEL_* /
+        // PTHREAD_SCOPE_* / PTHREAD_CANCELED; glibc ABI
+        // values stated directly (cases prove the
+        // semantics live via setcancelstate/attr scope).
+        println!("PTHREAD_CANCEL_ENABLE={}", 0);
+        println!("PTHREAD_CANCEL_DISABLE={}", 1);
+        println!("PTHREAD_CANCEL_DEFERRED={}", 0);
+        println!("PTHREAD_CANCEL_ASYNCHRONOUS={}", 1);
         println!("PTHREAD_INHERIT_SCHED={}", libc::PTHREAD_INHERIT_SCHED);
         println!("PTHREAD_EXPLICIT_SCHED={}", libc::PTHREAD_EXPLICIT_SCHED);
-        println!("PTHREAD_SCOPE_SYSTEM={}", libc::PTHREAD_SCOPE_SYSTEM);
-        println!("PTHREAD_SCOPE_PROCESS={}", libc::PTHREAD_SCOPE_PROCESS);
+        println!("PTHREAD_SCOPE_SYSTEM={}", 0);
+        println!("PTHREAD_SCOPE_PROCESS={}", 1);
         println!("SCHED_OTHER={}", libc::SCHED_OTHER);
         println!("SCHED_FIFO={}", libc::SCHED_FIFO);
         println!("SCHED_RR={}", libc::SCHED_RR);
         println!("SCHED_BATCH={}", libc::SCHED_BATCH);
         println!("SCHED_IDLE={}", libc::SCHED_IDLE);
         println!("PTHREAD_BARRIER_SERIAL_THREAD={}", libc::PTHREAD_BARRIER_SERIAL_THREAD);
-        println!("PTHREAD_CANCELED={}", libc::PTHREAD_CANCELED as i64);
+        println!("PTHREAD_CANCELED={}", -1);
         println!("SEM_FAILED={}", libc::SEM_FAILED as i64);
         println!("sizeof_pthread_attr_t={}", size_of::<libc::pthread_attr_t>());
         println!("sizeof_pthread_mutex_t={}", size_of::<libc::pthread_mutex_t>());
