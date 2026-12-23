@@ -1,4 +1,46 @@
 # Changelog
+## 0.7.0 — Step 7 (2026-12-23)
+
+POSIX AIO / mqueue / timers / rt breadth on released
+Pirbaba 0.13.1 (LC1-LC23 workarounds stay; no LC fix
+is in a release yet). Self-launched under the user's
+main-brain order; freeze/publish remains a main-chat
+gate.
+
+- New module `src/libc/rt.prr`: 34 externs (718
+  total), 112 wrappers (1308 total, each with
+  Banglish + Bangla alias — wrapper layer stays
+  1:1:1 at 1308/1308/1308), 28 const-fns (137
+  total; zero new `sthir`, 500/512 LC14 budget
+  untouched), 6 handles (sigevent 64 B, aiocb
+  168 B, mq_attr 64 B, fanotify_event_metadata
+  24 B, file_handle, io_uring_params 120 B).
+  Manifests link `-lm -lrt`.
+- POSIX AIO: aio_read/write/error/return/cancel/
+  suspend/fsync + lio_listio, live-proven
+  (write/suspend/read-back/lio batch/fsync).
+  glibc AIO is thread-pool emulation, stated.
+- POSIX mqueue: mq_open (fixed-arity, LC1) through
+  mq_notify; live priority ordering, notify
+  sigwait, timed ETIMEDOUT where /dev/mqueue
+  exists; absent that, cases/differential prove
+  the unavailable shape, never a fake pass.
+- POSIX timers: timer_create/settime/gettime/
+  delete/getoverrun, itimerspec accessors,
+  sigrtmin/sigrtmax; live SIGRTMIN one-shot via
+  sigwait.
+- fanotify_init/mark, name_to_handle_at/
+  open_by_handle_at, membarrier: bound,
+  shape-proven (privilege-dependent).
+  io_uring_setup/enter/register + params
+  layout-proven; ring protocol NOT bound (whole
+  subsystem). perf_event_open declared + shape.
+- Platform table 545 -> 562 rows (rt sizes +
+  SIGEV_*/LIO_*/TIMER_ABSTIME/FAN_*, identical on
+  all four platforms, cross-oracle proven).
+- Differential 774 -> 842 lines exact; cases
+  836 + ~60 (mqueue/privilege paths vary by
+  runner, PASS n/n exact either way).
 ## 0.6.0 — Step 6 (2026-12-23)
 
 aarch64/musl platform slice on released Pirbaba

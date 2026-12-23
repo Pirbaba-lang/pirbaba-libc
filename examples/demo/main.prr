@@ -5,7 +5,7 @@ byabohar libc;
 // sigaction handler through the pirbaba-libc
 // bindings (real glibc calls).
 // Deterministic output:
-// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1 platform=x86_64-glibc
+// demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1 platform=x86_64-glibc aio=11
 kaj demo_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
 sthayi bodlano DEMO_SIG_COUNT: songkhya = 0;
 kaj demo_handler(sig: songkhya) -> songkhya {
@@ -93,6 +93,25 @@ kaj mul() -> songkhya {
     dhoro k12: songkhya = chhapao(" platform=");
     dhoro pname: songkhya = libc_platform_name(libc_platform_detect());
     dhoro k13: songkhya = libc_write(STDOUT_FILENO, pname, libc_strlen(pname));
+    // Step 7: POSIX AIO write through the bindings.
+    dhoro apath: songkhya = libc_cstr("/tmp/pirbaba-libc-demo-aio.txt");
+    dhoro afd: songkhya = libc_open(apath, O_RDWR | O_CREAT | O_TRUNC, 420);
+    dhoro bodlano acb: aiocb = libc_aiocb_new();
+    dhoro acbp: songkhya = libc_aiocb_ptr(&acb);
+    dhoro as1: songkhya = libc_aiocb_set_fildes(acbp, afd);
+    dhoro as2: songkhya = libc_aiocb_set_buf(acbp, libc_cstr("pirbaba-aio"));
+    dhoro as3: songkhya = libc_aiocb_set_nbytes(acbp, 11);
+    dhoro as4: songkhya = libc_aiocb_set_offset(acbp, 0);
+    dhoro aw: songkhya = libc_aio_write(acbp);
+    dhoro alist: songkhya = libc_zeroed(8);
+    dhoro alw: songkhya = libc_set_word(alist, 0, acbp);
+    dhoro asus: songkhya = libc_aio_suspend(alist, 1, 0);
+    dhoro aret: songkhya = libc_aio_return(acbp);
+    dhoro k14: songkhya = chhapao(" aio=");
+    dhoro k15: songkhya = songkhya_chhapao(aret);
+    dhoro acl: songkhya = libc_close(afd);
+    dhoro aun: songkhya = libc_unlink(apath);
+    dhoro acf: songkhya = libc_aiocb_free(&acb);
     dhoro j: songkhya = chhapao_line("");
     dhoro f1: songkhya = libc_free(buf);
     dhoro f2: songkhya = libc_free(fds);

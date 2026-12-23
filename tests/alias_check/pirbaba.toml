@@ -1,9 +1,9 @@
 [package]
 name = "alias-check"
-version = "0.6.0"
+version = "0.7.0"
 entry = "main.prr"
 output = "alias-check"
-link = "-lm"
+link = "-lm -lrt"
 
 [dependencies]
 libc = { path = "../.." }

@@ -1257,6 +1257,184 @@ kaj mul() -> songkhya {
       dhoro bodlano z4_dlshape: songkhya = 0;
       jodi z4_dlrc != 0 { z4_dlshape = 1; }
       dhoro z4_b5: songkhya = line("dladdr_self_shape", z4_dlshape);
+      // ---- Step 7 differential lines (rt: AIO +
+      // mqueue + timers + fanotify/handle/io_uring) ----
+      dhoro z7_c1: songkhya = line("SIGEV_SIGNAL", SIGEV_SIGNAL());
+      dhoro z7_c2: songkhya = line("SIGEV_NONE", SIGEV_NONE());
+      dhoro z7_c3: songkhya = line("SIGEV_THREAD", SIGEV_THREAD());
+      dhoro z7_c4: songkhya = line("SIGEV_THREAD_ID", SIGEV_THREAD_ID());
+      dhoro z7_c5: songkhya = line("LIO_READ", LIO_READ());
+      dhoro z7_c6: songkhya = line("LIO_WRITE", LIO_WRITE());
+      dhoro z7_c7: songkhya = line("LIO_NOP", LIO_NOP());
+      dhoro z7_c8: songkhya = line("LIO_WAIT", LIO_WAIT());
+      dhoro z7_c9: songkhya = line("LIO_NOWAIT", LIO_NOWAIT());
+      dhoro z7_c10: songkhya = line("AIO_CANCELED", AIO_CANCELED());
+      dhoro z7_c11: songkhya = line("AIO_NOTCANCELED", AIO_NOTCANCELED());
+      dhoro z7_c12: songkhya = line("AIO_ALLDONE", AIO_ALLDONE());
+      dhoro z7_c13: songkhya = line("TIMER_ABSTIME", TIMER_ABSTIME());
+      dhoro z7_c14: songkhya = line("FAN_CLOEXEC", FAN_CLOEXEC());
+      dhoro z7_c15: songkhya = line("FAN_NONBLOCK", FAN_NONBLOCK());
+      dhoro z7_c16: songkhya = line("FAN_CLASS_NOTIF", FAN_CLASS_NOTIF());
+      dhoro z7_c17: songkhya = line("FAN_CLASS_CONTENT", FAN_CLASS_CONTENT());
+      dhoro z7_c18: songkhya = line("FAN_CLASS_PRE_CONTENT", FAN_CLASS_PRE_CONTENT());
+      dhoro z7_c19: songkhya = line("FAN_MARK_ADD", FAN_MARK_ADD());
+      dhoro z7_c20: songkhya = line("FAN_MARK_REMOVE", FAN_MARK_REMOVE());
+      dhoro z7_c21: songkhya = line("FAN_MARK_MOUNT", FAN_MARK_MOUNT());
+      dhoro z7_c22: songkhya = line("FAN_MARK_FLUSH", FAN_MARK_FLUSH());
+      dhoro z7_c23: songkhya = line("FAN_ACCESS", FAN_ACCESS());
+      dhoro z7_c24: songkhya = line("FAN_MODIFY", FAN_MODIFY());
+      dhoro z7_c25: songkhya = line("FAN_CLOSE_WRITE", FAN_CLOSE_WRITE());
+      dhoro z7_c26: songkhya = line("FAN_OPEN", FAN_OPEN());
+      dhoro z7_c27: songkhya = line("FAN_ONDIR", FAN_ONDIR());
+      dhoro z7_c28: songkhya = line("MEMBARRIER_CMD_QUERY", MEMBARRIER_CMD_QUERY());
+      dhoro z7_s1: songkhya = line("sizeof_sigevent", libc_sigevent_size());
+      dhoro z7_s2: songkhya = line("sizeof_aiocb", libc_aiocb_size());
+      dhoro z7_s3: songkhya = line("sizeof_mq_attr", libc_mq_attr_size());
+      dhoro z7_s4: songkhya = line("sizeof_fanotify_event_metadata", libc_fanotify_event_metadata_size());
+      dhoro z7_s5: songkhya = line("sizeof_file_handle", libc_file_handle_size());
+      dhoro z7_s6: songkhya = line("sizeof_io_uring_params", libc_io_uring_params_size());
+      dhoro z7_s7: songkhya = line("sizeof_itimerspec", libc_itimerspec_size());
+      dhoro z7_o1: songkhya = line("offsetof_aiocb_aio_fildes", 0);
+      dhoro z7_o2: songkhya = line("offsetof_aiocb_aio_lio_opcode", 4);
+      dhoro z7_o3: songkhya = line("offsetof_aiocb_aio_reqprio", 8);
+      dhoro z7_o4: songkhya = line("offsetof_aiocb_aio_buf", 16);
+      dhoro z7_o5: songkhya = line("offsetof_aiocb_aio_nbytes", 24);
+      dhoro z7_o6: songkhya = line("offsetof_aiocb_aio_sigevent", 32);
+      dhoro z7_o7: songkhya = line("offsetof_aiocb_aio_offset", 128);
+      dhoro z7_o8: songkhya = line("offsetof_sigevent_sigev_value", 0);
+      dhoro z7_o9: songkhya = line("offsetof_sigevent_sigev_signo", 8);
+      dhoro z7_o10: songkhya = line("offsetof_sigevent_sigev_notify", 12);
+      dhoro z7_o11: songkhya = line("offsetof_mq_attr_mq_flags", 0);
+      dhoro z7_o12: songkhya = line("offsetof_mq_attr_mq_maxmsg", 8);
+      dhoro z7_o13: songkhya = line("offsetof_mq_attr_mq_msgsize", 16);
+      dhoro z7_o14: songkhya = line("offsetof_mq_attr_mq_curmsgs", 24);
+      dhoro z7_o15: songkhya = line("offsetof_fanotify_event_metadata_mask", 8);
+      dhoro z7_o16: songkhya = line("offsetof_fanotify_event_metadata_fd", 16);
+      dhoro z7_o17: songkhya = line("offsetof_fanotify_event_metadata_pid", 20);
+      dhoro z7_o18: songkhya = line("offsetof_io_uring_params_sq_entries", 0);
+      dhoro z7_o19: songkhya = line("offsetof_io_uring_params_cq_entries", 4);
+      dhoro z7_o20: songkhya = line("offsetof_io_uring_params_flags", 8);
+      dhoro z7_o21: songkhya = line("offsetof_io_uring_params_features", 20);
+      // AIO behaviour: write 11, read back, lio batch
+      dhoro z7_path: songkhya = libc_cstr("/tmp/pirbaba-libc-step7-diff-aio.txt");
+      dhoro z7_fd: songkhya = libc_open(z7_path, O_RDWR | O_CREAT | O_TRUNC, 420);
+      dhoro bodlano z7_cb: aiocb = libc_aiocb_new();
+      dhoro z7_cbp: songkhya = libc_aiocb_ptr(&z7_cb);
+      dhoro z7_a0: songkhya = libc_aiocb_set_fildes(z7_cbp, z7_fd);
+      dhoro z7_a1: songkhya = libc_aiocb_set_buf(z7_cbp, libc_cstr("pirbaba-aio"));
+      dhoro z7_a2: songkhya = libc_aiocb_set_nbytes(z7_cbp, 11);
+      dhoro z7_a3: songkhya = libc_aiocb_set_offset(z7_cbp, 0);
+      dhoro z7_a4: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(z7_cbp), SIGEV_NONE());
+      dhoro z7_aw: songkhya = libc_aio_write(z7_cbp);
+      dhoro z7_list: songkhya = libc_zeroed(8);
+      dhoro z7_l0: songkhya = libc_set_word(z7_list, 0, z7_cbp);
+      dhoro z7_as: songkhya = libc_aio_suspend(z7_list, 1, 0);
+      dhoro z7_b1: songkhya = line("aio_write_return", libc_aio_return(z7_cbp));
+      dhoro z7_rbuf: songkhya = libc_zeroed(64);
+      dhoro z7_a5: songkhya = libc_aiocb_set_buf(z7_cbp, z7_rbuf);
+      dhoro z7_ar: songkhya = libc_aio_read(z7_cbp);
+      dhoro z7_as2: songkhya = libc_aio_suspend(z7_list, 1, 0);
+      dhoro z7_b2: songkhya = line("aio_read_return", libc_aio_return(z7_cbp));
+      dhoro bodlano z7_sum: songkhya = 0;
+      dhoro bodlano z7_i: songkhya = 0;
+      jotokkhon z7_i < 11 {
+        z7_sum = z7_sum + libc_byte(z7_rbuf, z7_i);
+        z7_i = z7_i + 1;
+      }
+      dhoro z7_b3: songkhya = line("aio_read_sum", z7_sum);
+      dhoro bodlano z7_cb2: aiocb = libc_aiocb_new();
+      dhoro z7_cb2p: songkhya = libc_aiocb_ptr(&z7_cb2);
+      dhoro z7_d0: songkhya = libc_aiocb_set_fildes(z7_cb2p, z7_fd);
+      dhoro z7_d1: songkhya = libc_aiocb_set_lio_opcode(z7_cb2p, LIO_WRITE());
+      dhoro z7_d2: songkhya = libc_aiocb_set_buf(z7_cb2p, libc_cstr("hello"));
+      dhoro z7_d3: songkhya = libc_aiocb_set_nbytes(z7_cb2p, 5);
+      dhoro z7_d4: songkhya = libc_aiocb_set_offset(z7_cb2p, 0);
+      dhoro z7_d5: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(z7_cb2p), SIGEV_NONE());
+      dhoro bodlano z7_cb3: aiocb = libc_aiocb_new();
+      dhoro z7_cb3p: songkhya = libc_aiocb_ptr(&z7_cb3);
+      dhoro z7_e0: songkhya = libc_aiocb_set_fildes(z7_cb3p, z7_fd);
+      dhoro z7_e1: songkhya = libc_aiocb_set_lio_opcode(z7_cb3p, LIO_WRITE());
+      dhoro z7_e2: songkhya = libc_aiocb_set_buf(z7_cb3p, libc_cstr("world"));
+      dhoro z7_e3: songkhya = libc_aiocb_set_nbytes(z7_cb3p, 5);
+      dhoro z7_e4: songkhya = libc_aiocb_set_offset(z7_cb3p, 5);
+      dhoro z7_e5: songkhya = libc_sigevent_set_notify(libc_aiocb_sigevent_ptr(z7_cb3p), SIGEV_NONE());
+      dhoro z7_list2: songkhya = libc_zeroed(16);
+      dhoro z7_l1: songkhya = libc_set_word(z7_list2, 0, z7_cb2p);
+      dhoro z7_l2: songkhya = libc_set_word(z7_list2, 8, z7_cb3p);
+      dhoro z7_lio: songkhya = libc_lio_listio(LIO_WAIT(), z7_list2, 2, 0);
+      dhoro z7_b4: songkhya = line("lio_return_sum", libc_aio_return(z7_cb2p) + libc_aio_return(z7_cb3p));
+      dhoro z7_close: songkhya = libc_close(z7_fd);
+      dhoro z7_unlink: songkhya = libc_unlink(z7_path);
+      // mqueue priority order; fixed lines both paths
+      // (mq_ok + -1 placeholders when unavailable, so
+      // line counts never diverge between the sides)
+      dhoro bodlano z7_mqa: mq_attr = libc_mq_attr_new();
+      dhoro z7_mqap: songkhya = libc_mq_attr_ptr(&z7_mqa);
+      dhoro z7_m0: songkhya = libc_mq_attr_set_maxmsg(z7_mqap, 4);
+      dhoro z7_m1: songkhya = libc_mq_attr_set_msgsize(z7_mqap, 64);
+      dhoro z7_mqname: songkhya = libc_cstr("/pirbaba-libc-step7-diff");
+      dhoro bodlano z7_mqd: songkhya = libc_mq_open(z7_mqname, O_CREAT | O_RDWR | O_EXCL, 384, z7_mqap);
+      dhoro bodlano z7_mqerrno: songkhya = libc_errno();
+      jodi z7_mqd < 0 && z7_mqerrno == EEXIST {
+        dhoro z7_mqu0: songkhya = libc_mq_unlink(z7_mqname);
+        z7_mqd = libc_mq_open(z7_mqname, O_CREAT | O_RDWR | O_EXCL, 384, z7_mqap);
+      }
+      dhoro bodlano z7_mqok: songkhya = 0;
+      dhoro bodlano z7_mqprio: songkhya = 0 - 1;
+      dhoro bodlano z7_mqlen: songkhya = 0 - 1;
+      jodi z7_mqd >= 0 {
+        z7_mqok = 1;
+        dhoro z7_ms1: songkhya = libc_mq_send(z7_mqd, libc_cstr("low"), 3, 1);
+        dhoro z7_ms2: songkhya = libc_mq_send(z7_mqd, libc_cstr("high"), 4, 9);
+        dhoro z7_mqbuf: songkhya = libc_zeroed(128);
+        dhoro z7_mqpriobuf: songkhya = libc_zeroed(8);
+        z7_mqlen = libc_mq_receive(z7_mqd, z7_mqbuf, 128, z7_mqpriobuf);
+        z7_mqprio = libc_load_i32(z7_mqpriobuf, 0);
+        dhoro z7_mqbuf2: songkhya = libc_zeroed(128);
+        dhoro z7_mqrcv2: songkhya = libc_mq_receive(z7_mqd, z7_mqbuf2, 128, z7_mqpriobuf);
+        dhoro z7_mqc: songkhya = libc_mq_close(z7_mqd);
+        dhoro z7_mqu: songkhya = libc_mq_unlink(z7_mqname);
+      }
+      dhoro z7_b5: songkhya = line("mq_ok", z7_mqok);
+      dhoro z7_b6: songkhya = line("mq_first_prio", z7_mqprio);
+      dhoro z7_b7: songkhya = line("mq_first_len", z7_mqlen);
+      // POSIX timer: SIGRTMIN blocked, 50ms one-shot
+      dhoro z7_rtmin: songkhya = libc_sigrtmin();
+      dhoro bodlano z7_set: sigset_t = libc_sigset_new();
+      dhoro z7_setp: songkhya = libc_sigset_ptr(&z7_set);
+      dhoro z7_se0: songkhya = libc_sigemptyset(z7_setp);
+      dhoro z7_se1: songkhya = libc_sigaddset(z7_setp, z7_rtmin);
+      dhoro z7_blk: songkhya = libc_sigprocmask(SIG_BLOCK, z7_setp, 0);
+      dhoro bodlano z7_sev: sigevent = libc_sigevent_new();
+      dhoro z7_sevp: songkhya = libc_sigevent_ptr(&z7_sev);
+      dhoro z7_sv0: songkhya = libc_sigevent_set_value(z7_sevp, 77);
+      dhoro z7_sv1: songkhya = libc_sigevent_set_signo(z7_sevp, z7_rtmin);
+      dhoro z7_sv2: songkhya = libc_sigevent_set_notify(z7_sevp, SIGEV_SIGNAL());
+      dhoro z7_timerid: songkhya = libc_zeroed(8);
+      dhoro z7_tc: songkhya = libc_timer_create(CLOCK_MONOTONIC, z7_sevp, z7_timerid);
+      dhoro z7_tid: songkhya = libc_word(z7_timerid, 0);
+      dhoro z7_its: songkhya = libc_zeroed(32);
+      dhoro z7_i0: songkhya = libc_itimerspec_set_interval(z7_its, 0, 0);
+      dhoro z7_i1: songkhya = libc_itimerspec_set_value(z7_its, 0, 50000000);
+      dhoro z7_ts: songkhya = libc_timer_settime(z7_tid, 0, z7_its, 0);
+      dhoro z7_sigout: songkhya = libc_zeroed(8);
+      dhoro z7_wait: songkhya = libc_sigwait(z7_setp, z7_sigout);
+      dhoro z7_b8: songkhya = line("timer_sigwait_delta", libc_load_i32(z7_sigout, 0) - z7_rtmin);
+      dhoro bodlano z7_ovshape: songkhya = 0;
+      jodi libc_timer_getoverrun(z7_tid) >= 0 { z7_ovshape = 1; }
+      dhoro z7_b9: songkhya = line("timer_overrun_shape", z7_ovshape);
+      dhoro z7_td: songkhya = libc_timer_delete(z7_tid);
+      dhoro bodlano z7_res: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+      dhoro z7_gr: songkhya = libc_clock_getres(CLOCK_MONOTONIC, &bodlano z7_res);
+      dhoro bodlano z7_resshape: songkhya = 0;
+      jodi z7_res.tv_nsec > 0 { z7_resshape = 1; }
+      dhoro z7_b10: songkhya = line("clock_getres_nsec_shape", z7_resshape);
+      dhoro z7_b11: songkhya = line("sigrtmin", z7_rtmin);
+      dhoro z7_mb: songkhya = libc_membarrier(MEMBARRIER_CMD_QUERY(), 0, 0);
+      dhoro z7_mberrno: songkhya = libc_errno();
+      dhoro bodlano z7_mbshape: songkhya = 0;
+      jodi z7_mb >= 0 || z7_mberrno == ENOSYS { z7_mbshape = 1; }
+      dhoro z7_b12: songkhya = line("membarrier_query_shape", z7_mbshape);
     }
   ferot 0;
 }

@@ -1,9 +1,9 @@
 [package]
 name = "libc-cases"
-version = "0.6.0"
+version = "0.7.0"
 entry = "main.prr"
 output = "libc-cases"
-link = "-lm"
+link = "-lm -lrt"
 
 [dependencies]
 libc = { path = "../.." }

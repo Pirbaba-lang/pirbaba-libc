@@ -288,3 +288,31 @@ onirapod kaj libc_biboron_diye_folder_bodlao(fd: songkhya) -> songkhya { onirapo
 onirapod kaj লিবসি_বিবরণ_দিয়ে_ফোল্ডার_বদলাও(fd: songkhya) -> songkhya { onirapod { ferot libc_fchdir(fd); } }
 onirapod kaj libc_biboron_diye_nothi_onumoti_bodlao(fd: songkhya, mode: songkhya) -> songkhya { onirapod { ferot libc_fchmod(fd, mode); } }
 onirapod kaj লিবসি_বিবরণ_দিয়ে_নথি_অনুমতি_বদলাও(fd: songkhya, mode: songkhya) -> songkhya { onirapod { ferot libc_fchmod(fd, mode); } }
+onirapod kaj libc_nothi_onumoti_bodlao_folder_theke(dirfd: songkhya, path: songkhya, mode: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_fchmodat(dirfd, path, mode, flags); } }
+onirapod kaj লিবসি_নথি_অনুমতি_বদলাও_ফোল্ডার_থেকে(dirfd: songkhya, path: songkhya, mode: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_fchmodat(dirfd, path, mode, flags); } }
+onirapod kaj libc_biboron_diye_nothi_malik_bodlao(fd: songkhya, uid: songkhya, gid: songkhya) -> songkhya { onirapod { ferot libc_fchown(fd, uid, gid); } }
+onirapod kaj লিবসি_বিবরণ_দিয়ে_নথি_মালিক_বদলাও(fd: songkhya, uid: songkhya, gid: songkhya) -> songkhya { onirapod { ferot libc_fchown(fd, uid, gid); } }
+onirapod kaj libc_nothi_malik_bodlao_folder_theke(dirfd: songkhya, path: songkhya, uid: songkhya, gid: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_fchownat(dirfd, path, uid, gid, flags); } }
+onirapod kaj লিবসি_নথি_মালিক_বদলাও_ফোল্ডার_থেকে(dirfd: songkhya, path: songkhya, uid: songkhya, gid: songkhya, flags: songkhya) -> songkhya { onirapod { ferot libc_fchownat(dirfd, path, uid, gid, flags); } }
+onirapod kaj libc_nothi_dhara_bondho(stream: songkhya) -> songkhya { onirapod { ferot libc_fclose(stream); } }
+onirapod kaj লিবসি_নথি_ধারা_বন্ধ(stream: songkhya) -> songkhya { onirapod { ferot libc_fclose(stream); } }
+onirapod kaj libc_biboron_niyontron(fd: songkhya, cmd: songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_fcntl(fd, cmd, arg); } }
+onirapod kaj লিবসি_বিবরণ_নিয়ন্ত্রণ(fd: songkhya, cmd: songkhya, arg: songkhya) -> songkhya { onirapod { ferot libc_fcntl(fd, cmd, arg); } }
+onirapod kaj libc_biboron_shomosthi_mochho(p: songkhya, fd: songkhya) -> songkhya { onirapod { ferot libc_fd_clr(p, fd); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_মোছো(p: songkhya, fd: songkhya) -> songkhya { onirapod { ferot libc_fd_clr(p, fd); } }
+onirapod kaj libc_biboron_shomosthi_ache_ki(p: songkhya, fd: songkhya) -> songkhya { onirapod { ferot libc_fd_isset(p, fd); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_আছে_কি(p: songkhya, fd: songkhya) -> songkhya { onirapod { ferot libc_fd_isset(p, fd); } }
+onirapod kaj libc_biboron_shomosthi_mukhosh(fd: songkhya) -> songkhya { onirapod { ferot libc_fd_mask(fd); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_মুখোশ(fd: songkhya) -> songkhya { onirapod { ferot libc_fd_mask(fd); } }
+onirapod kaj libc_biboron_shomosthi_jog_koro(p: songkhya, fd: songkhya) -> songkhya { onirapod { ferot libc_fd_set(p, fd); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_যোগ_করো(p: songkhya, fd: songkhya) -> songkhya { onirapod { ferot libc_fd_set(p, fd); } }
+onirapod kaj libc_biboron_shomosthi_mukto(p: &fd_set) -> songkhya { onirapod { ferot libc_fd_set_free(p); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_মুক্ত(p: &fd_set) -> songkhya { onirapod { ferot libc_fd_set_free(p); } }
+onirapod kaj libc_biboron_shomosthi_notun() -> fd_set { onirapod { ferot libc_fd_set_new(); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_নতুন() -> fd_set { onirapod { ferot libc_fd_set_new(); } }
+onirapod kaj libc_biboron_shomosthi_thikana(p: &fd_set) -> songkhya { onirapod { ferot libc_fd_set_ptr(p); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_ঠিকানা(p: &fd_set) -> songkhya { onirapod { ferot libc_fd_set_ptr(p); } }
+onirapod kaj libc_biboron_shomosthi_akar() -> songkhya { onirapod { ferot libc_fd_set_size(); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_আকার() -> songkhya { onirapod { ferot libc_fd_set_size(); } }
+onirapod kaj libc_biboron_shomosthi_shunno_koro(p: songkhya) -> songkhya { onirapod { ferot libc_fd_zero(p); } }
+onirapod kaj লিবসি_বিবরণ_সমষ্টি_শূন্য_করো(p: songkhya) -> songkhya { onirapod { ferot libc_fd_zero(p); } }

@@ -1,0 +1,236 @@
+// pirbaba-libc internal module: rt
+// Step 7 (0.7.0) — POSIX AIO + mqueue + timers +
+// fanotify/handle/io_uring breadth, Linux x86_64
+// glibc. Spliced by src/lib.prr before the alias
+// modules; names are global after splicing.
+// Handle `st` fields are not `gopon` (CL53).
+//
+// Honest notes: glibc POSIX AIO is a thread-pool
+// emulation in userspace (not kernel io_uring /
+// kaio); aio_* still link and run for real here.
+// mqueue needs /dev/mqueue in the running kernel
+// namespace; where it is absent mq_open fails with
+// ENOSYS/ENOENT and the cases prove that shape
+// instead of faking a pass. io_uring is declared +
+// layout-proven only (setup may be seccomp-blocked
+// in containers); the ring protocol itself is a
+// whole subsystem and is NOT bound here.
+// Constants are const-fns (LC14: sthir budget stays
+// 500/512). Link: -lrt in manifests (glibc >= 2.34
+// folds librt into libc, kept explicit; LC18).
+
+// ---- types / handles (glibc x86_64, oracle-proven) ----
+prokashyo prokar timer_t = songkhya;
+prokashyo prokar mqd_t = songkhya32;
+kathamo sigevent { st: songkhya }
+kathamo aiocb { st: songkhya }
+kathamo mq_attr { st: songkhya }
+kathamo fanotify_event_metadata { st: songkhya }
+kathamo file_handle { st: songkhya }
+kathamo io_uring_params { st: songkhya }
+
+kaj libc_sigevent_size() -> songkhya { ferot 64; }
+kaj libc_aiocb_size() -> songkhya { ferot 168; }
+kaj libc_mq_attr_size() -> songkhya { ferot 64; }
+kaj libc_fanotify_event_metadata_size() -> songkhya { ferot 24; }
+kaj libc_file_handle_size() -> songkhya { ferot 8; }
+kaj libc_io_uring_params_size() -> songkhya { ferot 120; }
+
+// ---- const-fns (LC14: no new sthir) ----
+kaj SIGEV_SIGNAL() -> songkhya { ferot 0; }
+kaj SIGEV_NONE() -> songkhya { ferot 1; }
+kaj SIGEV_THREAD() -> songkhya { ferot 2; }
+kaj SIGEV_THREAD_ID() -> songkhya { ferot 4; }
+kaj LIO_READ() -> songkhya { ferot 0; }
+kaj LIO_WRITE() -> songkhya { ferot 1; }
+kaj LIO_NOP() -> songkhya { ferot 2; }
+kaj LIO_WAIT() -> songkhya { ferot 0; }
+kaj LIO_NOWAIT() -> songkhya { ferot 1; }
+kaj AIO_CANCELED() -> songkhya { ferot 0; }
+kaj AIO_NOTCANCELED() -> songkhya { ferot 1; }
+kaj AIO_ALLDONE() -> songkhya { ferot 2; }
+kaj TIMER_ABSTIME() -> songkhya { ferot 1; }
+kaj FAN_CLOEXEC() -> songkhya { ferot 1; }
+kaj FAN_NONBLOCK() -> songkhya { ferot 2; }
+kaj FAN_CLASS_NOTIF() -> songkhya { ferot 0; }
+kaj FAN_CLASS_CONTENT() -> songkhya { ferot 4; }
+kaj FAN_CLASS_PRE_CONTENT() -> songkhya { ferot 8; }
+kaj FAN_MARK_ADD() -> songkhya { ferot 1; }
+kaj FAN_MARK_REMOVE() -> songkhya { ferot 2; }
+kaj FAN_MARK_MOUNT() -> songkhya { ferot 16; }
+kaj FAN_MARK_FLUSH() -> songkhya { ferot 128; }
+kaj FAN_ACCESS() -> songkhya { ferot 1; }
+kaj FAN_MODIFY() -> songkhya { ferot 2; }
+kaj FAN_CLOSE_WRITE() -> songkhya { ferot 8; }
+kaj FAN_OPEN() -> songkhya { ferot 32; }
+kaj FAN_ONDIR() -> songkhya { ferot 1073741824; }
+kaj MEMBARRIER_CMD_QUERY() -> songkhya { ferot 0; }
+
+// ---- extern "C" bindings ----
+// mq_open is varargs in C (mode/attr only with
+// O_CREAT): declared at full fixed arity, always
+// passed (LC1 workaround, same as open/sem_open).
+bahir "C" {
+  kaj aio_read(aiocbp: songkhya) -> c_int;
+  kaj aio_write(aiocbp: songkhya) -> c_int;
+  kaj aio_error(aiocbp: songkhya) -> c_int;
+  kaj aio_return(aiocbp: songkhya) -> songkhya;
+  kaj aio_cancel(fd: c_int, aiocbp: songkhya) -> c_int;
+  kaj aio_suspend(list: songkhya, nent: c_int, timeout: songkhya) -> c_int;
+  kaj aio_fsync(op: c_int, aiocbp: songkhya) -> c_int;
+  kaj lio_listio(mode: c_int, list: songkhya, nent: c_int, sevp: songkhya) -> c_int;
+  kaj mq_open(name: songkhya, oflag: c_int, mode: c_int, attr: songkhya) -> c_int;
+  kaj mq_close(mqdes: c_int) -> c_int;
+  kaj mq_unlink(name: songkhya) -> c_int;
+  kaj mq_send(mqdes: c_int, msg_ptr: songkhya, msg_len: songkhya, msg_prio: osongkhya32) -> c_int;
+  kaj mq_receive(mqdes: c_int, msg_ptr: songkhya, msg_len: songkhya, msg_prio: songkhya) -> songkhya;
+  kaj mq_timedsend(mqdes: c_int, msg_ptr: songkhya, msg_len: songkhya, msg_prio: osongkhya32, abstime: songkhya) -> c_int;
+  kaj mq_timedreceive(mqdes: c_int, msg_ptr: songkhya, msg_len: songkhya, msg_prio: songkhya, abstime: songkhya) -> songkhya;
+  kaj mq_getattr(mqdes: c_int, attr: songkhya) -> c_int;
+  kaj mq_setattr(mqdes: c_int, newattr: songkhya, oldattr: songkhya) -> c_int;
+  kaj mq_notify(mqdes: c_int, sevp: songkhya) -> c_int;
+  kaj timer_create(clockid: c_int, sevp: songkhya, timerid: songkhya) -> c_int;
+  kaj timer_settime(timerid: songkhya, flags: c_int, new_value: songkhya, old_value: songkhya) -> c_int;
+  kaj timer_gettime(timerid: songkhya, curr_value: songkhya) -> c_int;
+  kaj timer_delete(timerid: songkhya) -> c_int;
+  kaj timer_getoverrun(timerid: songkhya) -> c_int;
+  kaj __libc_current_sigrtmin() -> c_int;
+  kaj __libc_current_sigrtmax() -> c_int;
+  kaj fanotify_init(flags: osongkhya32, event_f_flags: osongkhya32) -> c_int;
+  kaj fanotify_mark(fanotify_fd: c_int, flags: osongkhya32, mask: osongkhya64, dirfd: c_int, pathname: songkhya) -> c_int;
+  kaj name_to_handle_at(dirfd: c_int, pathname: songkhya, handle: songkhya, mount_id: songkhya, flags: c_int) -> c_int;
+  kaj open_by_handle_at(mount_fd: c_int, handle: songkhya, flags: c_int) -> c_int;
+  kaj membarrier(cmd: c_int, flags: osongkhya32, cpu_id: c_int) -> c_int;
+  kaj io_uring_setup(entries: osongkhya32, params: songkhya) -> c_int;
+  kaj io_uring_enter(fd: c_int, to_submit: osongkhya32, min_complete: osongkhya32, flags: osongkhya32, sig: songkhya, sigsz: songkhya) -> c_int;
+  kaj io_uring_register(fd: c_int, opcode: osongkhya32, arg: songkhya, nr_args: osongkhya32) -> c_int;
+  kaj perf_event_open(attr: songkhya, pid: c_int, cpu: c_int, group_fd: c_int, flags: osongkhya64) -> c_int;
+}
+
+// ---- sigevent handle (value@0 signo@8 notify@12) ----
+onirapod kaj libc_sigevent_new() -> sigevent { onirapod { ferot sigevent { st: libc_zeroed(64) }; } }
+onirapod kaj libc_sigevent_ptr(p: &sigevent) -> songkhya { ferot p.st; }
+onirapod kaj libc_sigevent_free(p: &sigevent) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_sigevent_set_value(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 0, v); } }
+onirapod kaj libc_sigevent_value(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_sigevent_set_signo(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 8, v); } }
+onirapod kaj libc_sigevent_signo(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 8); } }
+onirapod kaj libc_sigevent_set_notify(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 12, v); } }
+onirapod kaj libc_sigevent_notify(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 12); } }
+onirapod kaj libc_sigevent_set_notify_function(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 16, v); } }
+onirapod kaj libc_sigevent_notify_function(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_sigevent_set_notify_attributes(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 24, v); } }
+onirapod kaj libc_sigevent_notify_attributes(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
+onirapod kaj libc_sigevent_set_tid(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 16, v); } }
+onirapod kaj libc_sigevent_tid(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 16); } }
+
+// ---- aiocb handle (glibc layout, see header) ----
+onirapod kaj libc_aiocb_new() -> aiocb { onirapod { ferot aiocb { st: libc_zeroed(168) }; } }
+onirapod kaj libc_aiocb_ptr(p: &aiocb) -> songkhya { ferot p.st; }
+onirapod kaj libc_aiocb_free(p: &aiocb) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_aiocb_set_fildes(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 0, v); } }
+onirapod kaj libc_aiocb_fildes(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 0); } }
+onirapod kaj libc_aiocb_set_lio_opcode(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 4, v); } }
+onirapod kaj libc_aiocb_lio_opcode(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 4); } }
+onirapod kaj libc_aiocb_set_reqprio(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 8, v); } }
+onirapod kaj libc_aiocb_reqprio(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 8); } }
+onirapod kaj libc_aiocb_set_buf(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 16, v); } }
+onirapod kaj libc_aiocb_buf(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_aiocb_set_nbytes(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 24, v); } }
+onirapod kaj libc_aiocb_nbytes(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
+onirapod kaj libc_aiocb_sigevent_ptr(p: songkhya) -> songkhya { ferot p + 32; }
+onirapod kaj libc_aiocb_set_offset(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 128, v); } }
+onirapod kaj libc_aiocb_offset(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 128); } }
+
+// ---- mq_attr handle (4 longs + reserved) ----
+onirapod kaj libc_mq_attr_new() -> mq_attr { onirapod { ferot mq_attr { st: libc_zeroed(64) }; } }
+onirapod kaj libc_mq_attr_ptr(p: &mq_attr) -> songkhya { ferot p.st; }
+onirapod kaj libc_mq_attr_free(p: &mq_attr) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_mq_attr_set_flags(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 0, v); } }
+onirapod kaj libc_mq_attr_flags(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_mq_attr_set_maxmsg(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 8, v); } }
+onirapod kaj libc_mq_attr_maxmsg(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_mq_attr_set_msgsize(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 16, v); } }
+onirapod kaj libc_mq_attr_msgsize(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_mq_attr_curmsgs(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
+
+// ---- itimerspec raw accessors (interval@0 value@16) ----
+onirapod kaj libc_itimerspec_new() -> itimerspec { ferot itimerspec { it_interval: timespec { tv_sec: 0, tv_nsec: 0 }, it_value: timespec { tv_sec: 0, tv_nsec: 0 } }; }
+onirapod kaj libc_itimerspec_set_interval(p: songkhya, sec: songkhya, nsec: songkhya) -> songkhya { onirapod { dhoro a: songkhya = libc_set_word(p, 0, sec); ferot libc_set_word(p, 8, nsec); } }
+onirapod kaj libc_itimerspec_set_value(p: songkhya, sec: songkhya, nsec: songkhya) -> songkhya { onirapod { dhoro a: songkhya = libc_set_word(p, 16, sec); ferot libc_set_word(p, 24, nsec); } }
+onirapod kaj libc_itimerspec_interval_sec(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
+onirapod kaj libc_itimerspec_interval_nsec(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_itimerspec_value_sec(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 16); } }
+onirapod kaj libc_itimerspec_value_nsec(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
+
+// ---- fanotify_event_metadata accessors ----
+onirapod kaj libc_fanotify_event_metadata_new() -> fanotify_event_metadata { onirapod { ferot fanotify_event_metadata { st: libc_zeroed(24) }; } }
+onirapod kaj libc_fanotify_event_metadata_ptr(p: &fanotify_event_metadata) -> songkhya { ferot p.st; }
+onirapod kaj libc_fanotify_event_metadata_free(p: &fanotify_event_metadata) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_fanotify_event_len(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 0); } }
+onirapod kaj libc_fanotify_event_vers(p: songkhya) -> songkhya { onirapod { ferot libc_byte(p, 4); } }
+onirapod kaj libc_fanotify_event_metadata_len(p: songkhya) -> songkhya { onirapod { ferot libc_load16(p, 6); } }
+onirapod kaj libc_fanotify_event_mask(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 8); } }
+onirapod kaj libc_fanotify_event_fd(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 16); } }
+onirapod kaj libc_fanotify_event_pid(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 20); } }
+
+// ---- file_handle handle (bytes@0 type@4 data@8) ----
+onirapod kaj libc_file_handle_new(nbytes: songkhya) -> file_handle { onirapod { ferot file_handle { st: libc_zeroed(8 + nbytes) }; } }
+onirapod kaj libc_file_handle_ptr(p: &file_handle) -> songkhya { ferot p.st; }
+onirapod kaj libc_file_handle_free(p: &file_handle) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_file_handle_set_bytes(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 0, v); } }
+onirapod kaj libc_file_handle_bytes(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 0); } }
+onirapod kaj libc_file_handle_type(p: songkhya) -> songkhya { onirapod { ferot libc_load_i32(p, 4); } }
+onirapod kaj libc_file_handle_data_ptr(p: songkhya) -> songkhya { ferot p + 8; }
+
+// ---- io_uring_params accessors (declared-only ring) ----
+onirapod kaj libc_io_uring_params_new() -> io_uring_params { onirapod { ferot io_uring_params { st: libc_zeroed(120) }; } }
+onirapod kaj libc_io_uring_params_ptr(p: &io_uring_params) -> songkhya { ferot p.st; }
+onirapod kaj libc_io_uring_params_free(p: &io_uring_params) -> songkhya { onirapod { ferot free(p.st); } }
+onirapod kaj libc_io_uring_params_set_flags(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_store32(p, 8, v); } }
+onirapod kaj libc_io_uring_params_sq_entries(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 0); } }
+onirapod kaj libc_io_uring_params_cq_entries(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 4); } }
+onirapod kaj libc_io_uring_params_flags(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 8); } }
+onirapod kaj libc_io_uring_params_features(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 20); } }
+
+// ---- AIO wrappers ----
+onirapod kaj libc_aio_read(aiocbp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(aio_read(aiocbp)); } }
+onirapod kaj libc_aio_write(aiocbp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(aio_write(aiocbp)); } }
+onirapod kaj libc_aio_error(aiocbp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(aio_error(aiocbp)); } }
+onirapod kaj libc_aio_return(aiocbp: songkhya) -> songkhya { onirapod { ferot aio_return(aiocbp); } }
+onirapod kaj libc_aio_cancel(fd: songkhya, aiocbp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(aio_cancel(rupantor::<songkhya32>(fd), aiocbp)); } }
+onirapod kaj libc_aio_suspend(list: songkhya, nent: songkhya, timeout: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(aio_suspend(list, rupantor::<songkhya32>(nent), timeout)); } }
+onirapod kaj libc_aio_fsync(op: songkhya, aiocbp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(aio_fsync(rupantor::<songkhya32>(op), aiocbp)); } }
+onirapod kaj libc_lio_listio(mode: songkhya, list: songkhya, nent: songkhya, sevp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(lio_listio(rupantor::<songkhya32>(mode), list, rupantor::<songkhya32>(nent), sevp)); } }
+
+// ---- mqueue wrappers ----
+onirapod kaj libc_mq_open(name: songkhya, oflag: songkhya, mode: songkhya, attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mq_open(name, rupantor::<songkhya32>(oflag), rupantor::<songkhya32>(mode), attr)); } }
+onirapod kaj libc_mq_close(mqdes: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mq_close(rupantor::<songkhya32>(mqdes))); } }
+onirapod kaj libc_mq_unlink(name: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mq_unlink(name)); } }
+onirapod kaj libc_mq_send(mqdes: songkhya, msg_ptr: songkhya, msg_len: songkhya, msg_prio: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mq_send(rupantor::<songkhya32>(mqdes), msg_ptr, msg_len, rupantor::<osongkhya32>(msg_prio))); } }
+onirapod kaj libc_mq_receive(mqdes: songkhya, msg_ptr: songkhya, msg_len: songkhya, msg_prio: songkhya) -> songkhya { onirapod { ferot mq_receive(rupantor::<songkhya32>(mqdes), msg_ptr, msg_len, msg_prio); } }
+onirapod kaj libc_mq_timedsend(mqdes: songkhya, msg_ptr: songkhya, msg_len: songkhya, msg_prio: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mq_timedsend(rupantor::<songkhya32>(mqdes), msg_ptr, msg_len, rupantor::<osongkhya32>(msg_prio), abstime)); } }
+onirapod kaj libc_mq_timedreceive(mqdes: songkhya, msg_ptr: songkhya, msg_len: songkhya, msg_prio: songkhya, abstime: songkhya) -> songkhya { onirapod { ferot mq_timedreceive(rupantor::<songkhya32>(mqdes), msg_ptr, msg_len, msg_prio, abstime); } }
+onirapod kaj libc_mq_getattr(mqdes: songkhya, attr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mq_getattr(rupantor::<songkhya32>(mqdes), attr)); } }
+onirapod kaj libc_mq_setattr(mqdes: songkhya, newattr: songkhya, oldattr: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mq_setattr(rupantor::<songkhya32>(mqdes), newattr, oldattr)); } }
+onirapod kaj libc_mq_notify(mqdes: songkhya, sevp: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(mq_notify(rupantor::<songkhya32>(mqdes), sevp)); } }
+
+// ---- POSIX timer wrappers ----
+onirapod kaj libc_timer_create(clockid: songkhya, sevp: songkhya, timerid: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(timer_create(rupantor::<songkhya32>(clockid), sevp, timerid)); } }
+onirapod kaj libc_timer_settime(timerid: songkhya, flags: songkhya, new_value: songkhya, old_value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(timer_settime(timerid, rupantor::<songkhya32>(flags), new_value, old_value)); } }
+onirapod kaj libc_timer_gettime(timerid: songkhya, curr_value: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(timer_gettime(timerid, curr_value)); } }
+onirapod kaj libc_timer_delete(timerid: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(timer_delete(timerid)); } }
+onirapod kaj libc_timer_getoverrun(timerid: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(timer_getoverrun(timerid)); } }
+onirapod kaj libc_sigrtmin() -> songkhya { onirapod { ferot rupantor::<songkhya>(__libc_current_sigrtmin()); } }
+onirapod kaj libc_sigrtmax() -> songkhya { onirapod { ferot rupantor::<songkhya>(__libc_current_sigrtmax()); } }
+
+// ---- fanotify / handle / misc rt wrappers ----
+onirapod kaj libc_fanotify_init(flags: songkhya, event_f_flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fanotify_init(rupantor::<osongkhya32>(flags), rupantor::<osongkhya32>(event_f_flags))); } }
+onirapod kaj libc_fanotify_mark(fanotify_fd: songkhya, flags: songkhya, mask: songkhya, dirfd: songkhya, pathname: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(fanotify_mark(rupantor::<songkhya32>(fanotify_fd), rupantor::<osongkhya32>(flags), rupantor::<osongkhya64>(mask), rupantor::<songkhya32>(dirfd), pathname)); } }
+onirapod kaj libc_name_to_handle_at(dirfd: songkhya, pathname: songkhya, handle: songkhya, mount_id: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(name_to_handle_at(rupantor::<songkhya32>(dirfd), pathname, handle, mount_id, rupantor::<songkhya32>(flags))); } }
+onirapod kaj libc_open_by_handle_at(mount_fd: songkhya, handle: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(open_by_handle_at(rupantor::<songkhya32>(mount_fd), handle, rupantor::<songkhya32>(flags))); } }
+onirapod kaj libc_membarrier(cmd: songkhya, flags: songkhya, cpu_id: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(membarrier(rupantor::<songkhya32>(cmd), rupantor::<osongkhya32>(flags), rupantor::<songkhya32>(cpu_id))); } }
+onirapod kaj libc_io_uring_setup(entries: songkhya, params: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(io_uring_setup(rupantor::<osongkhya32>(entries), params)); } }
+onirapod kaj libc_io_uring_enter(fd: songkhya, to_submit: songkhya, min_complete: songkhya, flags: songkhya, sig: songkhya, sigsz: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(io_uring_enter(rupantor::<songkhya32>(fd), rupantor::<osongkhya32>(to_submit), rupantor::<osongkhya32>(min_complete), rupantor::<osongkhya32>(flags), sig, sigsz)); } }
+onirapod kaj libc_io_uring_register(fd: songkhya, opcode: songkhya, arg: songkhya, nr_args: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(io_uring_register(rupantor::<songkhya32>(fd), rupantor::<osongkhya32>(opcode), arg, rupantor::<osongkhya32>(nr_args))); } }
+onirapod kaj libc_perf_event_open(attr: songkhya, pid: songkhya, cpu: songkhya, group_fd: songkhya, flags: songkhya) -> songkhya { onirapod { ferot rupantor::<songkhya>(perf_event_open(attr, rupantor::<songkhya32>(pid), rupantor::<songkhya32>(cpu), rupantor::<songkhya32>(group_fd), rupantor::<osongkhya64>(flags))); } }

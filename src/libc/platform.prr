@@ -11,7 +11,7 @@
 // program therefore CANNOT compile or run
 // on aarch64 or musl today (LC22/LC23). This
 // module is the platform DATA + selection
-// layer: per-platform values for 545 items
+// layer: per-platform values for 562 items
 // across x86_64-glibc (0), aarch64-glibc
 // (1), aarch64-musl (2), x86_64-musl (3),
 // proven in CI by cross-compiled Rust
@@ -1130,6 +1130,23 @@ kaj platform_value_chunk8(platform: songkhya, index: songkhya) -> songkhya {
   jodi index == 542 { jodi platform == 0 { ferot 512; } jodi platform == 1 { ferot 512; } jodi platform == 2 { ferot 512; } jodi platform == 3 { ferot 512; } }
   jodi index == 543 { jodi platform == 0 { ferot 1073741824; } jodi platform == 1 { ferot 1073741824; } jodi platform == 2 { ferot 1073741824; } jodi platform == 3 { ferot 1073741824; } }
   jodi index == 544 { jodi platform == 0 { ferot 2147483648; } jodi platform == 1 { ferot 2147483648; } jodi platform == 2 { ferot 2147483648; } jodi platform == 3 { ferot 2147483648; } }
+  jodi index == 545 { jodi platform == 0 { ferot 64; } jodi platform == 1 { ferot 64; } jodi platform == 2 { ferot 64; } jodi platform == 3 { ferot 64; } }
+  jodi index == 546 { jodi platform == 0 { ferot 168; } jodi platform == 1 { ferot 168; } jodi platform == 2 { ferot 168; } jodi platform == 3 { ferot 168; } }
+  jodi index == 547 { jodi platform == 0 { ferot 64; } jodi platform == 1 { ferot 64; } jodi platform == 2 { ferot 64; } jodi platform == 3 { ferot 64; } }
+  jodi index == 548 { jodi platform == 0 { ferot 32; } jodi platform == 1 { ferot 32; } jodi platform == 2 { ferot 32; } jodi platform == 3 { ferot 32; } }
+  jodi index == 549 { jodi platform == 0 { ferot 24; } jodi platform == 1 { ferot 24; } jodi platform == 2 { ferot 24; } jodi platform == 3 { ferot 24; } }
+  jodi index == 550 { jodi platform == 0 { ferot 0; } jodi platform == 1 { ferot 0; } jodi platform == 2 { ferot 0; } jodi platform == 3 { ferot 0; } }
+  jodi index == 551 { jodi platform == 0 { ferot 1; } jodi platform == 1 { ferot 1; } jodi platform == 2 { ferot 1; } jodi platform == 3 { ferot 1; } }
+  jodi index == 552 { jodi platform == 0 { ferot 2; } jodi platform == 1 { ferot 2; } jodi platform == 2 { ferot 2; } jodi platform == 3 { ferot 2; } }
+  jodi index == 553 { jodi platform == 0 { ferot 0; } jodi platform == 1 { ferot 0; } jodi platform == 2 { ferot 0; } jodi platform == 3 { ferot 0; } }
+  jodi index == 554 { jodi platform == 0 { ferot 1; } jodi platform == 1 { ferot 1; } jodi platform == 2 { ferot 1; } jodi platform == 3 { ferot 1; } }
+  jodi index == 555 { jodi platform == 0 { ferot 2; } jodi platform == 1 { ferot 2; } jodi platform == 2 { ferot 2; } jodi platform == 3 { ferot 2; } }
+  jodi index == 556 { jodi platform == 0 { ferot 0; } jodi platform == 1 { ferot 0; } jodi platform == 2 { ferot 0; } jodi platform == 3 { ferot 0; } }
+  jodi index == 557 { jodi platform == 0 { ferot 1; } jodi platform == 1 { ferot 1; } jodi platform == 2 { ferot 1; } jodi platform == 3 { ferot 1; } }
+  jodi index == 558 { jodi platform == 0 { ferot 1; } jodi platform == 1 { ferot 1; } jodi platform == 2 { ferot 1; } jodi platform == 3 { ferot 1; } }
+  jodi index == 559 { jodi platform == 0 { ferot 1; } jodi platform == 1 { ferot 1; } jodi platform == 2 { ferot 1; } jodi platform == 3 { ferot 1; } }
+  jodi index == 560 { jodi platform == 0 { ferot 2; } jodi platform == 1 { ferot 2; } jodi platform == 2 { ferot 2; } jodi platform == 3 { ferot 2; } }
+  jodi index == 561 { jodi platform == 0 { ferot 1; } jodi platform == 1 { ferot 1; } jodi platform == 2 { ferot 1; } jodi platform == 3 { ferot 1; } }
   ferot 0 - 1;
 }
 kaj platform_name_chunk8(index: songkhya) -> songkhya {
@@ -1166,10 +1183,27 @@ kaj platform_name_chunk8(index: songkhya) -> songkhya {
   jodi index == 542 { onirapod { ferot libc_cstr("IN_DELETE"); } }
   jodi index == 543 { onirapod { ferot libc_cstr("IN_ISDIR"); } }
   jodi index == 544 { onirapod { ferot libc_cstr("IN_ONESHOT"); } }
+  jodi index == 545 { onirapod { ferot libc_cstr("size_sigevent"); } }
+  jodi index == 546 { onirapod { ferot libc_cstr("size_aiocb"); } }
+  jodi index == 547 { onirapod { ferot libc_cstr("size_mq_attr"); } }
+  jodi index == 548 { onirapod { ferot libc_cstr("size_itimerspec"); } }
+  jodi index == 549 { onirapod { ferot libc_cstr("size_fanotify_event_metadata"); } }
+  jodi index == 550 { onirapod { ferot libc_cstr("SIGEV_SIGNAL"); } }
+  jodi index == 551 { onirapod { ferot libc_cstr("SIGEV_NONE"); } }
+  jodi index == 552 { onirapod { ferot libc_cstr("SIGEV_THREAD"); } }
+  jodi index == 553 { onirapod { ferot libc_cstr("LIO_READ"); } }
+  jodi index == 554 { onirapod { ferot libc_cstr("LIO_WRITE"); } }
+  jodi index == 555 { onirapod { ferot libc_cstr("LIO_NOP"); } }
+  jodi index == 556 { onirapod { ferot libc_cstr("LIO_WAIT"); } }
+  jodi index == 557 { onirapod { ferot libc_cstr("LIO_NOWAIT"); } }
+  jodi index == 558 { onirapod { ferot libc_cstr("TIMER_ABSTIME"); } }
+  jodi index == 559 { onirapod { ferot libc_cstr("FAN_CLOEXEC"); } }
+  jodi index == 560 { onirapod { ferot libc_cstr("FAN_NONBLOCK"); } }
+  jodi index == 561 { onirapod { ferot libc_cstr("FAN_MARK_ADD"); } }
   onirapod { ferot libc_cstr(""); }
 }
 onirapod kaj libc_platform_count() -> songkhya { ferot 4; }
-onirapod kaj libc_platform_value_count() -> songkhya { ferot 545; }
+onirapod kaj libc_platform_value_count() -> songkhya { ferot 562; }
 onirapod kaj libc_platform_x86_64_glibc() -> songkhya { ferot 0; }
 onirapod kaj libc_platform_aarch64_glibc() -> songkhya { ferot 1; }
 onirapod kaj libc_platform_aarch64_musl() -> songkhya { ferot 2; }
@@ -1209,7 +1243,7 @@ onirapod kaj libc_platform_value_name(index: songkhya) -> songkhya {
 onirapod kaj libc_platform_index_of(name: songkhya) -> songkhya {
   onirapod {
     dhoro bodlano i: songkhya = 0;
-    jotokkhon i < 545 {
+    jotokkhon i < 562 {
       jodi libc_strcmp(libc_platform_value_name(i), name) == 0 { ferot i; }
       i = i + 1;
     }

@@ -41,9 +41,9 @@ check() {
 
 # timeout: a hung thread test must FAIL CI, not hang it.
 check "in-binary cases" 0 "PASS " timeout 120 tests/cases/libc-cases
-check "demo" 0 "demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1 platform=x86_64-glibc" timeout 60 examples/demo/demo
-check "consumer" 0 "consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5 platform=0 cchar=1" timeout 60 examples/consumer/consumer
-check "alias_check" 0 "alias_check: 2258" timeout 60 tests/alias_check/alias-check
+check "demo" 0 "demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1 platform=x86_64-glibc aio=11" timeout 60 examples/demo/demo
+check "consumer" 0 "consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5 platform=0 cchar=1 rt=ok" timeout 60 examples/consumer/consumer
+check "alias_check" 0 "alias_check: 2482" timeout 60 tests/alias_check/alias-check
 
 echo "run_tests: $pass passed, $fail failed"
 [ "$fail" = 0 ]

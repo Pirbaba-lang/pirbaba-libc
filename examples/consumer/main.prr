@@ -8,7 +8,7 @@ byabohar libc;
 // library manifest (LC18, CI-proven Step 4: without
 // it the consumer link fails on libm symbols).
 // Expected output:
-// consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5 platform=0 cchar=1
+// consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5 platform=0 cchar=1 rt=ok
 kaj consumer_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
 kaj mul() -> songkhya {
   onirapod {
@@ -59,6 +59,15 @@ kaj mul() -> songkhya {
     dhoro h7: songkhya = songkhya_chhapao(লিবসি_মঞ্চ_চিহ্নিত_করো());
     dhoro h8: songkhya = chhapao(" cchar=");
     dhoro h9: songkhya = songkhya_chhapao(libc_moncho_c_char_chinho(0));
+    // Step 7: POSIX timer resolution + sigrt range.
+    dhoro bodlano res: timespec = timespec { tv_sec: 0, tv_nsec: 0 };
+    dhoro gr: songkhya = libc_clock_getres(CLOCK_MONOTONIC, &bodlano res);
+    dhoro h10: songkhya = chhapao(" rt=");
+    jodi gr == 0 && res.tv_nsec > 0 && libc_sigrtmin() >= 32 {
+      dhoro h11: songkhya = chhapao("ok");
+    } nahole {
+      dhoro h12: songkhya = chhapao("bad");
+    }
     dhoro h: songkhya = chhapao_line("");
   }
   ferot 0;

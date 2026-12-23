@@ -143,6 +143,9 @@ extern "C" {
     fn fetestexcept(excepts: libc::c_int) -> libc::c_int;
     fn feclearexcept(excepts: libc::c_int) -> libc::c_int;
     fn sigqueue(pid: libc::pid_t, sig: libc::c_int, value: libc::sigval) -> libc::c_int;
+    // Step 7: not bound by libc =0.2.169; direct glibc.
+    fn membarrier(cmd: libc::c_int, flags: libc::c_uint, cpu_id: libc::c_int) -> libc::c_int;
+    fn __libc_current_sigrtmin() -> libc::c_int;
 }
 static mut DZ_SIG_COUNT: i64 = 0;
 extern "C" fn dz_sig_handler(_sig: libc::c_int) {
@@ -1191,5 +1194,172 @@ fn main() {
         let mut dl: libc::Dl_info = std::mem::zeroed();
         let dlrc = libc::dladdr(dz_sig_handler as *const libc::c_void, &mut dl);
         println!("dladdr_self_shape={}", (dlrc != 0) as i64);
+        // ---- Step 7 differential lines (rt: AIO +
+        // mqueue + timers + fanotify/handle/io_uring) ----
+        println!("SIGEV_SIGNAL={}", libc::SIGEV_SIGNAL);
+        println!("SIGEV_NONE={}", libc::SIGEV_NONE);
+        println!("SIGEV_THREAD={}", libc::SIGEV_THREAD);
+        println!("SIGEV_THREAD_ID={}", libc::SIGEV_THREAD_ID);
+        println!("LIO_READ={}", libc::LIO_READ);
+        println!("LIO_WRITE={}", libc::LIO_WRITE);
+        println!("LIO_NOP={}", libc::LIO_NOP);
+        println!("LIO_WAIT={}", libc::LIO_WAIT);
+        println!("LIO_NOWAIT={}", libc::LIO_NOWAIT);
+        println!("AIO_CANCELED={}", libc::AIO_CANCELED);
+        println!("AIO_NOTCANCELED={}", libc::AIO_NOTCANCELED);
+        println!("AIO_ALLDONE={}", libc::AIO_ALLDONE);
+        println!("TIMER_ABSTIME={}", libc::TIMER_ABSTIME);
+        println!("FAN_CLOEXEC={}", libc::FAN_CLOEXEC);
+        println!("FAN_NONBLOCK={}", libc::FAN_NONBLOCK);
+        println!("FAN_CLASS_NOTIF={}", libc::FAN_CLASS_NOTIF);
+        println!("FAN_CLASS_CONTENT={}", libc::FAN_CLASS_CONTENT);
+        println!("FAN_CLASS_PRE_CONTENT={}", libc::FAN_CLASS_PRE_CONTENT);
+        println!("FAN_MARK_ADD={}", libc::FAN_MARK_ADD);
+        println!("FAN_MARK_REMOVE={}", libc::FAN_MARK_REMOVE);
+        println!("FAN_MARK_MOUNT={}", libc::FAN_MARK_MOUNT);
+        println!("FAN_MARK_FLUSH={}", libc::FAN_MARK_FLUSH);
+        println!("FAN_ACCESS={}", libc::FAN_ACCESS);
+        println!("FAN_MODIFY={}", libc::FAN_MODIFY);
+        println!("FAN_CLOSE_WRITE={}", libc::FAN_CLOSE_WRITE);
+        println!("FAN_OPEN={}", libc::FAN_OPEN);
+        println!("FAN_ONDIR={}", libc::FAN_ONDIR);
+        // MEMBARRIER_CMD_QUERY is not bound by libc
+        // =0.2.169; glibc value stated directly (0).
+        println!("MEMBARRIER_CMD_QUERY={}", 0);
+        println!("sizeof_sigevent={}", size_of::<libc::sigevent>());
+        println!("sizeof_aiocb={}", size_of::<libc::aiocb>());
+        println!("sizeof_mq_attr={}", size_of::<libc::mq_attr>());
+        println!("sizeof_fanotify_event_metadata={}", size_of::<libc::fanotify_event_metadata>());
+        println!("sizeof_file_handle={}", size_of::<libc::file_handle>());
+        println!("sizeof_io_uring_params={}", size_of::<libc::io_uring_params>());
+        println!("sizeof_itimerspec={}", size_of::<libc::itimerspec>());
+        println!("offsetof_aiocb_aio_fildes={}", offset_of!(libc::aiocb, aio_fildes));
+        println!("offsetof_aiocb_aio_lio_opcode={}", offset_of!(libc::aiocb, aio_lio_opcode));
+        println!("offsetof_aiocb_aio_reqprio={}", offset_of!(libc::aiocb, aio_reqprio));
+        println!("offsetof_aiocb_aio_buf={}", offset_of!(libc::aiocb, aio_buf));
+        println!("offsetof_aiocb_aio_nbytes={}", offset_of!(libc::aiocb, aio_nbytes));
+        println!("offsetof_aiocb_aio_sigevent={}", offset_of!(libc::aiocb, aio_sigevent));
+        println!("offsetof_aiocb_aio_offset={}", offset_of!(libc::aiocb, aio_offset));
+        println!("offsetof_sigevent_sigev_value={}", offset_of!(libc::sigevent, sigev_value));
+        println!("offsetof_sigevent_sigev_signo={}", offset_of!(libc::sigevent, sigev_signo));
+        println!("offsetof_sigevent_sigev_notify={}", offset_of!(libc::sigevent, sigev_notify));
+        println!("offsetof_mq_attr_mq_flags={}", offset_of!(libc::mq_attr, mq_flags));
+        println!("offsetof_mq_attr_mq_maxmsg={}", offset_of!(libc::mq_attr, mq_maxmsg));
+        println!("offsetof_mq_attr_mq_msgsize={}", offset_of!(libc::mq_attr, mq_msgsize));
+        println!("offsetof_mq_attr_mq_curmsgs={}", offset_of!(libc::mq_attr, mq_curmsgs));
+        println!("offsetof_fanotify_event_metadata_mask={}", offset_of!(libc::fanotify_event_metadata, mask));
+        println!("offsetof_fanotify_event_metadata_fd={}", offset_of!(libc::fanotify_event_metadata, fd));
+        println!("offsetof_fanotify_event_metadata_pid={}", offset_of!(libc::fanotify_event_metadata, pid));
+        println!("offsetof_io_uring_params_sq_entries={}", offset_of!(libc::io_uring_params, sq_entries));
+        println!("offsetof_io_uring_params_cq_entries={}", offset_of!(libc::io_uring_params, cq_entries));
+        println!("offsetof_io_uring_params_flags={}", offset_of!(libc::io_uring_params, flags));
+        println!("offsetof_io_uring_params_features={}", offset_of!(libc::io_uring_params, features));
+        // AIO behaviour: write 11, read back, lio batch
+        {
+            let path = CString::new("/tmp/pirbaba-libc-step7-diff-aio.txt").unwrap();
+            let fd = libc::open(path.as_ptr(), libc::O_RDWR | libc::O_CREAT | libc::O_TRUNC, 0o644);
+            let mut cb: libc::aiocb = std::mem::zeroed();
+            cb.aio_fildes = fd;
+            cb.aio_buf = b"pirbaba-aio".as_ptr() as *mut libc::c_void;
+            cb.aio_nbytes = 11;
+            cb.aio_offset = 0;
+            cb.aio_sigevent.sigev_notify = libc::SIGEV_NONE;
+            libc::aio_write(&mut cb);
+            let list: [*const libc::aiocb; 1] = [&cb as *const libc::aiocb];
+            libc::aio_suspend(list.as_ptr(), 1, ptr::null());
+            println!("aio_write_return={}", libc::aio_return(&mut cb));
+            let mut rbuf = [0u8; 64];
+            cb.aio_buf = rbuf.as_mut_ptr() as *mut libc::c_void;
+            libc::aio_read(&mut cb);
+            libc::aio_suspend(list.as_ptr(), 1, ptr::null());
+            println!("aio_read_return={}", libc::aio_return(&mut cb));
+            let mut sum: i64 = 0;
+            for i in 0..11 {
+                sum += rbuf[i] as i64;
+            }
+            println!("aio_read_sum={}", sum);
+            let mut cb2: libc::aiocb = std::mem::zeroed();
+            cb2.aio_fildes = fd;
+            cb2.aio_lio_opcode = libc::LIO_WRITE;
+            cb2.aio_buf = b"hello".as_ptr() as *mut libc::c_void;
+            cb2.aio_nbytes = 5;
+            cb2.aio_offset = 0;
+            cb2.aio_sigevent.sigev_notify = libc::SIGEV_NONE;
+            let mut cb3: libc::aiocb = std::mem::zeroed();
+            cb3.aio_fildes = fd;
+            cb3.aio_lio_opcode = libc::LIO_WRITE;
+            cb3.aio_buf = b"world".as_ptr() as *mut libc::c_void;
+            cb3.aio_nbytes = 5;
+            cb3.aio_offset = 5;
+            cb3.aio_sigevent.sigev_notify = libc::SIGEV_NONE;
+            let mut list2: [*mut libc::aiocb; 2] = [&mut cb2 as *mut libc::aiocb, &mut cb3 as *mut libc::aiocb];
+            libc::lio_listio(libc::LIO_WAIT, list2.as_mut_ptr(), 2, ptr::null_mut());
+            println!("lio_return_sum={}", libc::aio_return(&mut cb2) + libc::aio_return(&mut cb3));
+            libc::close(fd);
+            libc::unlink(path.as_ptr());
+        }
+        // mqueue priority order; fixed lines both paths
+        // (mq_ok + -1 placeholders when unavailable, so
+        // line counts never diverge between the sides)
+        {
+            let mut attr: libc::mq_attr = std::mem::zeroed();
+            attr.mq_maxmsg = 4;
+            attr.mq_msgsize = 64;
+            let name = CString::new("/pirbaba-libc-step7-diff").unwrap();
+            let mut mqd = libc::mq_open(name.as_ptr(), libc::O_CREAT | libc::O_RDWR | libc::O_EXCL, 0o600, &attr);
+            if mqd < 0 && *libc::__errno_location() == libc::EEXIST {
+                libc::mq_unlink(name.as_ptr());
+                mqd = libc::mq_open(name.as_ptr(), libc::O_CREAT | libc::O_RDWR | libc::O_EXCL, 0o600, &attr);
+            }
+            let mut mq_ok: i64 = 0;
+            let mut mq_prio: i64 = -1;
+            let mut mq_len: i64 = -1;
+            if mqd >= 0 {
+                mq_ok = 1;
+                libc::mq_send(mqd, b"low".as_ptr() as *const libc::c_char, 3, 1);
+                libc::mq_send(mqd, b"high".as_ptr() as *const libc::c_char, 4, 9);
+                let mut buf = [0u8; 128];
+                let mut prio: libc::c_uint = 0;
+                mq_len = libc::mq_receive(mqd, buf.as_mut_ptr() as *mut libc::c_char, 128, &mut prio) as i64;
+                mq_prio = prio as i64;
+                let mut buf2 = [0u8; 128];
+                libc::mq_receive(mqd, buf2.as_mut_ptr() as *mut libc::c_char, 128, &mut prio);
+                libc::mq_close(mqd);
+                libc::mq_unlink(name.as_ptr());
+            }
+            println!("mq_ok={}", mq_ok);
+            println!("mq_first_prio={}", mq_prio);
+            println!("mq_first_len={}", mq_len);
+        }
+        // POSIX timer: SIGRTMIN blocked, 50ms one-shot
+        {
+            let rtmin = __libc_current_sigrtmin();
+            let mut set: libc::sigset_t = std::mem::zeroed();
+            libc::sigemptyset(&mut set);
+            libc::sigaddset(&mut set, rtmin);
+            libc::sigprocmask(libc::SIG_BLOCK, &set, ptr::null_mut());
+            let mut sev: libc::sigevent = std::mem::zeroed();
+            sev.sigev_value.sival_ptr = 77 as *mut libc::c_void;
+            sev.sigev_signo = rtmin;
+            sev.sigev_notify = libc::SIGEV_SIGNAL;
+            let mut timerid: libc::timer_t = ptr::null_mut();
+            libc::timer_create(libc::CLOCK_MONOTONIC, &mut sev, &mut timerid);
+            let its = libc::itimerspec {
+                it_interval: libc::timespec { tv_sec: 0, tv_nsec: 0 },
+                it_value: libc::timespec { tv_sec: 0, tv_nsec: 50_000_000 },
+            };
+            libc::timer_settime(timerid, 0, &its, ptr::null_mut());
+            let mut signo: libc::c_int = 0;
+            libc::sigwait(&set, &mut signo);
+            println!("timer_sigwait_delta={}", signo - rtmin);
+            println!("timer_overrun_shape={}", (libc::timer_getoverrun(timerid) >= 0) as i64);
+            libc::timer_delete(timerid);
+            let mut res: libc::timespec = std::mem::zeroed();
+            libc::clock_getres(libc::CLOCK_MONOTONIC, &mut res);
+            println!("clock_getres_nsec_shape={}", (res.tv_nsec > 0) as i64);
+            println!("sigrtmin={}", rtmin);
+            let mb = membarrier(0, 0, 0);
+            println!("membarrier_query_shape={}", (mb >= 0 || *libc::__errno_location() == libc::ENOSYS) as i64);
+        }
     }
 }

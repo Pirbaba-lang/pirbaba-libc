@@ -1,10 +1,11 @@
 # Parity — pirbaba-libc vs rust-lang/libc
 
-Current state (Step 6, package 0.6.0, requires Pirbaba
+Current state (Step 7, package 0.7.0, requires Pirbaba
 >= 0.13.1): Linux x86_64 glibc core + breadth +
 pthread/semaphore + libm/fenv + sigaction + full
 Banglish/Bangla descriptive aliases over every
-wrapper + aarch64/musl platform DATA layer (below).
+wrapper + aarch64/musl platform DATA layer +
+POSIX AIO/mqueue/timers/rt breadth (below).
 This is
 not full libc parity —
 upstream is ~130k LOC across 468 files and dozens of
@@ -29,27 +30,29 @@ lines are unchanged and exact; Step 2 adds 418 lines
 Step 3 adds 58 lines (29 const-fns, 13 sizes, 16
 behaviour); Step 4 adds 183 lines (80 const-fns,
 4 sizes, 13 offsets, 69 libm bit patterns, 17
-behaviour/text), Step 1+2+3 lines unchanged exact.
+behaviour/text); Step 7 adds 68 lines (28 const-fns,
+7 sizes, 21 offsets, 12 behaviour); earlier lines
+unchanged exact.
 
 DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1+2+3+4+5+6 surface (src/lib.prr + src/libc/*.prr, 7,727 lines)
+## Counted Step 1-7 surface (src/lib.prr + src/libc/*.prr)
 
-| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 |
-|---|---|---|---|---|---|---|
-| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 | 500 |
-| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 |
-| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 | 684 |
-| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 |
-| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 |
-| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 |
-| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 |
-| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 | 55 |
-| Platform table values (x 4 platforms) | 0 | 0 | 0 | 0 | 0 | 545 |
-| In-binary test cases | 126 | 513 | 655 | 764 | 804 | 836 |
-| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 | 774 |
+| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 | Step 6 | Step 7 |
+|---|---|---|---|---|---|---|---|
+| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 | 500 | 500 |
+| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 | 109 | 137 |
+| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 | 684 | 718 |
+| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* | 1196 | 1308 |
+| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 |
+| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 | 1196 | 1308 |
+| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 | 50 | 52 |
+| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 | 55 | 61 |
+| Platform table values (x 4 platforms) | 0 | 0 | 0 | 0 | 0 | 545 | 562 |
+| In-binary test cases | 126 | 513 | 655 | 764 | 804 | 836 | 836+~60 |
+| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 | 774 | 842 |
 
 \* Step 5 grep recount: 1164 public `libc_*` wrapper
 functions (the Step 4 hand count 1125 undercounted by
@@ -57,19 +60,19 @@ functions (the Step 4 hand count 1125 undercounted by
 accounts for every one: 1097 new + 67 existing).
 
 Trilingual verdict, plainly: the **wrapper layer is
-1:1:1** — every one of the 1196 `libc_*` wrappers has
+1:1:1** — every one of the 1308 `libc_*` wrappers has
 a Banglish alias (`libc_kholo`, `libc_suta_tala_shuru_koro`,
 `libc_sain`, ...) and a Bangla alias (`লিবসি_খোলো`,
 `লিবসি_সুতা_তালা_শুরু_করো`, `লিবসি_সাইন`, ...), generated
 from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
 (shell+awk, no Python; CI regenerates and diffs, and
-`tests/alias_check` references all 2258 generated
+`tests/alias_check` references all 2482 generated
 aliases by address). Coverage by area (aliased/total
 wrappers, both languages): core 143/143, breadth
 638/638, pthread 181/181, libm 144/144, sigaction
-58/58, platform 32/32.
+58/58, platform 32/32, rt 112/112.
 The **whole surface is not 1:1:1**: 500 `sthir`
-constants + 109 const-fns + 684 extern declarations
+constants + 137 const-fns + 718 extern declarations
 keep their C names only (they are the ABI; constant
 aliases would also consume the LC14 const budget).
 Sampled live equivalence is in the cases (40 new
@@ -111,6 +114,10 @@ compiled in every consumer build via the splice.
 | pthread | DONE | create/join/detach/self/equal/exit/kill/sigmask/getcpuclockid, attr (detach/stack/guardsize/policy/inherit/scope/schedparam/stack), mutex+mutexattr (type/pshared/robust/protocol/prioceiling, timed/clocklock, consistent), cond+condattr (clock/pshared, timed/clockwait), rwlock+attr, barrier+attr, spin, once, key/setspecific/getspecific — all live-proven deterministic (counter/cond-sequence/barrier-serial/once/TLS/detach-flag); thread entry = trampoline+dispatch block, closures work, env lifetime unchecked (LC15); static-initializer zeroed handles proven; cancel bound but live cancellation NOT proven (forced-unwind through Pirbaba frames), atfork/affinity MISSING |
 | semaphore | DONE | sem_init/destroy/wait/trywait/timedwait/clockwait/post/getvalue + named sem_open/close/unlink (fixed-arity, LC1), live producer/consumer + named round-trip |
 | libm | DONE | f64 surface (trig/hyperbolic/exp/log/pow/sqrt/rounding/erf/tgamma/lgamma/Bessel j0/j1/jn/y0/y1/yn/frexp/modf/remquo/nan/finite) + f32 twins + fenv (rounding modes, exception flags, env save/restore, feenableexcept) — differential bit-exact vs glibc libm for a fixed table incl. 0/-0/inf/nan/overflow, errno + FE flags on domain/pole errors (sqrt(-1) sets FE_INVALID but not errno on 0.13.1 — intrinsic path, differential uses log(-1) EDOM); classification macros from bit patterns; M_* const-fns exact bits; *l long-double family MISSING (LC17) |
+| POSIX AIO | DONE | aio_read/write/error/return/cancel/suspend/fsync + lio_listio, aiocb handle (168 B, oracle size/offset-proven), sigevent handle; live write/suspend/read-back/lio batch/fsync/bad-fd shape. glibc AIO is thread-pool emulation, stated |
+| POSIX mqueue | DONE* | mq_open (fixed-arity, LC1)/close/unlink/send/receive/timedsend/timedreceive/getattr/setattr/notify + mq_attr handle; live priority ordering + notify sigwait + timed ETIMEDOUT where /dev/mqueue exists; where absent the cases prove the ENOSYS/ENOENT shape instead (never a fake pass) |
+| POSIX timers | DONE | timer_create/settime/gettime/delete/getoverrun + itimerspec accessors, clock_getres, sigrtmin/sigrtmax; live SIGRTMIN one-shot via sigwait exact |
+| fanotify/handle/rt misc | PARTIAL | fanotify_init/mark + event metadata accessors, name_to_handle_at/open_by_handle_at + file_handle, membarrier — bound, shape-proven (privilege-dependent); io_uring_setup/enter/register + params layout-proven, ring protocol MISSING (whole subsystem, honest defer); perf_event_open declared + shape only; rseq MISSING (no glibc wrapper) |
 | dlopen | MISSING here | Pirbaba std `dl` module covers it; not duplicated |
 | Everything else upstream | MISSING | ~130k LOC upstream; Steps 1-5 are the slices above |
 
@@ -140,7 +147,7 @@ layer**, proven as far as CI can prove it.
 ### Step 6 platform table
 
 `tools/platform_table.tsv` is the single source:
-**545 values x 4 platforms** (x86_64-glibc,
+**562 values x 4 platforms** (545 Step 6 + 17 Step 7 rt rows: sigevent/aiocb/mq_attr/itimerspec/fanotify sizes, SIGEV_*/LIO_*/TIMER_ABSTIME/FAN_* — all identical across the four platforms, oracle-proven; x86_64-glibc,
 aarch64-glibc, aarch64-musl, x86_64-musl) covering
 type sizes/signedness, signal numbers + SA_/SS_
 flags, errno, O_*/MAP_*/PROT_*/MADV_* flags, ioctl
@@ -156,7 +163,7 @@ and diffs both.
 Proof per target, labelled exactly:
 
 - **Compile-time:** the platform-oracle carries
-  **532 const asserts per target** comparing every
+  **549 const asserts per target** comparing every
   oracle-verifiable table value against the real
   libc crate (=0.2.169) compiled for that target.
   Cross-compiling it in CI is the proof.
@@ -164,7 +171,7 @@ Proof per target, labelled exactly:
   x86_64-musl oracle runs natively on the glibc
   runner; both aarch64 oracles run under
   qemu-aarch64; output diffed exact
-  (545/545 lines per platform) against the
+  (562/562 lines per platform) against the
   Pirbaba-side table dump.
 - **Not oracle-verified (10 rows, expr `-` in the
   TSV):** `size_wint_t`, `size_long_double`,
@@ -179,7 +186,7 @@ Proof per target, labelled exactly:
 - Pirbaba code itself still only executes on
   x86_64-glibc. Nothing in this step changes that.
 
-### Divergence report (27 of 545 rows differ)
+### Divergence report (27 of 562 rows differ)
 
 Everything else — all signal numbers 1-31 (aarch64
 asm-generic numbering coincides with x86_64), all

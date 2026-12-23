@@ -1,8 +1,9 @@
-# API — pirbaba-libc Step 6 (0.6.0)
+# API — pirbaba-libc Step 7 (0.7.0)
 
 Linux x86_64 glibc core + breadth + pthread/sem +
 libm/fenv + sigaction + full Banglish/Bangla aliases +
-aarch64/musl platform data layer.
+aarch64/musl platform data layer + POSIX
+AIO/mqueue/timers/rt breadth.
 Import as a path
 dependency:
 
@@ -30,11 +31,11 @@ kaj mul() -> songkhya {
 
 1. **Extern declarations** — the C names themselves
    (`stat`, `fork`, `getaddrinfo`, `pthread_create`,
-   `sin`, `sigaction`, ... 684 of them) are
+   `sin`, `sigaction`, `aio_write`, `mq_open`, ... 718 of them) are
    `bahir "C"` imports with C-typed signatures.
    Calling them is `onirapod`, exactly like upstream
    `unsafe`.
-2. **Word wrappers** — `libc_*` (1196 wrappers, helpers
+2. **Word wrappers** — `libc_*` (1308 wrappers, helpers
    and accessors; Step 5 grep recount, Step 4's hand
    count said 1125) take/return plain `songkhya` words:
    pointers are addresses, `c_int` results
@@ -43,10 +44,10 @@ kaj mul() -> songkhya {
    wrappers (`libc_strtod`, `libc_atof`,
    `libc_difftime`, `libc_drand48`) return `doshomik64`,
    `libc_strtof` returns `doshomik32`.
-3. **Descriptive aliases** — 1196 Banglish (`libc_kholo`,
+3. **Descriptive aliases** — 1308 Banglish (`libc_kholo`,
    `libc_prokriya_bhago`, `libc_thikana_khojo`,
    `libc_suta_tala_shuru_koro`, `libc_sain`, ...) and
-   1196 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
+   1308 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
    `লিবসি_ঠিকানা_খোঁজো`, `লিবসি_সুতা_তালা_শুরু_করো`,
    `লিবসি_সাইন`, ...) — one of each for **every** wrapper
    (wrapper layer 1:1:1; constants/externs keep C
@@ -56,7 +57,7 @@ kaj mul() -> songkhya {
    from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
    into `src/libc/aliases_1.prr`..`aliases_8.prr`
    (shell+awk, no Python); CI regenerates and diffs,
-   and `tests/alias_check` references all 2258 generated
+   and `tests/alias_check` references all 2482 generated
    aliases by address. Naming glossary below; the full
    per-function map is `tools/alias_map.tsv`.
 
@@ -99,7 +100,7 @@ wexitstatus/wifsignaled/wtermsig/wcoredump/wifstopped/
 wstopsig/wifcontinued(status)`, `libc_major/minor/
 makedev`, `libc_fd_zero/set/clr/isset(set, fd)`.
 
-## Types (50 aliases)
+## Types (52 aliases)
 
 `c_char c_schar c_uchar c_short c_ushort c_int c_uint
 c_long c_ulong c_longlong c_ulonglong c_float c_double
@@ -113,7 +114,7 @@ sig_atomic_t` — Linux x86_64 widths, oracle
 size-proven.
 `c_char` is signed i8 (LC7).
 
-## Structs (55)
+## Structs (61)
 
 Real word-field structs (C layout, oracle-proven):
 `timespec`, `timeval`, `iovec`, `rusage` (144 B),
@@ -232,7 +233,7 @@ with different fns races); raw forms
 `libc_pthread_create(thread, attr, addr, arg)` take
 any C address word, e.g. `fn_addr(my_plain_fn)`.
 
-## Functions by area (684 externs)
+## Functions by area (718 externs)
 
 - String/memory: Step 1 + strndup strnlen strcasestr
   strtok_r strsep memccpy rawmemchr stpcpy stpncpy
@@ -427,7 +428,7 @@ Also bound: `libc_sigwaitinfo`, `libc_sigtimedwait`,
 
 Per-platform values for x86_64-glibc (0),
 aarch64-glibc (1), aarch64-musl (2), x86_64-musl
-(3): 545 items (type sizes/signedness, signals,
+(3): 562 items (type sizes/signedness, signals,
 errno, flags, ioctl numbers, termios, struct
 sizes/offsets, misc constants) from
 `tools/platform_table.tsv`, generated into
@@ -450,7 +451,7 @@ dhoro signed: songkhya = libc_platform_c_char_signed(2); // 0
 ```
 
 API: `libc_platform_count()` (4),
-`libc_platform_value_count()` (545), platform id
+`libc_platform_value_count()` (562), platform id
 fns (`libc_platform_x86_64_glibc()` etc.),
 `libc_platform_name(p)` (cstr word),
 `libc_platform_value(p, index)`,
@@ -471,3 +472,41 @@ pthread_stack_min(p)`. Every one has a Banglish
 Values are functions, not `sthir` constants (LC14
 budget untouched); do not hardcode indices — use
 `libc_platform_index_of`.
+
+## POSIX AIO / mqueue / timers / rt (Step 7)
+
+`src/libc/rt.prr`: 34 new externs, 112 new wrappers
+(each with Banglish + Bangla alias), 28 const-fns
+(SIGEV_*/LIO_*/AIO_*/TIMER_ABSTIME/FAN_*), zero new
+`sthir`. Manifests link `-lm -lrt` (glibc >= 2.34
+folds librt into libc; explicit anyway, LC18).
+
+- **sigevent** handle (64 B): `libc_sigevent_new/ptr/
+  free`, value/signo/notify/notify_function/
+  notify_attributes/tid accessors. Shared by AIO,
+  mqueue notify and POSIX timers.
+- **POSIX AIO**: `aiocb` handle (168 B, glibc layout:
+  fildes@0 opcode@4 reqprio@8 buf@16 nbytes@24
+  sigevent@32 offset@128) + field accessors;
+  `libc_aio_read/write/error/return/cancel/suspend/
+  fsync`, `libc_lio_listio`. glibc AIO is a
+  thread-pool emulation, not kernel async IO.
+- **POSIX mqueue**: `libc_mq_open` (fixed arity, LC1:
+  always pass mode + attr), close/unlink/send/
+  receive/timedsend/timedreceive/getattr/setattr/
+  notify; `mq_attr` handle (64 B). Needs
+  /dev/mqueue; absent that, mq_open fails
+  ENOSYS/ENOENT — check errno, do not assume.
+- **POSIX timers**: `libc_timer_create/settime/
+  gettime/delete/getoverrun`, itimerspec raw
+  accessors (`libc_itimerspec_set_value(p, sec,
+  nsec)` etc.), `libc_sigrtmin()`/`libc_sigrtmax()`
+  (glibc `__libc_current_sigrtmin/max`).
+- **fanotify / handles / misc**: `libc_fanotify_init/
+  mark` + event-metadata accessors (24 B),
+  `libc_name_to_handle_at/open_by_handle_at` +
+  `file_handle`, `libc_membarrier`,
+  `libc_io_uring_setup/enter/register` +
+  `io_uring_params` accessors (120 B, layout-proven;
+  ring protocol not bound), `libc_perf_event_open`
+  (declared + shape only).
