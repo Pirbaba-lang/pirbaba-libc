@@ -10,7 +10,7 @@ plus sharpened LC5/LC14 evidence, pthread/sem),
 Step 4 (LC17-LC21 plus sharpened LC5/LC14/LC15
 evidence, libm + sigaction), Step 5 (no new LC,
 alias widening) and Step 6 (LC22-LC23 plus sharpened
-LC7 evidence, aarch64/musl platform data), Step 7 (LC24-LC25, rt) and Step 8 (LC26 plus sharpened LC6/LC14/LC15, const aliases + callbacks).
+LC7 evidence, aarch64/musl platform data), Step 7 (LC24-LC25, rt) and Step 8 (LC26-LC27 plus sharpened LC6/LC14/LC15, const aliases + callbacks) and Step 9 (LC28, libc-check auditor).
 Only limitations actually faced while writing this
 copy are logged.
 
@@ -809,3 +809,21 @@ form receives (path, sb, typeflag) and drops
 ftwbuf; raw form keeps full access. Fix: raise
 fn-value arity to at least 6 (matching extern
 exports) or name the cap in the diagnostic.
+
+## LC28 — `pirbaba fetch` scan dies on unrelated deep tree
+
+Severity: low. Repro: Step 9 cross-platform CI
+(51281923858): after cargo built tools/oracle for
+four targets, `pirbaba fetch` in tools/libc-check
+failed with "cannot read dependency files: libc
+(tree deeper than 8 levels: recursive or stale vendor
+copy? remove vendor/ and pirbaba.lock, then fetch
+again at tools/oracle/target/aarch64-unknown-linux-musl/release/build/libc/.../fingerprint)".
+The deep tree is an unrelated Rust build directory,
+not a vendor copy; the diagnostic points at the
+wrong cause and the wrong fix. Expected: fetch scans
+only the package + declared dependencies, or skips
+known build-output dirs (target/). Workaround:
+CI deletes tools/oracle/target before fetching
+libc-check. Fix: scope the scan to dependency paths
+or ignore target/ trees.
