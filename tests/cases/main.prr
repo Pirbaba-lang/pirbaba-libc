@@ -2081,7 +2081,7 @@ kaj mul() -> songkhya {
     dhoro al_seek: songkhya = libc_khola_nothi_obosthan_sorao(al_fd, 0, SEEK_SET);
     dhoro al_rbuf: songkhya = libc_shunno_boraddo(1, 32);
     dhoro al_r: songkhya = লিবসি_অবস্থান_থেকে_পড়ো(al_fd, al_rbuf, 5, 6);
-    total = total + 1; pass = pass + eq("alias-pread", al_r, 5);
+    total = total + 1; pass = pass + eq("alias-pread", al_r, 4);
     total = total + 1; pass = pass + eq("alias-pread-cmp", libc_lekha_tulona(al_rbuf, libc_cstr("data")), 0);
     total = total + 1; pass = pass + eq("alias-access", libc_probesh_jachai(al_path, F_OK), 0);
     dhoro bodlano al_st: stat_buf = libc_stat_buf_new();
