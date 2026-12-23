@@ -329,7 +329,7 @@ onirapod kaj chk_copy_str(buf: songkhya, size: songkhya, off: songkhya, rep: son
 // gnu_hash_off/dyn_off/dyn_filesz for symbol pass.
 onirapod kaj chk_parse_dynamic(rep: songkhya, buf: songkhya, size: songkhya, is64: songkhya, be: songkhya, phoff: songkhya, phnum: songkhya, phentsize: songkhya, dyn_off: songkhya, dyn_filesz: songkhya) -> songkhya {
   onirapod {
-    dhoro entsz: songkhya = 8;
+    dhoro bodlano entsz: songkhya = 8;
     jodi is64 == 1 { entsz = 16; }
     dhoro bodlano strtab_addr: songkhya = 0;
     dhoro bodlano pass: songkhya = 0;
@@ -396,7 +396,7 @@ onirapod kaj chk_symbol_count(rep: songkhya, buf: songkhya, size: songkhya, be: 
       ferot chk_u32(buf, hash_off + 4, be);
     }
     dhoro gnu: songkhya = chk_f(rep, 55);
-    dhoro is64: songkhya = 0;
+    dhoro bodlano is64: songkhya = 0;
     jodi chk_f(rep, 2) == 64 { is64 = 1; }
     jodi gnu >= 0 && chk_range(gnu, 16, size) == 1 {
       dhoro nbuckets: songkhya = chk_u32(buf, gnu, be);
