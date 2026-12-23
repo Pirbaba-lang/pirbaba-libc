@@ -409,7 +409,9 @@ expect_rc "unknown option" 3
 expect_contains "unknown option" "unknown option: --bogus-option"
 
 # --- Step 11: transitive graph (chain + cycle) ----------
-# main -> libchain (safe) -> libdanger (gets/system):
+# main -> libchain (safe) -> libdanger (gets/system)
+# (+ libc -> ld-linux system nodes: graph_nodes=4,
+# graph_depth=4 on the CI runner):
 # WARNING at default depth, SAFE at --depth 1 and 0.
 if cc -shared -fPIC -O2 -fstack-protector-strong \
      -D_FORTIFY_SOURCE=2 -o "$TMP/libchain.so" \
@@ -435,8 +437,8 @@ run_tool --json "$TMP/need-chain"
 expect_rc "graph chain json" 1
 expect_contains "graph chain json" '"graph_critical":1'
 expect_contains "graph chain json" '"graph_high":1'
-expect_contains "graph chain json" '"graph_nodes":3'
-expect_contains "graph chain json" '"graph_depth":2'
+expect_contains "graph chain json" '"graph_nodes":4'
+expect_contains "graph chain json" '"graph_depth":4'
 expect_contains "graph chain json" '"missing":0'
 run_tool --depth 1 "$TMP/need-chain"
 expect_rc "graph chain depth1" 0
