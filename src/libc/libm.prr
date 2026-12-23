@@ -39,22 +39,22 @@ kathamo fenv_t { st: songkhya }
 kaj libc_fenv_size() -> songkhya { ferot 32; }
 
 // ---- const-fns: math constants (exact bits, LC14) ----
-kaj M_E() -> doshomik64 { ferot bit_doshomik64(0x4005BF0A8B145769); }
-kaj M_LOG2E() -> doshomik64 { ferot bit_doshomik64(0x3FF71547652B82FE); }
-kaj M_LOG10E() -> doshomik64 { ferot bit_doshomik64(0x3FDBCB7B1526E50E); }
-kaj M_LN2() -> doshomik64 { ferot bit_doshomik64(0x3FE62E42FEFA39EF); }
-kaj M_LN10() -> doshomik64 { ferot bit_doshomik64(0x40026BB1BBB55516); }
-kaj M_PI() -> doshomik64 { ferot bit_doshomik64(0x400921FB54442D18); }
-kaj M_PI_2() -> doshomik64 { ferot bit_doshomik64(0x3FF921FB54442D18); }
-kaj M_PI_4() -> doshomik64 { ferot bit_doshomik64(0x3FE921FB54442D18); }
-kaj M_1_PI() -> doshomik64 { ferot bit_doshomik64(0x3FD45F306DC9C883); }
-kaj M_2_PI() -> doshomik64 { ferot bit_doshomik64(0x3FE45F306DC9C883); }
-kaj M_2_SQRTPI() -> doshomik64 { ferot bit_doshomik64(0x3FF20DD750429B6D); }
-kaj M_SQRT2() -> doshomik64 { ferot bit_doshomik64(0x3FF6A09E667F3BCD); }
-kaj M_SQRT1_2() -> doshomik64 { ferot bit_doshomik64(0x3FE6A09E667F3BCD); }
-kaj HUGE_VAL() -> doshomik64 { ferot bit_doshomik64(0x7FF0000000000000); }
-kaj INFINITY() -> doshomik64 { ferot bit_doshomik64(0x7FF0000000000000); }
-kaj NAN() -> doshomik64 { ferot bit_doshomik64(0x7FF8000000000000); }
+kaj M_E() -> doshomik64 { ferot bit_doshomik64(4613303445314885481); }
+kaj M_LOG2E() -> doshomik64 { ferot bit_doshomik64(4609176140021203710); }
+kaj M_LOG10E() -> doshomik64 { ferot bit_doshomik64(4601495173785380110); }
+kaj M_LN2() -> doshomik64 { ferot bit_doshomik64(4604418534313441775); }
+kaj M_LN10() -> doshomik64 { ferot bit_doshomik64(4612367379483415830); }
+kaj M_PI() -> doshomik64 { ferot bit_doshomik64(4614256656552045848); }
+kaj M_PI_2() -> doshomik64 { ferot bit_doshomik64(4609753056924675352); }
+kaj M_PI_4() -> doshomik64 { ferot bit_doshomik64(4605249457297304856); }
+kaj M_1_PI() -> doshomik64 { ferot bit_doshomik64(4599405781057128579); }
+kaj M_2_PI() -> doshomik64 { ferot bit_doshomik64(4603909380684499075); }
+kaj M_2_SQRTPI() -> doshomik64 { ferot bit_doshomik64(4607760587169110893); }
+kaj M_SQRT2() -> doshomik64 { ferot bit_doshomik64(4609047870845172685); }
+kaj M_SQRT1_2() -> doshomik64 { ferot bit_doshomik64(4604544271217802189); }
+kaj HUGE_VAL() -> doshomik64 { ferot bit_doshomik64(9218868437227405312); }
+kaj INFINITY() -> doshomik64 { ferot bit_doshomik64(9218868437227405312); }
+kaj NAN() -> doshomik64 { ferot bit_doshomik64(9221120237041090560); }
 // ---- const-fns: FP class / math error / fenv ----
 kaj FP_NAN() -> songkhya { ferot 0; }
 kaj FP_INFINITE() -> songkhya { ferot 1; }
