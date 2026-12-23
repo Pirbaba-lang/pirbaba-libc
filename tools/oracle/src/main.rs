@@ -144,7 +144,6 @@ extern "C" {
     fn feclearexcept(excepts: libc::c_int) -> libc::c_int;
     fn sigqueue(pid: libc::pid_t, sig: libc::c_int, value: libc::sigval) -> libc::c_int;
     // Step 7: not bound by libc =0.2.169; direct glibc.
-    fn membarrier(cmd: libc::c_int, flags: libc::c_uint, cpu_id: libc::c_int) -> libc::c_int;
     fn __libc_current_sigrtmin() -> libc::c_int;
 }
 static mut DZ_SIG_COUNT: i64 = 0;
@@ -1361,7 +1360,8 @@ fn main() {
             libc::clock_getres(libc::CLOCK_MONOTONIC, &mut res);
             println!("clock_getres_nsec_shape={}", (res.tv_nsec > 0) as i64);
             println!("sigrtmin={}", rtmin);
-            let mb = membarrier(0, 0, 0);
+            // membarrier has no glibc symbol; syscall route
+            let mb = libc::syscall(libc::SYS_membarrier, 0, 0, 0) as libc::c_int;
             println!("membarrier_query_shape={}", (mb >= 0 || *libc::__errno_location() == libc::ENOSYS) as i64);
         }
     }
