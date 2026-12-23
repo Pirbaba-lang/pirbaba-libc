@@ -142,6 +142,7 @@ extern "C" {
     fn fegetround() -> libc::c_int;
     fn fetestexcept(excepts: libc::c_int) -> libc::c_int;
     fn feclearexcept(excepts: libc::c_int) -> libc::c_int;
+    fn sigqueue(pid: libc::pid_t, sig: libc::c_int, value: libc::sigval) -> libc::c_int;
 }
 static mut DZ_SIG_COUNT: i64 = 0;
 extern "C" fn dz_sig_handler(_sig: libc::c_int) {
