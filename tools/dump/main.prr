@@ -82,6 +82,15 @@ kaj dz8_uc_worker() -> songkhya {
   onirapod { DZ8_UC_FLAG = 42; }
   ferot 0;
 }
+kaj dz8_cmp_word(a: songkhya, b: songkhya) -> songkhya {
+  onirapod {
+    dhoro va: songkhya = libc_word(a, 0);
+    dhoro vb: songkhya = libc_word(b, 0);
+    jodi va < vb { ferot 0 - 1; }
+    jodi va > vb { ferot 1; }
+    ferot 0;
+  }
+}
 kaj step8_dump() -> songkhya {
   dhoro bodlano q8: songkhya = 0;
   onirapod {
@@ -182,11 +191,11 @@ kaj step8_dump() -> songkhya {
     dhoro z8_key: songkhya = libc_zeroed(8);
     dhoro z8_k0: songkhya = libc_set_word(z8_key, 0, 19);
     dhoro bodlano z8_bfound: songkhya = 0;
-    jodi libc_bsearch_fn(z8_key, z8_arr, 5, 8, z8_cmp) != 0 { z8_bfound = 1; }
+    jodi libc_bsearch_fn(z8_key, z8_arr, 5, 8, dz8_cmp_word) != 0 { z8_bfound = 1; }
     q8 = line("bsearch_found_shape", z8_bfound);
     dhoro z8_k1: songkhya = libc_set_word(z8_key, 0, 20);
     dhoro bodlano z8_bmissing: songkhya = 0;
-    jodi libc_bsearch_fn(z8_key, z8_arr, 5, 8, z8_cmp) == 0 { z8_bmissing = 1; }
+    jodi libc_bsearch_fn(z8_key, z8_arr, 5, 8, dz8_cmp_word) == 0 { z8_bmissing = 1; }
     q8 = line("bsearch_missing_shape", z8_bmissing);
     dhoro z8_bnbuf: songkhya = libc_zeroed(64);
     dhoro z8_bncp: songkhya = libc_strcpy(z8_bnbuf, libc_cstr("/tmp/x/file.txt"));

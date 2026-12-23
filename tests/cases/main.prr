@@ -221,6 +221,7 @@ sthayi bodlano S8_AF_PREPARE: songkhya = 0;
 sthayi bodlano S8_AF_PARENT: songkhya = 0;
 sthayi bodlano S8_AF_PIPE_W: songkhya = 0;
 sthayi bodlano S8_AF_BYTE: songkhya = 0;
+sthayi bodlano S8_DIR_CELL: songkhya = 0;
 kaj s8_uc_worker() -> songkhya {
   onirapod { S8_UC_FLAG = 42; }
   ferot 0;
@@ -232,6 +233,18 @@ kaj s8_cmp_word(a: songkhya, b: songkhya) -> songkhya {
     dhoro vb: songkhya = libc_word(b, 0);
     jodi va < vb { ferot 0 - 1; }
     jodi va > vb { ferot 1; }
+    ferot 0;
+  }
+}
+// Plain comparator reading S8_DIR_CELL (closure
+// values are non-Copy/moved, LC15 note).
+kaj s8_cmp_dir(a: songkhya, b: songkhya) -> songkhya {
+  onirapod {
+    dhoro va: songkhya = libc_word(a, 0);
+    dhoro vb: songkhya = libc_word(b, 0);
+    dhoro dd: songkhya = libc_word(S8_DIR_CELL, 0);
+    jodi va < vb { ferot 0 - dd; }
+    jodi va > vb { ferot dd; }
     ferot 0;
   }
 }
@@ -544,14 +557,15 @@ kaj step8_cases() -> songkhya {
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-qsort-asc", libc_word(s8_arr, 0) == 5 && libc_word(s8_arr, 8) == 7 && libc_word(s8_arr, 16) == 19 && libc_word(s8_arr, 24) == 42 && libc_word(s8_arr, 32) == 73);
     t8total = t8total + 1; t8pass = t8pass + eq("s8-qsort-sum", libc_word(s8_arr, 0) + libc_word(s8_arr, 8) + libc_word(s8_arr, 16) + libc_word(s8_arr, 24) + libc_word(s8_arr, 32), 146);
     dhoro s8_d1: songkhya = libc_set_word(s8_dir, 0, 0 - 1);
-    dhoro s8_q2: songkhya = libc_qsort_fn(s8_arr, 5, 8, s8_cmp);
+    S8_DIR_CELL = s8_dir;
+    dhoro s8_q2: songkhya = libc_qsort_fn(s8_arr, 5, 8, s8_cmp_dir);
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-qsort-desc-capture", libc_word(s8_arr, 0) == 73 && libc_word(s8_arr, 32) == 5);
     dhoro s8_d2: songkhya = libc_set_word(s8_dir, 0, 1);
-    dhoro s8_q3: songkhya = libc_qsort_fn(s8_arr, 5, 8, s8_cmp);
+    dhoro s8_q3: songkhya = libc_qsort_fn(s8_arr, 5, 8, s8_cmp_dir);
     // bsearch_fn on the ascending array
     dhoro s8_key: songkhya = libc_zeroed(8);
     dhoro s8_k0: songkhya = libc_set_word(s8_key, 0, 19);
-    dhoro s8_found: songkhya = libc_bsearch_fn(s8_key, s8_arr, 5, 8, s8_cmp);
+    dhoro s8_found: songkhya = libc_bsearch_fn(s8_key, s8_arr, 5, 8, s8_cmp_dir);
     t8total = t8total + 1; t8pass = t8pass + eqb("s8-bsearch-found", s8_found != 0 && libc_word(s8_found, 0) == 19);
     t8total = t8total + 1; t8pass = t8pass + eq("s8-bsearch-index", (s8_found - s8_arr) / 8, 2);
     dhoro s8_k1: songkhya = libc_set_word(s8_key, 0, 20);
