@@ -41,7 +41,7 @@ kaj dz_barrier(block: songkhya) -> songkhya {
   }
 }
 kaj dz_once_bump() -> songkhya {
-  DZ_ONCE_COUNT = DZ_ONCE_COUNT + 1;
+  onirapod { DZ_ONCE_COUNT = DZ_ONCE_COUNT + 1; }
   ferot 0;
 }
 kaj dz_tls(block: songkhya) -> songkhya {

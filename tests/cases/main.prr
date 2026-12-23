@@ -117,11 +117,11 @@ kaj pt_barrier(block: songkhya) -> songkhya {
   }
 }
 kaj pt_once_bump() -> songkhya {
-  PT_ONCE_COUNT = PT_ONCE_COUNT + 1;
+  onirapod { PT_ONCE_COUNT = PT_ONCE_COUNT + 1; }
   ferot 0;
 }
 kaj pt_once_bump_raw() -> songkhya {
-  PT_ONCE_RAW_COUNT = PT_ONCE_RAW_COUNT + 1;
+  onirapod { PT_ONCE_RAW_COUNT = PT_ONCE_RAW_COUNT + 1; }
   ferot 0;
 }
 kaj pt_once_caller(block: songkhya) -> songkhya {
@@ -145,8 +145,10 @@ kaj pt_tls_dtor_set(block: songkhya) -> songkhya {
   }
 }
 kaj pt_dtor(value: songkhya) -> songkhya {
-  PT_DTOR_COUNT = PT_DTOR_COUNT + 1;
-  PT_DTOR_SUM = PT_DTOR_SUM + value;
+  onirapod {
+    PT_DTOR_COUNT = PT_DTOR_COUNT + 1;
+    PT_DTOR_SUM = PT_DTOR_SUM + value;
+  }
   ferot 0;
 }
 kaj pt_sem_producer(block: songkhya) -> songkhya {
