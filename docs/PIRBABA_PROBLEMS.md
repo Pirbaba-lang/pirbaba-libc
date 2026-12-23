@@ -249,6 +249,13 @@ Step 2 — two of the most basic names in the copy.
 Workaround: the function keeps the C name (it is the
 ABI symbol); the handle types are `stat_buf` /
 `flock_buf` (documented deviation in PARITY/API).
+Sharpened Step 2 fix round 3: `sysinfo` and
+`statvfs` handles hit the same wall in CI
+(51220628150) — `p.st` inside `libc_sysinfo_ptr`
+failed with "unsafe operation outside unsafe
+context", a diagnostic that names neither the
+collision nor the names; renamed `sysinfo_buf` /
+`statvfs_buf`.
 Fix: separate type/value namespaces, or namespaced
 module imports (LC10) so `libc.stat` the type and the
 extern can coexist.

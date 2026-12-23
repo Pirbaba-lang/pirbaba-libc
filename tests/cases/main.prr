@@ -331,7 +331,7 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eq("fchmod", libc_fchmod(zz_fd, 420), 0);
     total = total + 1; pass = pass + eq("chown-self", libc_chown(zz_a, libc_getuid(), libc_getgid()), 0);
     total = total + 1; pass = pass + eq("lchown-self", libc_lchown(zz_link, libc_getuid(), libc_getgid()), 0);
-    dhoro bodlano zz_sv: statvfs = libc_statvfs_new();
+    dhoro bodlano zz_sv: statvfs_buf = libc_statvfs_new();
     dhoro zz_svp: songkhya = libc_statvfs_ptr(&zz_sv);
     total = total + 1; pass = pass + eq("statvfs", libc_statvfs(zz_dir, zz_svp), 0);
     total = total + 1; pass = pass + gt("statvfs-bsize", libc_statvfs_bsize(zz_svp), 0);
@@ -569,7 +569,7 @@ kaj mul() -> songkhya {
     total = total + 1; pass = pass + eq("setrlimit-same", libc_setrlimit(RLIMIT_NOFILE, zz_rlp), 0);
     total = total + 1; pass = pass + eq("prlimit", libc_prlimit(0, RLIMIT_NOFILE, 0, zz_rlp), 0);
     dhoro zz_rlf: songkhya = libc_rlimit_free(&zz_rl);
-    dhoro bodlano zz_si2: sysinfo = libc_sysinfo_new();
+    dhoro bodlano zz_si2: sysinfo_buf = libc_sysinfo_new();
     dhoro zz_si2p: songkhya = libc_sysinfo_ptr(&zz_si2);
     total = total + 1; pass = pass + eq("sysinfo", libc_sysinfo(zz_si2p), 0);
     total = total + 1; pass = pass + gt("sysinfo-totalram", libc_sysinfo_totalram(zz_si2p), 0);

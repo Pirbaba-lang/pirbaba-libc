@@ -33,11 +33,11 @@ onirapod kaj libc_group_passwd(p: songkhya) -> songkhya { onirapod { ferot libc_
 onirapod kaj libc_group_gid(p: songkhya) -> songkhya { onirapod { ferot libc_load32(p, 16); } }
 onirapod kaj libc_group_mem(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 24); } }
 // sysinfo handle + accessors.
-onirapod kaj libc_sysinfo_new() -> sysinfo {
-  onirapod { ferot sysinfo { st: libc_zeroed(112) }; }
+onirapod kaj libc_sysinfo_new() -> sysinfo_buf {
+  onirapod { ferot sysinfo_buf { st: libc_zeroed(112) }; }
 }
-onirapod kaj libc_sysinfo_ptr(p: &sysinfo) -> songkhya { ferot p.st; }
-onirapod kaj libc_sysinfo_free(p: &sysinfo) -> songkhya {
+onirapod kaj libc_sysinfo_ptr(p: &sysinfo_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_sysinfo_free(p: &sysinfo_buf) -> songkhya {
   onirapod { ferot free(p.st); }
 }
 onirapod kaj libc_sysinfo_uptime(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }
@@ -184,11 +184,11 @@ onirapod kaj libc_msghdr_set_iov(p: songkhya, v: songkhya) -> songkhya { onirapo
 onirapod kaj libc_msghdr_set_iovlen(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 24, v); } }
 onirapod kaj libc_msghdr_set_control(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 32, v); } }
 onirapod kaj libc_msghdr_set_controllen(p: songkhya, v: songkhya) -> songkhya { onirapod { ferot libc_set_word(p, 40, v); } }
-onirapod kaj libc_statvfs_new() -> statvfs {
-  onirapod { ferot statvfs { st: libc_zeroed(112) }; }
+onirapod kaj libc_statvfs_new() -> statvfs_buf {
+  onirapod { ferot statvfs_buf { st: libc_zeroed(112) }; }
 }
-onirapod kaj libc_statvfs_ptr(p: &statvfs) -> songkhya { ferot p.st; }
-onirapod kaj libc_statvfs_free(p: &statvfs) -> songkhya {
+onirapod kaj libc_statvfs_ptr(p: &statvfs_buf) -> songkhya { ferot p.st; }
+onirapod kaj libc_statvfs_free(p: &statvfs_buf) -> songkhya {
   onirapod { ferot free(p.st); }
 }
 onirapod kaj libc_statvfs_bsize(p: songkhya) -> songkhya { onirapod { ferot libc_word(p, 0); } }

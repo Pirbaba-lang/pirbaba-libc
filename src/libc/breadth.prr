@@ -64,7 +64,7 @@ kathamo winsize { st: songkhya }
 kathamo termios { st: songkhya }
 kathamo passwd { st: songkhya }
 kathamo group { st: songkhya }
-kathamo sysinfo { st: songkhya }
+kathamo sysinfo_buf { st: songkhya }
 kathamo hostent { st: songkhya }
 kathamo flock_buf { st: songkhya }
 kathamo sigset_t { st: songkhya }
@@ -75,7 +75,7 @@ kathamo sockaddr_in6 { st: songkhya }
 kathamo in6_addr { st: songkhya }
 kathamo linger { st: songkhya }
 kathamo msghdr { st: songkhya }
-kathamo statvfs { st: songkhya }
+kathamo statvfs_buf { st: songkhya }
 kathamo tm { st: songkhya }
 kathamo regex_t { st: songkhya }
 kathamo ifaddrs { st: songkhya }

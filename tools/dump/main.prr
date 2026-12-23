@@ -766,7 +766,7 @@ kaj mul() -> songkhya {
       jodi libc_rand() == y_rand1 { y_randshape = 1; }
       dhoro y_l21: songkhya = line("rand_reseed_shape", y_randshape);
       dhoro y_l22: songkhya = line("getauxval_pagesz", libc_getauxval(AT_PAGESZ));
-      dhoro bodlano y_si: sysinfo = libc_sysinfo_new();
+      dhoro bodlano y_si: sysinfo_buf = libc_sysinfo_new();
       dhoro y_sip: songkhya = libc_sysinfo_ptr(&y_si);
       dhoro y_sysinfo: songkhya = libc_sysinfo(y_sip);
       dhoro bodlano y_sishape: songkhya = 0;
