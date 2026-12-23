@@ -11,9 +11,10 @@ compiler/std problem hit is logged in
 [docs/PIRBABA_PROBLEMS.md](docs/PIRBABA_PROBLEMS.md)
 (LC1-LC21) and forwarded to the Pirbaba creator chat.
 
-**Status: Step 4 (package 0.4.0, requires Pirbaba
+**Status: Step 5 (package 0.5.0, requires Pirbaba
 >= 0.13.1) — Linux x86_64 glibc core + breadth +
-pthread/semaphore + libm/fenv + sigaction.**
+pthread/semaphore + libm/fenv + sigaction + full
+Banglish/Bangla aliases over every wrapper.**
 500 `sthir` constants + 109
 const-fns (LC14 cap: Steps 3-4 add zero new `sthir`,
 `PTHREAD_CREATE_DETACHED()`/`M_PI()` with
@@ -22,9 +23,13 @@ real `bahir "C"` glibc bindings (Step 2 surface +
 pthread create/join/detach/attr/mutex/cond/rwlock/
 barrier/spin/once/key, POSIX semaphores incl. named,
 libm f64/f32 + fenv, sigaction family, sched
-priorities), 1125 `libc_*` word
-wrappers/helpers/accessors, 67 Banglish + 67 Bangla
-descriptive aliases, 50 C type aliases, 55 structs
+priorities), 1164 `libc_*` word
+wrappers/helpers/accessors, 1164 Banglish + 1164
+Bangla descriptive aliases (one of each per wrapper —
+wrapper layer 1:1:1, generated from
+`tools/alias_map.tsv`, CI regeneration-checked;
+constants/externs keep C names), 50 C type aliases,
+55 structs
 (word-field real structs + byte-buffer handles at
 exact C offsets). Thread entry runs a Pirbaba fn
 (plain or capturing closure) through a library
@@ -32,9 +37,10 @@ trampoline + dispatch block (`libc_pthread_create_fn`);
 signal handlers likewise (`libc_sigaction_set_handler_fn`,
 plain + SA_SIGINFO forms);
 see docs/API.md for the mechanism and its limits.
-Demo + consumer + 764 in-binary cases + 774-line
-differential oracle vs the real libc crate (=0.2.169)
-in CI. This
+Demo + consumer + 804 in-binary cases + alias_check
+(all 2194 new aliases referenced by address) +
+774-line differential oracle vs the real libc crate
+(=0.2.169) in CI. This
 is not full libc parity (upstream ~130k LOC, dozens of
 platforms) — see [docs/PARITY.md](docs/PARITY.md) for
 the honest DONE / PARTIAL / MISSING matrix and

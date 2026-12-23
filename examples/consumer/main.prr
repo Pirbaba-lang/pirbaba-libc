@@ -12,7 +12,7 @@ byabohar libc;
 kaj consumer_thread(arg: songkhya) -> songkhya { ferot arg + 42; }
 kaj mul() -> songkhya {
   onirapod {
-    dhoro n: songkhya = libc_strlen(libc_cstr("pirbaba"));
+    dhoro n: songkhya = libc_doirgho(libc_cstr("pirbaba"));
     dhoro bad: songkhya = libc_open(
       libc_cstr("/nonexistent-pirbaba-libc-xyz"), O_RDONLY, 0);
     dhoro e: songkhya = libc_errno();

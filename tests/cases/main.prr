@@ -2060,6 +2060,132 @@ kaj mul() -> songkhya {
     // Step 4 sig aliases
     total = total + 1; pass = pass + eq("alias-sig-banglish", libc_strcmp(libc_sanket_naam(SIGKILL), libc_cstr("Killed")), 0);
     total = total + 1; pass = pass + eq("alias-sig-bangla", libc_strcmp(লিবসি_সংকেত_নাম(SIGKILL), libc_cstr("Killed")), 0);
+    // ---- Step 5 alias behaviour equivalence (sampled
+    // live calls through Banglish + Bangla aliases) ----
+    // string/memory
+    dhoro al_buf: songkhya = libc_shunno_boraddo(4, 16);
+    total = total + 1; pass = pass + eqb("alias-calloc-nonzero", al_buf != 0);
+    dhoro al_cp: songkhya = libc_lekha_onukoron(al_buf, libc_cstr("pirbaba"));
+    total = total + 1; pass = pass + eq("alias-strcpy-len", libc_doirgho(al_buf), 7);
+    dhoro al_cat: songkhya = লিবসি_লেখা_জোড়া_দাও(al_buf, libc_cstr("-libc"));
+    total = total + 1; pass = pass + eq("alias-strcat-cmp", লিবসি_লেখা_তুলনা(al_buf, libc_cstr("pirbaba-libc")), 0);
+    dhoro al_buf2: songkhya = libc_smriti_akar_bodlao(al_buf, 128);
+    total = total + 1; pass = pass + eq("alias-realloc-cmp", libc_lekha_tulona(al_buf2, libc_cstr("pirbaba-libc")), 0);
+    dhoro al_ms: songkhya = লিবসি_স্মৃতি_বাইট_দিয়ে_ভরো(al_buf2, 65, 4);
+    total = total + 1; pass = pass + eq("alias-memset-byte", libc_byte(al_buf2, 0), 65);
+    dhoro al_free: songkhya = libc_mukto(al_buf2);
+    // file IO via aliases
+    dhoro al_path: songkhya = libc_cstr("/tmp/pirbaba-libc-alias.txt");
+    dhoro al_fd: songkhya = libc_kholo(al_path, O_RDWR | O_CREAT | O_TRUNC, 420);
+    dhoro al_w: songkhya = লিবসি_লেখো(al_fd, libc_cstr("alias-data"), 10);
+    dhoro al_seek: songkhya = libc_khola_nothi_obosthan_sorao(al_fd, 0, SEEK_SET);
+    dhoro al_rbuf: songkhya = libc_shunno_boraddo(1, 32);
+    dhoro al_r: songkhya = লিবসি_অবস্থান_থেকে_পড়ো(al_fd, al_rbuf, 5, 6);
+    total = total + 1; pass = pass + eq("alias-pread", al_r, 5);
+    total = total + 1; pass = pass + eq("alias-pread-cmp", libc_lekha_tulona(al_rbuf, libc_cstr("data")), 0);
+    total = total + 1; pass = pass + eq("alias-access", libc_probesh_jachai(al_path, F_OK), 0);
+    dhoro bodlano al_st: stat_buf = libc_stat_buf_new();
+    dhoro al_statrc: songkhya = libc_nothi_tothyo(al_path, libc_stat_buf_ptr(&al_st));
+    total = total + 1; pass = pass + eq("alias-stat-isreg", libc_s_isreg(লিবসি_নথি_তথ্য_ধরন_অনুমতি(libc_stat_buf_ptr(&al_st))), 1);
+    dhoro al_stfree: songkhya = লিবসি_নথি_তথ্য_বাফার_মুক্ত(&al_st);
+    dhoro al_close: songkhya = লিবসি_বন্ধ(al_fd);
+    dhoro al_unlink: songkhya = libc_jora_chhinno(al_path);
+    // pipe + dup2 + socketpair + epoll via aliases
+    dhoro al_fds: songkhya = libc_shunno_boraddo(1, 8);
+    total = total + 1; pass = pass + eq("alias-pipe", libc_nol_banao(al_fds), 0);
+    dhoro al_rfd: songkhya = libc_load_i32(al_fds, 0);
+    dhoro al_wfd: songkhya = libc_load_i32(al_fds, 4);
+    dhoro al_pw: songkhya = libc_lekho(al_wfd, libc_cstr("nol"), 3);
+    dhoro al_pr: songkhya = লিবসি_পড়ো(al_rfd, al_rbuf, 3);
+    total = total + 1; pass = pass + eq("alias-pipe-read", al_pr, 3);
+    dhoro al_epfd: songkhya = libc_ghotona_poll(0);
+    dhoro bodlano al_ev: epoll_event = libc_epoll_event_new(EPOLLIN, al_rfd);
+    dhoro al_pw2: songkhya = libc_lekho(al_wfd, libc_cstr("x"), 1);
+    total = total + 1; pass = pass + eq("alias-epoll-ctl", libc_ghotona_poll_niyontron(al_epfd, EPOLL_CTL_ADD, al_rfd, libc_ghotona_poll_bhukti_thikana(&al_ev)), 0);
+    dhoro al_evs: songkhya = libc_shunno_boraddo(1, 64);
+    total = total + 1; pass = pass + eq("alias-epoll-wait", লিবসি_ঘটনা_পোল_অপেক্ষা(al_epfd, al_evs, 4, 1000), 1);
+    dhoro al_epclose: songkhya = libc_bondho(al_epfd);
+    dhoro al_sv: songkhya = libc_shunno_boraddo(1, 8);
+    total = total + 1; pass = pass + eq("alias-socketpair", libc_jora_soket_banao(AF_UNIX, SOCK_STREAM, 0, al_sv), 0);
+    dhoro al_s0: songkhya = libc_load_i32(al_sv, 0);
+    dhoro al_s1: songkhya = libc_load_i32(al_sv, 4);
+    dhoro al_sw: songkhya = libc_pathao(al_s0, libc_cstr("jora"), 4, 0);
+    dhoro al_sr: songkhya = লিবসি_নাও(al_s1, al_rbuf, 4, 0);
+    total = total + 1; pass = pass + eq("alias-socketpair-recv", al_sr, 4);
+    dhoro al_sc0: songkhya = libc_bondho(al_s0);
+    dhoro al_sc1: songkhya = libc_bondho(al_s1);
+    dhoro al_pc0: songkhya = libc_bondho(al_rfd);
+    dhoro al_pc1: songkhya = libc_bondho(al_wfd);
+    // mmap/munmap via aliases
+    dhoro al_map: songkhya = libc_manchitro(0, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, 0 - 1, 0);
+    total = total + 1; pass = pass + eqb("alias-mmap-nonzero", al_map > 0);
+    total = total + 1; pass = pass + eq("alias-munmap", লিবসি_স্মৃতি_মানচিত্র_সরিয়ে_দাও(al_map, 4096), 0);
+    // pthread mutex/sem via aliases
+    dhoro bodlano al_mutex: pthread_mutex_t = libc_notun_suta_tala();
+    dhoro al_mp: songkhya = libc_suta_talar_thikana(&al_mutex);
+    total = total + 1; pass = pass + eq("alias-mutex-init", libc_suta_tala_shuru_koro(al_mp, 0), 0);
+    total = total + 1; pass = pass + eq("alias-mutex-lock", লিবসি_তালা_লাগাও(al_mp), 0);
+    total = total + 1; pass = pass + eq("alias-mutex-unlock", লিবসি_তালা_খোলো(al_mp), 0);
+    total = total + 1; pass = pass + eq("alias-mutex-destroy", libc_suta_tala_dhongsho(al_mp), 0);
+    dhoro bodlano al_sem: sem_t = লিবসি_নতুন_সেম();
+    dhoro al_semp: songkhya = libc_sem_thikana(&al_sem);
+    total = total + 1; pass = pass + eq("alias-sem-init", libc_sem_shuru_koro(al_semp, 0, 1), 0);
+    total = total + 1; pass = pass + eq("alias-sem-wait", লিবসি_সেম_অপেক্ষা(al_semp), 0);
+    total = total + 1; pass = pass + eq("alias-sem-post", লিবসি_সেম_ছাড়ো(al_semp), 0);
+    total = total + 1; pass = pass + eq("alias-sem-destroy", libc_sem_bhenge_dao(al_semp), 0);
+    // sigset + handler via aliases (SG_COUNT from Step 4)
+    dhoro bodlano al_set: sigset_t = libc_sanket_dol_notun();
+    dhoro al_setp: songkhya = libc_sanket_dol_thikana(&al_set);
+    dhoro al_empty: songkhya = libc_sanket_dol_khali_koro(al_setp);
+    dhoro al_add: songkhya = লিবসি_সংকেত_দলে_যোগ_করো(al_setp, SIGUSR1);
+    total = total + 1; pass = pass + eq("alias-sigismember", libc_sigismember(al_setp, SIGUSR1), 1);
+    dhoro al_setfree: songkhya = libc_sanket_dol_mukto(&al_set);
+    onirapod { SG_COUNT = 0; }
+    dhoro bodlano al_act: sigaction_buf = libc_sigaction_new();
+    dhoro al_actp: songkhya = libc_sigaction_ptr(&al_act);
+    dhoro al_seth: songkhya = libc_sigaction_set_handler_fn(al_actp, sg_handler);
+    dhoro al_install: songkhya = লিবসি_সংকেত_ধরার_ব্যবস্থা(SIGUSR1, al_actp, 0);
+    dhoro al_raise: songkhya = libc_nijeke_sanket_pathao(SIGUSR1);
+    total = total + 1; pass = pass + eq("alias-signal-handler", SG_COUNT, 1);
+    dhoro al_restore: songkhya = libc_signal(SIGUSR1, SIG_DFL);
+    // libm via aliases, bit-exact vs wrapper
+    dhoro al_sin: doshomik64 = libc_sain(0.5);
+    dhoro al_sin_ref: doshomik64 = libc_sin(0.5);
+    total = total + 1; pass = pass + eq("alias-sin-bits", libc_boro_doshomik_theke_bit(al_sin), libc_f64_bits(al_sin_ref));
+    dhoro al_cos: doshomik64 = লিবসি_কস(0.5);
+    dhoro al_cos_ref: doshomik64 = libc_cos(0.5);
+    total = total + 1; pass = pass + eq("alias-cos-bits", libc_f64_bits(al_cos), libc_f64_bits(al_cos_ref));
+    dhoro al_sinf: doshomik32 = libc_sain_chhoto_doshomik(0.5);
+    dhoro al_sinf_ref: doshomik32 = libc_sinf(0.5);
+    total = total + 1; pass = pass + eq("alias-sinf-bits", libc_f32_bits(al_sinf), libc_f32_bits(al_sinf_ref));
+    // getaddrinfo + inet_pton via aliases
+    dhoro bodlano al_hints: addrinfo = libc_addrinfo_new();
+    dhoro al_hintp: songkhya = libc_addrinfo_ptr(&al_hints);
+    dhoro al_hf: songkhya = libc_addrinfo_set_family(al_hintp, AF_INET);
+    dhoro al_hs: songkhya = libc_addrinfo_set_socktype(al_hintp, SOCK_STREAM);
+    dhoro al_hfl: songkhya = libc_addrinfo_set_flags(al_hintp, AI_NUMERICHOST);
+    dhoro al_res: songkhya = libc_shunno_boraddo(1, 8);
+    dhoro al_gai: songkhya = লিবসি_ঠিকানা_খোঁজো(libc_cstr("127.0.0.1"), libc_cstr("80"), al_hintp, al_res);
+    dhoro al_ai: songkhya = libc_word(al_res, 0);
+    total = total + 1; pass = pass + eq("alias-gai-port", libc_sockaddr_in_port_at(libc_addrinfo_addr(al_ai)), 80);
+    dhoro al_fai: songkhya = libc_thikana_tothyo_talika_mukto(al_ai);
+    dhoro al_hintf: songkhya = লিবসি_ঠিকানা_তথ্য_মুক্ত(&al_hints);
+    dhoro al_dst: songkhya = libc_shunno_boraddo(1, 16);
+    total = total + 1; pass = pass + eq("alias-inet-pton", libc_uposthapon_theke_network_thikana(AF_INET, libc_cstr("127.0.0.1"), al_dst), 1);
+    total = total + 1; pass = pass + eq("alias-inet-pton-byte", libc_byte(al_dst, 0), 127);
+    // dir + env + misc via aliases
+    dhoro al_dir: songkhya = libc_folder_kholo(libc_cstr("/tmp"));
+    total = total + 1; pass = pass + eqb("alias-opendir", al_dir != 0);
+    dhoro al_ent: songkhya = লিবসি_ফোল্ডার_পড়ো(al_dir);
+    total = total + 1; pass = pass + eqb("alias-readdir", al_ent != 0);
+    total = total + 1; pass = pass + eq("alias-closedir", libc_folder_bondho(al_dir), 0);
+    dhoro al_setenv: songkhya = libc_poribesh_man_bosao(libc_cstr("PIRBABA_LIBC_ALIAS"), libc_cstr("ha"), 1);
+    total = total + 1; pass = pass + eq("alias-getenv", libc_lekha_tulona(লিবসি_পরিবেশ_নাও(libc_cstr("PIRBABA_LIBC_ALIAS")), libc_cstr("ha")), 0);
+    total = total + 1; pass = pass + gt("alias-sysconf-pagesize", libc_system_binyas_nao(SC_PAGESIZE), 0);
+    dhoro al_cwdbuf: songkhya = libc_shunno_boraddo(1, 256);
+    total = total + 1; pass = pass + eqb("alias-getcwd", লিবসি_বর্তমান_ফোল্ডার_পথ_নাও(al_cwdbuf, 256) != 0);
+    dhoro bodlano al_ts: timespec = timespec { tv_sec: 0, tv_nsec: 1000000 };
+    total = total + 1; pass = pass + eq("alias-nanosleep", libc_khudro_somoy_ghum(&bodlano al_ts), 0);
     // Banglish + Bangla aliases
     total = total + 1; pass = pass + eq("alias-banglish", libc_doirgho(libc_cstr("alias")), 5);
     total = total + 1; pass = pass + eq("alias-bangla", লিবসি_দৈর্ঘ্য(libc_cstr("alias")), 5);

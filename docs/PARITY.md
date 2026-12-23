@@ -1,8 +1,10 @@
 # Parity — pirbaba-libc vs rust-lang/libc
 
-Current state (Step 4, package 0.4.0, requires Pirbaba
+Current state (Step 5, package 0.5.0, requires Pirbaba
 >= 0.13.1): Linux x86_64 glibc core + breadth +
-pthread/semaphore + libm/fenv + sigaction. This is
+pthread/semaphore + libm/fenv + sigaction + full
+Banglish/Bangla descriptive aliases over every
+wrapper. This is
 not full libc parity —
 upstream is ~130k LOC across 468 files and dozens of
 platforms; Steps 2-3 widen the one platform's surface
@@ -32,28 +34,46 @@ DONE = bound + covered by tests/cases or the oracle
 diff. PARTIAL = bound with a documented deviation or
 without a dedicated test. MISSING = not bound.
 
-## Counted Step 1+2+3+4 surface (src/lib.prr + src/libc/*.prr, 4,146 lines)
+## Counted Step 1+2+3+4+5 surface (src/lib.prr + src/libc/*.prr, 6,397 lines)
 
-| Item | Step 1 | Step 2 | Step 3 | Step 4 |
-|---|---|---|---|---|
-| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 |
-| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 |
-| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 |
-| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 |
-| Banglish descriptive aliases | 20 | 40 | 52 | 67 |
-| Bangla descriptive aliases | 20 | 40 | 52 | 67 |
-| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 |
-| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 |
-| In-binary test cases | 126 | 513 | 655 | 764 |
-| Differential oracle lines (exact) | 131 | 533 | 591 | 774 |
+| Item | Step 1 | Step 2 | Step 3 | Step 4 | Step 5 |
+|---|---|---|---|---|---|
+| Constants (`sthir`, songkhya words) | 241 | 500 | 500 | 500 | 500 |
+| Const-fns (LC14 workaround) | 0 | 0 | 29 | 109 | 109 |
+| Extern "C" declarations (real glibc) | 107 | 432 | 546 | 684 | 684 |
+| `libc_*` wrappers + helpers/accessors | 136 | 742 | 923 | 1125 | 1164* |
+| Banglish descriptive aliases | 20 | 40 | 52 | 67 | 1164 |
+| Bangla descriptive aliases | 20 | 40 | 52 | 67 | 1164 |
+| C type aliases (`prokashyo prokar`) | 37 | 46 | 47 | 50 | 50 |
+| Structs (word-field + buffer handles) | 7 | 38 | 51 | 55 | 55 |
+| In-binary test cases | 126 | 513 | 655 | 764 | 804 |
+| Differential oracle lines (exact) | 131 | 533 | 591 | 774 | 774 |
 
-Trilingual count, honestly: English/C names are primary
-(500 constants + 109 const-fns + 684 externs + 1125
-wrappers — they are the ABI, renaming them would break
-the copy's purpose); Banglish 67, Bangla 67 descriptive
-aliases over core entry points. This is NOT 1:1:1 and
-is not claimed as such; alias widening is a later-step
-option.
+\* Step 5 grep recount: 1164 public `libc_*` wrapper
+functions (the Step 4 hand count 1125 undercounted by
+39; the alias generator's map + existing-alias list
+accounts for every one: 1097 new + 67 existing).
+
+Trilingual verdict, plainly: the **wrapper layer is
+1:1:1** — every one of the 1164 `libc_*` wrappers has
+a Banglish alias (`libc_kholo`, `libc_suta_tala_shuru_koro`,
+`libc_sain`, ...) and a Bangla alias (`লিবসি_খোলো`,
+`লিবসি_সুতা_তালা_শুরু_করো`, `লিবসি_সাইন`, ...), generated
+from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
+(shell+awk, no Python; CI regenerates and diffs, and
+`tests/alias_check` references all 2194 new aliases by
+address). Coverage by area (aliased/total wrappers,
+both languages): core 143/143, breadth 638/638,
+pthread 181/181, libm 144/144, sigaction 58/58.
+The **whole surface is not 1:1:1**: 500 `sthir`
+constants + 109 const-fns + 684 extern declarations
+keep their C names only (they are the ABI; constant
+aliases would also consume the LC14 const budget).
+Sampled live equivalence is in the cases (40 new
+checks: string/memory, file, pipe/epoll/socketpair,
+mmap, mutex/sem, sigset/handler, libm bit-exact,
+getaddrinfo/inet_pton, dir/env); every alias body is
+compiled in every consumer build via the splice.
 
 - Constants trimmed 777 -> 500 by LC14 (preprocessor
   consts cap 512, program-wide); dropped long tail
@@ -89,13 +109,13 @@ option.
 | semaphore | DONE | sem_init/destroy/wait/trywait/timedwait/clockwait/post/getvalue + named sem_open/close/unlink (fixed-arity, LC1), live producer/consumer + named round-trip |
 | libm | DONE | f64 surface (trig/hyperbolic/exp/log/pow/sqrt/rounding/erf/tgamma/lgamma/Bessel j0/j1/jn/y0/y1/yn/frexp/modf/remquo/nan/finite) + f32 twins + fenv (rounding modes, exception flags, env save/restore, feenableexcept) — differential bit-exact vs glibc libm for a fixed table incl. 0/-0/inf/nan/overflow, errno + FE flags on domain/pole errors (sqrt(-1) sets FE_INVALID but not errno on 0.13.1 — intrinsic path, differential uses log(-1) EDOM); classification macros from bit patterns; M_* const-fns exact bits; *l long-double family MISSING (LC17) |
 | dlopen | MISSING here | Pirbaba std `dl` module covers it; not duplicated |
-| Everything else upstream | MISSING | ~130k LOC upstream; Steps 1-4 are the slices above |
+| Everything else upstream | MISSING | ~130k LOC upstream; Steps 1-5 are the slices above |
 
 ## Platform matrix
 
 | Platform | Status |
 |---|---|
-| Linux x86_64 glibc | DONE (Step 1+2+3+4, CI-proven) |
+| Linux x86_64 glibc | DONE (Step 1+2+3+4+5, CI-proven) |
 | Linux aarch64 / musl | MISSING (constants mostly shared, unproven) |
 | macOS / BSD | MISSING |
 | Windows | MISSING (upstream has a windows surface; Pirbaba subset FFI differs) |

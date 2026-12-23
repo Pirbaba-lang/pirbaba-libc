@@ -1,4 +1,42 @@
 # Changelog
+## 0.5.0 — Step 5 (2026-12-23)
+
+Banglish/Bangla alias widening on released Pirbaba
+0.13.1 (all LC1-LC21 workarounds stay; no LC fix is
+in a release yet). No breaking changes; no constant
+trimmed; const budget untouched (500/512 `sthir`,
+109 const-fns — aliases are functions, not consts).
+
+- Every wrapper now has a Banglish and a Bangla
+  descriptive alias: 67 + 67 -> 1164 + 1164 (1097 new
+  targets per language, 2194 new alias functions in
+  `src/libc/aliases_1.prr`..`aliases_8.prr`). Wrapper
+  layer is 1:1:1 (core 143/143, breadth 638/638,
+  pthread 181/181, libm 144/144, sigaction 58/58);
+  constants/const-fns/externs keep C names only, so
+  the whole surface is not 1:1:1 — stated plainly in
+  docs/PARITY.md. Wrapper recount: 1164 public
+  `libc_*` functions by grep (Step 4 hand count 1125
+  undercounted by 39).
+- Aliases are generated from `tools/alias_map.tsv`
+  by `tools/gen_aliases.sh` (POSIX shell + awk, no
+  Python; descriptive glossary in docs/API.md).
+  CI regenerates and diffs the modules, and
+  `tests/alias_check` references all 2194 new
+  aliases by address (`fn_addr`) so a missing/renamed
+  alias fails the build; alias bodies compile in
+  every consumer build via the splice. Identical
+  signatures/semantics; float returns bind a local
+  first (RT5/LC21 shape).
+- 40 new sampled live equivalence checks in cases
+  (804 total): string/memory, file/pread/access/stat,
+  pipe/epoll/socketpair, mmap/munmap, mutex/sem,
+  sigset + signal handler, libm sin/cos/sinf bit-exact
+  vs wrappers, getaddrinfo/inet_pton, dir/env/misc —
+  both languages. Demo/consumer use new aliases,
+  output unchanged. Differential unchanged 774/774
+  exact (Step 1+2+3+4 lines untouched).
+
 ## 0.4.0 — Step 4 (2026-12-23)
 
 Linux x86_64 glibc libm/fenv + sigaction slice on

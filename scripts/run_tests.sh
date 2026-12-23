@@ -1,6 +1,9 @@
 #!/bin/sh
-# pirbaba-libc Step 1+2+3+4 tests: build demo + consumer +
-# in-binary cases, then assert stdout / exit codes.
+# pirbaba-libc Step 1+2+3+4+5 tests: build demo +
+# consumer + in-binary cases + alias_check (references
+# every Step 5 alias by address), then assert stdout /
+# exit codes. Build seconds are echoed per package so
+# alias-module compile cost is visible in the CI log.
 # Usage: PIRBABA=/path/to/pirbaba PIRBABA_HOME=/path/to/pirbaba-lang \
 #        sh scripts/run_tests.sh
 set -eu
@@ -17,8 +20,9 @@ pass=0; fail=0
 build_pkg() { # dir
   (cd "$1" && rm -rf vendor pirbaba.lock && "$PIRBABA" fetch >/dev/null && "$PIRBABA" build >/dev/null)
 }
-for pkg in examples/demo examples/consumer tests/cases; do
-  if build_pkg "$pkg"; then pass=$((pass+1)); echo "ok build $pkg"
+for pkg in examples/demo examples/consumer tests/cases tests/alias_check; do
+  t0=$(date +%s)
+  if build_pkg "$pkg"; then pass=$((pass+1)); echo "ok build $pkg ($(( $(date +%s) - t0 ))s)"
   else fail=$((fail+1)); echo "FAIL build $pkg"; fi
 done
 
@@ -39,6 +43,7 @@ check() {
 check "in-binary cases" 0 "PASS " timeout 120 tests/cases/libc-cases
 check "demo" 0 "demo: file=pirbaba-libc clock=ok pipe=ping malloc=42 stat=reg wait=42 thread=42 sqrt=5 sig=1" timeout 60 examples/demo/demo
 check "consumer" 0 "consumer: strlen=7 errno=2 clock=ok gai=127.0.0.1:80 thread=42 sqrt=5" timeout 60 examples/consumer/consumer
+check "alias_check" 0 "alias_check: 2194" timeout 60 tests/alias_check/alias-check
 
 echo "run_tests: $pass passed, $fail failed"
 [ "$fail" = 0 ]

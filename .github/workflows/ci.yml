@@ -33,6 +33,14 @@ jobs:
             echo "::error::Pirbaba $1.$2.$3 is below the 0.13.1 floor pirbaba-libc requires"
             exit 1
           fi
+      - name: Alias regeneration check (map -> modules, no drift)
+        run: |
+          sh tools/gen_aliases.sh /tmp/alias-regen
+          for i in 1 2 3 4 5 6 7 8; do
+            diff -u "src/libc/aliases_$i.prr" "/tmp/alias-regen/aliases_$i.prr"
+          done
+          diff -u tests/alias_check/main.prr /tmp/alias-regen/alias_check_main.prr
+          echo "alias modules match tools/alias_map.tsv"
       - name: Build demo + consumer + cases, run tests
         run: |
           PIRBABA_DEST=$(dirname "$PIRBABA_BIN")

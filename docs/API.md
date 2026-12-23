@@ -1,7 +1,8 @@
-# API — pirbaba-libc Step 4 (0.4.0)
+# API — pirbaba-libc Step 5 (0.5.0)
 
 Linux x86_64 glibc core + breadth + pthread/sem +
-libm/fenv + sigaction. Import as a path
+libm/fenv + sigaction + full Banglish/Bangla aliases.
+Import as a path
 dependency:
 
 ```toml
@@ -32,18 +33,57 @@ kaj mul() -> songkhya {
    `bahir "C"` imports with C-typed signatures.
    Calling them is `onirapod`, exactly like upstream
    `unsafe`.
-2. **Word wrappers** — `libc_*` (1125 wrappers, helpers
-   and accessors) take/return plain `songkhya` words:
+2. **Word wrappers** — `libc_*` (1164 wrappers, helpers
+   and accessors; Step 5 grep recount, Step 4's hand
+   count said 1125) take/return plain `songkhya` words:
    pointers are addresses, `c_int` results
    sign-extended, flags are the constants. This is the
    layer demo/tests/consumer use. Float-returning
    wrappers (`libc_strtod`, `libc_atof`,
    `libc_difftime`, `libc_drand48`) return `doshomik64`,
    `libc_strtof` returns `doshomik32`.
-3. **Descriptive aliases** — 67 Banglish (`libc_kholo`,
-   `libc_prokriya_bhago`, `libc_thikana_khojo`, ...) and
-   67 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
-   `লিবসি_ঠিকানা_খোঁজো`, ...) over core entry points.
+3. **Descriptive aliases** — 1164 Banglish (`libc_kholo`,
+   `libc_prokriya_bhago`, `libc_thikana_khojo`,
+   `libc_suta_tala_shuru_koro`, `libc_sain`, ...) and
+   1164 Bangla (`লিবসি_খোলো`, `লিবসি_প্রক্রিয়া_ভাগো`,
+   `লিবসি_ঠিকানা_খোঁজো`, `লিবসি_সুতা_তালা_শুরু_করো`,
+   `লিবসি_সাইন`, ...) — one of each for **every** wrapper
+   (wrapper layer 1:1:1; constants/externs keep C
+   names, see docs/PARITY.md). Identical signature and
+   semantics; float returns bind a local first
+   (RT5/LC21 shape). The Step 5 aliases are generated
+   from `tools/alias_map.tsv` by `tools/gen_aliases.sh`
+   into `src/libc/aliases_1.prr`..`aliases_8.prr`
+   (shell+awk, no Python); CI regenerates and diffs,
+   and `tests/alias_check` references all 2194 new
+   aliases by address. Naming glossary below; the full
+   per-function map is `tools/alias_map.tsv`.
+
+## Alias naming glossary (Step 5)
+
+Descriptive roots, reused consistently (technical
+loanwords stay where no natural word exists: soket,
+sem, poll, stack, epoll→ghotona_poll):
+
+| Concept | Banglish | Bangla |
+|---|---|---|
+| open / close / read / write | kholo / bondho / poro / lekho | খোলো / বন্ধ / পড়ো / লেখো |
+| file / folder / path | nothi / folder / poth | নথি / ফোল্ডার / পথ |
+| memory / string / char / byte / word | smriti / lekha / okkhor / bait / shobdo | স্মৃতি / লেখা / অক্ষর / বাইট / শব্দ |
+| alloc / free / copy / compare / search | boraddo / mukto / onukoron / tulona / khojo | বরাদ্দ / মুক্ত / অনুকরণ / তুলনা / খোঁজো |
+| process / fork / exec / wait / exit | prokriya / bhago / chalao / opekkha / ber_hao | প্রক্রিয়া / ভাগো / চালাও / অপেক্ষা / বের_হও |
+| thread / mutex / cond / rwlock / barrier | suta / tala / opekkha_ghor / pora_lekha_tala / badha | সুতা / তালা / অপেক্ষা_ঘর / পড়া_লেখা_তালা / বাধা |
+| signal / handler / mask / queue | sanket / dhorar / mukhosh / sari | সংকেত / ধরার / মুখোশ / সারি |
+| socket / address / send / recv | soket / thikana / pathao / nao | সকেট / ঠিকানা / পাঠাও / নাও |
+| time / clock / sleep | somoy / ghori / ghumao | সময় / ঘড়ি / ঘুমাও |
+| error / message / info / name | bhul / barta / tothyo / nam | ভুল / বার্তা / তথ্য / নাম |
+| get / set / size / new / value / type | nao / bosao / akar / notun / man / dhoron | নাও / বসাও / আকার / নতুন / মান / ধরন |
+| init / destroy / create / change | shuru_koro / bhenge_dao / banao / bodlao | শুরু_করো / ভেঙে_দাও / বানাও / বদলাও |
+| sqrt / pow / sin / cos / tan / log | borgomul / ghat / sain / kos / tan_hisab / log | বর্গমূল / ঘাত / সাইন / কস / ট্যান_হিসাব / লগ |
+| f32 twin suffix | _chhoto_doshomik | _ছোট_দশমিক |
+| reentrant `_r` suffix | _abar_babohar_joggo | _আবার_ব্যবহার_যোগ্য |
+| `*at` variant suffix | _folder_theke | _ফোল্ডার_থেকে |
+| try / timed / is- prefix-suffix | chesta / somoy_bedhe / _ki | চেষ্টা / সময়_বেঁধে / _কি |
 
 Helpers: `libc_cstr(&lekha)`, `libc_byte`/`libc_set_byte`,
 `libc_word`/`libc_set_word` (byte offset),
